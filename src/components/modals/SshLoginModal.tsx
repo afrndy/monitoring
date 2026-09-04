@@ -174,7 +174,7 @@ export const SshLoginModal: React.FC<SshLoginModalProps> = ({
               title={sshTestStatus === "success" ? "Simpan kredensial SSH yang sudah terverifikasi" : "Klik 'Test Connection' terlebih dahulu hingga sukses untuk menyimpan"}
               className={`px-5 py-2.5 rounded-xl text-xs font-bold font-mono transition-all flex items-center gap-1.5 shadow-md ${
                 sshTestStatus === "success"
-                  ? "bg-emerald-600 hover:bg-emerald-500 text-white shadow-emerald-500/20 cursor-pointer active:scale-95"
+                  ? "bg-blue-600 hover:bg-blue-500 text-white shadow-blue-500/20 cursor-pointer active:scale-95"
                   : "bg-slate-200 dark:bg-slate-800 text-slate-400 dark:text-slate-500 cursor-not-allowed border border-slate-300 dark:border-slate-700 shadow-none"
               }`}
             >
