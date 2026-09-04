@@ -2,7 +2,6 @@ import React, { useState, useMemo } from "react";
 import { Server } from "../../types";
 import { 
   Search, 
-  Plus, 
   Terminal, 
   Copy, 
   Check, 
@@ -20,7 +19,7 @@ export interface ListServerTabProps {
   setListServerSearchQuery: (q: string) => void;
   listServerStatusFilter: "all" | "online" | "offline" | "warning";
   setListServerStatusFilter: (status: "all" | "online" | "offline" | "warning") => void;
-  onOpenAddServer: () => void;
+  onOpenAddServer?: () => void;
   onOpenEditServer?: (server: Server) => void;
   onDeleteServer?: (server: Server) => void;
   onOpenSshLogin?: (server: Server) => void;
@@ -33,7 +32,6 @@ export const ListServerTab: React.FC<ListServerTabProps> = ({
   setListServerSearchQuery,
   listServerStatusFilter,
   setListServerStatusFilter,
-  onOpenAddServer,
   onOpenSshLogin,
   onOpenTerminal
 }) => {
@@ -171,16 +169,6 @@ export const ListServerTab: React.FC<ListServerTabProps> = ({
               className="w-full bg-slate-100 dark:bg-[#1a1a1e] border border-slate-300 dark:border-slate-700 rounded-xl pl-10 pr-4 py-2.5 text-xs text-slate-800 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:border-blue-500 font-mono transition-colors"
             />
             <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-3" />
-          </div>
-
-          <div className="flex items-center gap-3">
-            <button
-              onClick={onOpenAddServer}
-              className="bg-blue-600 hover:bg-blue-500 text-white px-4 py-2.5 rounded-xl font-bold text-xs shadow-md shadow-blue-500/20 cursor-pointer transition-all flex items-center gap-2 active:scale-95"
-            >
-              <Plus className="w-4 h-4" />
-              Add Server Node
-            </button>
           </div>
         </div>
 
