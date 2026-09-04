@@ -1,6 +1,6 @@
-import React from "react";
+import React, { useState } from "react";
 import { Server } from "../../types";
-import { Terminal, Info, RefreshCw, CheckCircle2, XCircle, Save } from "lucide-react";
+import { Terminal, Info, RefreshCw, CheckCircle2, XCircle, Save, Eye, EyeOff, KeyRound } from "lucide-react";
 
 export interface SshLoginModalProps {
   isOpen: boolean;
@@ -35,22 +35,24 @@ export const SshLoginModal: React.FC<SshLoginModalProps> = ({
   onTestConnection,
   onSaveCredentials
 }) => {
+  const [showPassword, setShowPassword] = useState(false);
+
   if (!isOpen || !server) return null;
 
   return (
-    <div id="ssh-login-form-modal" className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md">
-      <div className="bg-white dark:bg-[#0e0f14] w-full max-w-md rounded-3xl border border-slate-200 dark:border-slate-800 flex flex-col overflow-hidden shadow-2xl space-y-5 p-6 relative text-slate-800 dark:text-slate-200">
+    <div id="ssh-login-form-modal" className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm animate-fade-in">
+      <div className="bg-white dark:bg-[#141416] w-full max-w-md rounded-3xl border border-slate-200 dark:border-slate-800 flex flex-col overflow-hidden shadow-2xl space-y-5 p-6 relative text-slate-800 dark:text-slate-200 transition-colors">
         {/* Modal Header */}
-        <div className="flex justify-between items-start border-b border-slate-200 dark:border-slate-800/80 pb-4">
+        <div className="flex justify-between items-start border-b border-slate-100 dark:border-slate-800/80 pb-4">
           <div className="flex items-center gap-3">
-            <div className="p-3 bg-emerald-500/10 rounded-2xl text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
-              <Terminal className="w-6 h-6" />
+            <div className="p-3 bg-blue-500/10 rounded-2xl text-blue-600 dark:text-blue-400 border border-blue-500/20 shrink-0">
+              <KeyRound className="w-6 h-6" />
             </div>
             <div>
               <h3 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
-                SSH Server Login
+                SSH Server Login Form
               </h3>
-              <p className="text-xs text-slate-500 dark:text-slate-400 font-mono">
+              <p className="text-xs text-slate-500 dark:text-slate-400 font-mono mt-0.5">
                 {server.name} ({server.ip.split(":")[0]})
               </p>
             </div>
@@ -77,8 +79,8 @@ export const SshLoginModal: React.FC<SshLoginModalProps> = ({
                   setFormSshUsername(e.target.value);
                   setSshTestStatus("idle");
                 }}
-                placeholder="e.g. root or admin"
-                className="w-full bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700/80 rounded-xl px-4 py-2.5 text-xs font-mono text-slate-900 dark:text-white focus:outline-none focus:border-indigo-500 focus:bg-white dark:focus:bg-slate-900"
+                placeholder="monitoring or root"
+                className="w-full bg-slate-100 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl px-4 py-2.5 text-xs font-mono text-slate-900 dark:text-white focus:outline-none focus:border-blue-500 focus:bg-white dark:focus:bg-slate-900 transition-colors"
               />
             </div>
             <div>
@@ -93,7 +95,7 @@ export const SshLoginModal: React.FC<SshLoginModalProps> = ({
                   setSshTestStatus("idle");
                 }}
                 placeholder="22"
-                className="w-full bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700/80 rounded-xl px-3 py-2.5 text-xs font-mono text-slate-900 dark:text-white focus:outline-none focus:border-indigo-500 focus:bg-white dark:focus:bg-slate-900"
+                className="w-full bg-slate-100 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2.5 text-xs font-mono text-slate-900 dark:text-white focus:outline-none focus:border-blue-500 focus:bg-white dark:focus:bg-slate-900 transition-colors"
               />
             </div>
           </div>
@@ -102,33 +104,42 @@ export const SshLoginModal: React.FC<SshLoginModalProps> = ({
             <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1.5 font-mono">
               SSH Password
             </label>
-            <input
-              type="password"
-              value={formSshPassword}
-              onChange={(e) => {
-                setFormSshPassword(e.target.value);
-                setSshTestStatus("idle");
-              }}
-              placeholder="Enter SSH password..."
-              className="w-full bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700/80 rounded-xl px-4 py-2.5 text-xs font-mono text-slate-900 dark:text-white focus:outline-none focus:border-indigo-500 focus:bg-white dark:focus:bg-slate-900"
-            />
+            <div className="relative">
+              <input
+                type={showPassword ? "text" : "password"}
+                value={formSshPassword}
+                onChange={(e) => {
+                  setFormSshPassword(e.target.value);
+                  setSshTestStatus("idle");
+                }}
+                placeholder="Masukkan password SSH..."
+                className="w-full bg-slate-100 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl pl-4 pr-10 py-2.5 text-xs font-mono text-slate-900 dark:text-white focus:outline-none focus:border-blue-500 focus:bg-white dark:focus:bg-slate-900 transition-colors"
+              />
+              <button
+                type="button"
+                onClick={() => setShowPassword(!showPassword)}
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer p-0.5"
+              >
+                {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+              </button>
+            </div>
           </div>
 
           {/* Status Test Box & Info Helper */}
           {sshTestStatus === "idle" ? (
-            <div className="p-3 bg-amber-500/10 border border-amber-500/25 text-amber-700 dark:text-amber-300 rounded-xl text-[11px] font-mono flex items-center gap-2 leading-relaxed">
-              <Info className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0" />
-              <span>Perform a <strong>Test Connection</strong> successfully first to enable saving credentials.</span>
+            <div className="p-3 bg-blue-500/10 border border-blue-500/20 text-blue-700 dark:text-blue-300 rounded-xl text-[11px] font-mono flex items-center gap-2 leading-relaxed">
+              <Info className="w-4 h-4 text-blue-600 dark:text-blue-400 shrink-0" />
+              <span>Klik <strong>Test Connection</strong> untuk menguji otentikasi SSH ke server target.</span>
             </div>
           ) : (
             <div className={`p-3 rounded-xl text-xs font-mono border flex items-center gap-2 ${
               sshTestStatus === "testing"
-                ? "bg-indigo-500/10 text-indigo-700 dark:text-indigo-400 border-indigo-500/30"
+                ? "bg-blue-500/10 text-blue-700 dark:text-blue-400 border-blue-500/30"
                 : sshTestStatus === "success"
                 ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/30"
                 : "bg-rose-500/10 text-rose-700 dark:text-rose-400 border-rose-500/30"
             }`}>
-              {sshTestStatus === "testing" && <RefreshCw className="w-4 h-4 animate-spin shrink-0" />}
+              {sshTestStatus === "testing" && <RefreshCw className="w-4 h-4 animate-spin shrink-0 text-blue-500" />}
               {sshTestStatus === "success" && <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />}
               {sshTestStatus === "error" && <XCircle className="w-4 h-4 text-rose-600 dark:text-rose-400 shrink-0" />}
               <span>{sshTestMessage}</span>
@@ -137,38 +148,33 @@ export const SshLoginModal: React.FC<SshLoginModalProps> = ({
         </div>
 
         {/* Modal Actions Footer */}
-        <div className="flex items-center justify-between gap-3 pt-3 border-t border-slate-200 dark:border-slate-800/80">
+        <div className="flex items-center justify-between gap-3 pt-3 border-t border-slate-100 dark:border-slate-800/80">
           <button
             type="button"
             onClick={onTestConnection}
             disabled={sshTestStatus === "testing" || !formSshUsername}
-            className="px-4 py-2.5 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 hover:text-slate-900 dark:text-slate-200 rounded-xl text-xs font-bold font-mono transition-all border border-slate-300 dark:border-slate-700 cursor-pointer flex items-center gap-2 disabled:opacity-50 active:scale-98"
+            className="px-4 py-2.5 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 hover:text-slate-900 dark:text-slate-200 rounded-xl text-xs font-bold font-mono transition-all border border-slate-300 dark:border-slate-700 cursor-pointer flex items-center gap-2 disabled:opacity-50 active:scale-95"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${sshTestStatus === "testing" ? "animate-spin" : ""}`} />
-            <span>Test Connection</span>
+            <span>{sshTestStatus === "testing" ? "Testing..." : "Test Connection"}</span>
           </button>
 
           <div className="flex items-center gap-2">
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2.5 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800/60 dark:hover:bg-slate-700 text-slate-600 hover:text-slate-900 dark:text-slate-400 rounded-xl text-xs font-semibold cursor-pointer border border-slate-200 dark:border-transparent"
+              className="px-4 py-2.5 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800/60 dark:hover:bg-slate-700 text-slate-600 hover:text-slate-900 dark:text-slate-400 rounded-xl text-xs font-semibold cursor-pointer border border-slate-200 dark:border-transparent transition-colors"
             >
-              Cancel
+              Batal
             </button>
             <button
               type="button"
               onClick={onSaveCredentials}
-              disabled={sshTestStatus !== "success" || !formSshUsername}
-              title={sshTestStatus !== "success" ? "Perform a successful Test Connection first before saving" : "Save SSH Credentials"}
-              className={`px-5 py-2.5 rounded-xl text-xs font-bold font-mono transition-all flex items-center gap-1.5 ${
-                sshTestStatus === "success" && formSshUsername
-                  ? "bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white border border-emerald-400/30 shadow-lg shadow-emerald-500/20 cursor-pointer active:scale-95"
-                  : "bg-slate-200 dark:bg-slate-800/80 text-slate-400 dark:text-slate-500 border border-slate-300 dark:border-slate-700/60 cursor-not-allowed opacity-50"
-              }`}
+              disabled={!formSshUsername}
+              className="px-5 py-2.5 rounded-xl text-xs font-bold font-mono transition-all flex items-center gap-1.5 bg-blue-600 hover:bg-blue-500 text-white shadow-md shadow-blue-500/20 cursor-pointer active:scale-95 disabled:opacity-50"
             >
               <Save className="w-3.5 h-3.5" />
-              <span>Save</span>
+              <span>Simpan Login</span>
             </button>
           </div>
         </div>

@@ -18,8 +18,9 @@ export interface ListServerTabProps {
   listServerStatusFilter: "all" | "online" | "offline" | "warning";
   setListServerStatusFilter: (status: "all" | "online" | "offline" | "warning") => void;
   onOpenAddServer: () => void;
-  onOpenEditServer: (server: Server) => void;
-  onDeleteServer: (server: Server) => void;
+  onOpenEditServer?: (server: Server) => void;
+  onDeleteServer?: (server: Server) => void;
+  onOpenSshLogin?: (server: Server) => void;
   onOpenTerminal?: (server: Server) => void;
 }
 
@@ -30,6 +31,7 @@ export const ListServerTab: React.FC<ListServerTabProps> = ({
   listServerStatusFilter,
   setListServerStatusFilter,
   onOpenAddServer,
+  onOpenSshLogin,
   onOpenTerminal
 }) => {
   const [copiedScript, setCopiedScript] = useState<boolean>(false);
@@ -247,11 +249,14 @@ export const ListServerTab: React.FC<ListServerTabProps> = ({
                         )}
                       </td>
                       <td className="py-3.5 px-5 whitespace-nowrap text-right">
-                        {onOpenTerminal && (
+                        {(onOpenSshLogin || onOpenTerminal) && (
                           <button
-                            onClick={() => onOpenTerminal(srv)}
+                            onClick={() => {
+                              if (onOpenSshLogin) onOpenSshLogin(srv);
+                              else if (onOpenTerminal) onOpenTerminal(srv);
+                            }}
                             className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-blue-600/10 hover:bg-blue-600 text-blue-600 hover:text-white dark:bg-blue-500/15 dark:hover:bg-blue-500 dark:text-blue-400 dark:hover:text-white border border-blue-500/30 font-bold text-xs transition-all cursor-pointer shadow-sm active:scale-95"
-                            title="Buka Web SSH Terminal untuk server ini"
+                            title="Buka Form Konfigurasi & Login SSH"
                           >
                             <Terminal className="w-3.5 h-3.5" />
                             <span>SSH Login</span>
