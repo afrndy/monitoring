@@ -14,8 +14,12 @@ import {
   Server as ServerIcon, 
   ShieldAlert,
   Play,
-  Pause
+  Pause,
+  Sparkles,
+  Lightbulb
 } from "lucide-react";
+import { QueryOptimizerModal } from "../modals/QueryOptimizerModal";
+import { analyzeQueryOptimization, OptimizationAnalysis } from "../../utils/queryOptimizer";
 
 export interface DatabaseQueryMonitorTabProps {
   servers: Server[];
@@ -82,6 +86,7 @@ export const DatabaseQueryMonitorTab: React.FC<DatabaseQueryMonitorTabProps> = (
   const [copiedQueryId, setCopiedQueryId] = useState<string | null>(null);
   const [actionMessage, setActionMessage] = useState<{ type: "success" | "error"; text: string } | null>(null);
   const [killingQueryId, setKillingQueryId] = useState<string | null>(null);
+  const [selectedAnalysis, setSelectedAnalysis] = useState<OptimizationAnalysis | null>(null);
 
   const fetchTelemetry = useCallback(async () => {
     const targetId = selectedServerId || (activeServers[0]?.id || "");
@@ -120,6 +125,11 @@ export const DatabaseQueryMonitorTab: React.FC<DatabaseQueryMonitorTabProps> = (
     navigator.clipboard.writeText(text);
     setCopiedQueryId(id);
     setTimeout(() => setCopiedQueryId(null), 2000);
+  };
+
+  const handleAnalyzeQuery = (queryText: string) => {
+    const analysis = analyzeQueryOptimization(queryText, telemetry?.engine || "MySQL / MariaDB");
+    setSelectedAnalysis(analysis);
   };
 
   const handleKillQuery = async (queryId: string) => {
@@ -320,9 +330,22 @@ export const DatabaseQueryMonitorTab: React.FC<DatabaseQueryMonitorTabProps> = (
               <div className={`text-2xl font-black font-mono ${telemetry.slowQueriesCount > 0 ? "text-rose-600 dark:text-rose-400" : "text-slate-800 dark:text-slate-200"}`}>
                 {telemetry.slowQueriesCount}
               </div>
-              <span className="text-[11px] text-slate-500 dark:text-slate-400 font-medium">
-                {telemetry.slowQueriesCount > 0 ? "Perlu optimasi index" : "Semua query normal"}
-              </span>
+              {telemetry.slowQueriesCount > 0 ? (
+                <button
+                  onClick={() => {
+                    const slowQ = telemetry.queries.find(q => q.isSlow);
+                    if (slowQ) handleAnalyzeQuery(slowQ.query);
+                  }}
+                  className="text-[11px] text-rose-600 dark:text-rose-400 hover:underline font-bold flex items-center gap-1 cursor-pointer"
+                >
+                  <Sparkles className="w-3 h-3" />
+                  Optimasi Sekarang
+                </button>
+              ) : (
+                <span className="text-[11px] text-slate-500 dark:text-slate-400 font-medium">
+                  Semua query normal
+                </span>
+              )}
             </div>
             <div className="mt-2 text-[11px] text-slate-400 dark:text-slate-500 truncate">
               Batas ambang: 2000 ms
@@ -407,7 +430,7 @@ export const DatabaseQueryMonitorTab: React.FC<DatabaseQueryMonitorTabProps> = (
                 <th className="py-3 px-4 w-24">Durasi</th>
                 <th className="py-3 px-4 w-28">State</th>
                 <th className="py-3 px-4">SQL Query Statement</th>
-                <th className="py-3 px-4 w-24 text-right">Action</th>
+                <th className="py-3 px-4 w-48 text-right">Actions & Advisor</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 dark:divide-slate-800/60 font-mono">
@@ -475,15 +498,28 @@ export const DatabaseQueryMonitorTab: React.FC<DatabaseQueryMonitorTabProps> = (
                       </div>
                     </td>
                     <td className="py-3 px-4 text-right">
-                      <button
-                        onClick={() => handleKillQuery(q.id)}
-                        disabled={killingQueryId === q.id}
-                        className="inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-1.5 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 text-rose-600 dark:text-rose-400 border border-rose-500/30 transition-all disabled:opacity-50 cursor-pointer"
-                        title="Hentikan Query (KILL)"
-                      >
-                        <XOctagon className="w-3 h-3" />
-                        {killingQueryId === q.id ? "Killing..." : "Kill"}
-                      </button>
+                      <div className="flex items-center justify-end gap-1.5">
+                        {/* Query Optimizer & Index Advisor Button */}
+                        <button
+                          onClick={() => handleAnalyzeQuery(q.query)}
+                          className="inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-1.5 rounded-lg bg-amber-500/10 hover:bg-amber-500/20 text-amber-600 dark:text-amber-400 border border-amber-500/30 transition-all cursor-pointer shadow-sm active:scale-95 shrink-0"
+                          title="Analisis & Dapatkan Saran Index SQL Otomatis"
+                        >
+                          <Sparkles className="w-3 h-3" />
+                          <span>Saran Index</span>
+                        </button>
+
+                        {/* Kill Query Action Button */}
+                        <button
+                          onClick={() => handleKillQuery(q.id)}
+                          disabled={killingQueryId === q.id}
+                          className="inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-1.5 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 text-rose-600 dark:text-rose-400 border border-rose-500/30 transition-all disabled:opacity-50 cursor-pointer shrink-0"
+                          title="Hentikan Query (KILL)"
+                        >
+                          <XOctagon className="w-3 h-3" />
+                          {killingQueryId === q.id ? "Killing..." : "Kill"}
+                        </button>
+                      </div>
                     </td>
                   </tr>
                 ))
@@ -492,6 +528,13 @@ export const DatabaseQueryMonitorTab: React.FC<DatabaseQueryMonitorTabProps> = (
           </table>
         </div>
       </div>
+
+      {/* Query Optimizer & Index Advisor Modal */}
+      <QueryOptimizerModal
+        isOpen={Boolean(selectedAnalysis)}
+        onClose={() => setSelectedAnalysis(null)}
+        analysis={selectedAnalysis}
+      />
     </div>
   );
 };
