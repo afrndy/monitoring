@@ -243,25 +243,19 @@ export const ListServerTab: React.FC<ListServerTabProps> = ({
                 <th className="py-3.5 px-4">CLUSTER GROUP</th>
                 <th 
                   onClick={toggleStatusSort}
-                  className="py-3.5 px-4 text-center w-48 cursor-pointer select-none text-slate-600 dark:text-slate-300 hover:text-blue-600 dark:hover:text-blue-400 transition-colors group"
+                  className="py-3.5 px-4 text-center w-36 cursor-pointer select-none text-slate-500 dark:text-slate-400 hover:text-blue-600 dark:hover:text-blue-400 transition-colors group"
                   title="Klik untuk mengurutkan: Connected First -> Not Connected First -> Default"
                 >
-                  <div className="inline-flex items-center justify-center gap-1.5 px-2.5 py-1 rounded-lg group-hover:bg-slate-200/60 dark:group-hover:bg-slate-800 transition-colors">
+                  <div className="inline-flex items-center justify-center gap-1.5">
                     <span>STATUS</span>
                     {statusSortOrder === "none" && (
                       <ArrowUpDown className="w-3.5 h-3.5 text-slate-400 group-hover:text-blue-500 transition-colors" />
                     )}
                     {statusSortOrder === "connected_first" && (
-                      <span className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-1.5 py-0.5 rounded">
-                        <ArrowUp className="w-3 h-3" />
-                        Connected
-                      </span>
+                      <ArrowUp className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" />
                     )}
                     {statusSortOrder === "not_connected_first" && (
-                      <span className="inline-flex items-center gap-1 text-[10px] font-bold text-slate-600 dark:text-slate-400 bg-slate-500/10 border border-slate-500/20 px-1.5 py-0.5 rounded">
-                        <ArrowDown className="w-3 h-3" />
-                        Not Connected
-                      </span>
+                      <ArrowDown className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" />
                     )}
                   </div>
                 </th>
