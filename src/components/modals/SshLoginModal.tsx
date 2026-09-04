@@ -127,16 +127,16 @@ export const SshLoginModal: React.FC<SshLoginModalProps> = ({
 
           {/* Status Test Box & Info Helper */}
           {sshTestStatus === "idle" ? (
-            <div className="p-3 bg-blue-500/10 border border-blue-500/20 text-blue-700 dark:text-blue-300 rounded-xl text-[11px] font-mono flex items-center gap-2 leading-relaxed">
-              <Info className="w-4 h-4 text-blue-600 dark:text-blue-400 shrink-0" />
-              <span>Klik <strong>Test Connection</strong> untuk menguji otentikasi SSH ke server target.</span>
+            <div className="p-3 bg-amber-500/10 border border-amber-500/20 text-amber-800 dark:text-amber-300 rounded-xl text-[11px] font-mono flex items-center gap-2 leading-relaxed">
+              <Info className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0" />
+              <span>Harap klik <strong>Test Connection</strong> terlebih dahulu untuk memverifikasi kredensial sebelum menyimpan.</span>
             </div>
           ) : (
             <div className={`p-3 rounded-xl text-xs font-mono border flex items-center gap-2 ${
               sshTestStatus === "testing"
                 ? "bg-blue-500/10 text-blue-700 dark:text-blue-400 border-blue-500/30"
                 : sshTestStatus === "success"
-                ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/30"
+                ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/30 font-semibold"
                 : "bg-rose-500/10 text-rose-700 dark:text-rose-400 border-rose-500/30"
             }`}>
               {sshTestStatus === "testing" && <RefreshCw className="w-4 h-4 animate-spin shrink-0 text-blue-500" />}
@@ -153,7 +153,7 @@ export const SshLoginModal: React.FC<SshLoginModalProps> = ({
             type="button"
             onClick={onTestConnection}
             disabled={sshTestStatus === "testing" || !formSshUsername}
-            className="px-4 py-2.5 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 hover:text-slate-900 dark:text-slate-200 rounded-xl text-xs font-bold font-mono transition-all border border-slate-300 dark:border-slate-700 cursor-pointer flex items-center gap-2 disabled:opacity-50 active:scale-95"
+            className="px-4 py-2.5 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 hover:text-slate-900 dark:text-slate-200 rounded-xl text-xs font-bold font-mono transition-all border border-slate-300 dark:border-slate-700 cursor-pointer flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed active:scale-95"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${sshTestStatus === "testing" ? "animate-spin" : ""}`} />
             <span>{sshTestStatus === "testing" ? "Testing..." : "Test Connection"}</span>
@@ -170,8 +170,13 @@ export const SshLoginModal: React.FC<SshLoginModalProps> = ({
             <button
               type="button"
               onClick={onSaveCredentials}
-              disabled={!formSshUsername}
-              className="px-5 py-2.5 rounded-xl text-xs font-bold font-mono transition-all flex items-center gap-1.5 bg-blue-600 hover:bg-blue-500 text-white shadow-md shadow-blue-500/20 cursor-pointer active:scale-95 disabled:opacity-50"
+              disabled={sshTestStatus !== "success"}
+              title={sshTestStatus === "success" ? "Simpan kredensial SSH yang sudah terverifikasi" : "Klik 'Test Connection' terlebih dahulu hingga sukses untuk menyimpan"}
+              className={`px-5 py-2.5 rounded-xl text-xs font-bold font-mono transition-all flex items-center gap-1.5 shadow-md ${
+                sshTestStatus === "success"
+                  ? "bg-emerald-600 hover:bg-emerald-500 text-white shadow-emerald-500/20 cursor-pointer active:scale-95"
+                  : "bg-slate-200 dark:bg-slate-800 text-slate-400 dark:text-slate-500 cursor-not-allowed border border-slate-300 dark:border-slate-700 shadow-none"
+              }`}
             >
               <Save className="w-3.5 h-3.5" />
               <span>Simpan Login</span>
