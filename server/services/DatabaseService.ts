@@ -1,6 +1,9 @@
 import fs from "fs";
 import path from "path";
+import { createRequire } from "module";
 import { CryptoService } from "./CryptoService";
+
+const customRequire = typeof require !== "undefined" ? require : createRequire(import.meta.url);
 
 export interface DatabaseSchema {
   servers: any[];
@@ -38,7 +41,7 @@ export class DatabaseService {
   private initDatabase(): void {
     // Attempt to load better-sqlite3 if available
     try {
-      const Database = require("better-sqlite3");
+      const Database = customRequire("better-sqlite3");
       const sqlitePath = process.env.SQLITE_PATH || path.join(process.cwd(), "serverguard.sqlite");
       const parentDir = path.dirname(sqlitePath);
       if (!fs.existsSync(parentDir)) {
