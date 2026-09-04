@@ -1,0 +1,1694 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap');
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+@layer utilities {
+  /* Hide scrollbar */
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+  .no-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+
+  /* Compact sysadmin scrollbar */
+  .custom-scrollbar::-webkit-scrollbar {
+    width: 5px;
+    height: 5px;
+  }
+
+  .custom-scrollbar::-webkit-scrollbar-track {
+    background: #0d1117;
+  }
+
+  .custom-scrollbar::-webkit-scrollbar-thumb {
+    background: #30363d;
+    border-radius: 3px;
+  }
+
+  .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+    background: #484f58;
+  }
+
+  .custom-scrollbar {
+    scrollbar-width: thin;
+    scrollbar-color: #30363d #0d1117;
+  }
+}
+
+/* RDP Cursor Masking Rule - Only apply cursor: none to canvas element */
+#rdp-viewport canvas,
+.rdp-canvas-active canvas {
+  cursor: none !important;
+}
+
+#rdp-viewport .rdp-modal-overlay,
+#rdp-viewport .rdp-modal-overlay * {
+  cursor: default !important;
+}
+
+#rdp-viewport button,
+#rdp-viewport button * {
+  cursor: pointer !important;
+}
+
+/* =========================================================
+   ENTERPRISE PRECISION DESIGN SYSTEM OVERRIDES
+   ========================================================= */
+/* Normalize overly bubbly cards into crisp enterprise 16px radius */
+.rounded-3xl {
+  border-radius: 16px !important;
+}
+
+/* Tabular numbers for live telemetry and timers */
+.font-mono, .tabular-nums {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+}
+
+/* Subtle precision focus rings */
+input:focus, select:focus, textarea:focus, button:focus-visible {
+  outline: none !important;
+  box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.4) !important;
+}
+
+/* Enterprise scrollbar refinement */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(148, 163, 184, 0.2) transparent;
+}
+
+/* =========================================================
+   ACCENT COLOR THEME SYSTEM
+   ========================================================= */
+/* Default accent: Indigo */
+:root {
+  --accent-50:  #eef2ff;
+  --accent-100: #e0e7ff;
+  --accent-200: #c7d2fe;
+  --accent-300: #a5b4fc;
+  --accent-400: #818cf8;
+  --accent-500: #6366f1;
+  --accent-600: #4f46e5;
+  --accent-700: #4338ca;
+  --accent-rgb: 99, 102, 241;
+}
+
+html.accent-indigo {
+  --accent-50:  #eef2ff; --accent-100: #e0e7ff; --accent-200: #c7d2fe;
+  --accent-300: #a5b4fc; --accent-400: #818cf8; --accent-500: #6366f1;
+  --accent-600: #4f46e5; --accent-700: #4338ca; --accent-rgb: 99, 102, 241;
+  --color-blue-50: #eef2ff; --color-blue-100: #e0e7ff; --color-blue-200: #c7d2fe;
+  --color-blue-300: #a5b4fc; --color-blue-400: #818cf8; --color-blue-500: #6366f1;
+  --color-blue-600: #4f46e5; --color-blue-700: #4338ca;
+  --color-indigo-50: #eef2ff; --color-indigo-100: #e0e7ff; --color-indigo-200: #c7d2fe;
+  --color-indigo-300: #a5b4fc; --color-indigo-400: #818cf8; --color-indigo-500: #6366f1;
+  --color-indigo-600: #4f46e5; --color-indigo-700: #4338ca;
+  --color-cyan-50: #eef2ff; --color-cyan-100: #e0e7ff; --color-cyan-200: #c7d2fe;
+  --color-cyan-300: #a5b4fc; --color-cyan-400: #818cf8; --color-cyan-500: #6366f1;
+  --color-cyan-600: #4f46e5; --color-cyan-700: #4338ca;
+}
+html.accent-blue {
+  --accent-50:  #eff6ff; --accent-100: #dbeafe; --accent-200: #bfdbfe;
+  --accent-300: #93c5fd; --accent-400: #60a5fa; --accent-500: #3b82f6;
+  --accent-600: #2563eb; --accent-700: #1d4ed8; --accent-rgb: 59, 130, 246;
+  --color-blue-50: #eff6ff; --color-blue-100: #dbeafe; --color-blue-200: #bfdbfe;
+  --color-blue-300: #93c5fd; --color-blue-400: #60a5fa; --color-blue-500: #3b82f6;
+  --color-blue-600: #2563eb; --color-blue-700: #1d4ed8;
+  --color-indigo-50: #eff6ff; --color-indigo-100: #dbeafe; --color-indigo-200: #bfdbfe;
+  --color-indigo-300: #93c5fd; --color-indigo-400: #60a5fa; --color-indigo-500: #3b82f6;
+  --color-indigo-600: #2563eb; --color-indigo-700: #1d4ed8;
+  --color-cyan-50: #eff6ff; --color-cyan-100: #dbeafe; --color-cyan-200: #bfdbfe;
+  --color-cyan-300: #93c5fd; --color-cyan-400: #60a5fa; --color-cyan-500: #3b82f6;
+  --color-cyan-600: #2563eb; --color-cyan-700: #1d4ed8;
+}
+html.accent-violet {
+  --accent-50:  #f5f3ff; --accent-100: #ede9fe; --accent-200: #ddd6fe;
+  --accent-300: #c4b5fd; --accent-400: #a78bfa; --accent-500: #8b5cf6;
+  --accent-600: #7c3aed; --accent-700: #6d28d9; --accent-rgb: 139, 92, 246;
+  --color-blue-50: #f5f3ff; --color-blue-100: #ede9fe; --color-blue-200: #ddd6fe;
+  --color-blue-300: #c4b5fd; --color-blue-400: #a78bfa; --color-blue-500: #8b5cf6;
+  --color-blue-600: #7c3aed; --color-blue-700: #6d28d9;
+  --color-indigo-50: #f5f3ff; --color-indigo-100: #ede9fe; --color-indigo-200: #ddd6fe;
+  --color-indigo-300: #c4b5fd; --color-indigo-400: #a78bfa; --color-indigo-500: #8b5cf6;
+  --color-indigo-600: #7c3aed; --color-indigo-700: #6d28d9;
+  --color-cyan-50: #f5f3ff; --color-cyan-100: #ede9fe; --color-cyan-200: #ddd6fe;
+  --color-cyan-300: #c4b5fd; --color-cyan-400: #a78bfa; --color-cyan-500: #8b5cf6;
+  --color-cyan-600: #7c3aed; --color-cyan-700: #6d28d9;
+}
+html.accent-emerald {
+  --accent-50:  #ecfdf5; --accent-100: #d1fae5; --accent-200: #a7f3d0;
+  --accent-300: #6ee7b7; --accent-400: #34d399; --accent-500: #10b981;
+  --accent-600: #059669; --accent-700: #047857; --accent-rgb: 16, 185, 129;
+  --color-blue-50: #ecfdf5; --color-blue-100: #d1fae5; --color-blue-200: #a7f3d0;
+  --color-blue-300: #6ee7b7; --color-blue-400: #34d399; --color-blue-500: #10b981;
+  --color-blue-600: #059669; --color-blue-700: #047857;
+  --color-indigo-50: #ecfdf5; --color-indigo-100: #d1fae5; --color-indigo-200: #a7f3d0;
+  --color-indigo-300: #6ee7b7; --color-indigo-400: #34d399; --color-indigo-500: #10b981;
+  --color-indigo-600: #059669; --color-indigo-700: #047857;
+  --color-cyan-50: #ecfdf5; --color-cyan-100: #d1fae5; --color-cyan-200: #a7f3d0;
+  --color-cyan-300: #6ee7b7; --color-cyan-400: #34d399; --color-cyan-500: #10b981;
+  --color-cyan-600: #059669; --color-cyan-700: #047857;
+}
+html.accent-rose {
+  --accent-50:  #fff1f2; --accent-100: #ffe4e6; --accent-200: #fecdd3;
+  --accent-300: #fda4af; --accent-400: #fb7185; --accent-500: #f43f5e;
+  --accent-600: #e11d48; --accent-700: #be123c; --accent-rgb: 244, 63, 94;
+  --color-blue-50: #fff1f2; --color-blue-100: #ffe4e6; --color-blue-200: #fecdd3;
+  --color-blue-300: #fda4af; --color-blue-400: #fb7185; --color-blue-500: #f43f5e;
+  --color-blue-600: #e11d48; --color-blue-700: #be123c;
+  --color-indigo-50: #fff1f2; --color-indigo-100: #ffe4e6; --color-indigo-200: #fecdd3;
+  --color-indigo-300: #fda4af; --color-indigo-400: #fb7185; --color-indigo-500: #f43f5e;
+  --color-indigo-600: #e11d48; --color-indigo-700: #be123c;
+  --color-cyan-50: #fff1f2; --color-cyan-100: #ffe4e6; --color-cyan-200: #fecdd3;
+  --color-cyan-300: #fda4af; --color-cyan-400: #fb7185; --color-cyan-500: #f43f5e;
+  --color-cyan-600: #e11d48; --color-cyan-700: #be123c;
+}
+html.accent-amber {
+  --accent-50:  #fffbeb; --accent-100: #fef3c7; --accent-200: #fde68a;
+  --accent-300: #fcd34d; --accent-400: #fbbf24; --accent-500: #f59e0b;
+  --accent-600: #d97706; --accent-700: #b45309; --accent-rgb: 245, 158, 11;
+  --color-blue-50: #fffbeb; --color-blue-100: #fef3c7; --color-blue-200: #fde68a;
+  --color-blue-300: #fcd34d; --color-blue-400: #fbbf24; --color-blue-500: #f59e0b;
+  --color-blue-600: #d97706; --color-blue-700: #b45309;
+  --color-indigo-50: #fffbeb; --color-indigo-100: #fef3c7; --color-indigo-200: #fde68a;
+  --color-indigo-300: #fcd34d; --color-indigo-400: #fbbf24; --color-indigo-500: #f59e0b;
+  --color-indigo-600: #d97706; --color-indigo-700: #b45309;
+  --color-cyan-50: #fffbeb; --color-cyan-100: #fef3c7; --color-cyan-200: #fde68a;
+  --color-cyan-300: #fcd34d; --color-cyan-400: #fbbf24; --color-cyan-500: #f59e0b;
+  --color-cyan-600: #d97706; --color-cyan-700: #b45309;
+}
+
+/* =========================================================
+   UNIVERSAL ACCENT COLOR SYSTEM
+   Dynamically remaps all indigo-*, blue-*, and cyan-* accent classes
+   to the active accent CSS variables across the entire app.
+   ========================================================= */
+
+/* ── Solid backgrounds (buttons, active badges, action chips) ── */
+html .bg-indigo-600,
+html .bg-indigo-500,
+html .bg-blue-600,
+html .bg-blue-500,
+html .bg-cyan-600,
+html .bg-cyan-500 {
+  background-color: var(--accent-600) !important;
+}
+
+html .hover\:bg-indigo-600:hover,
+html .hover\:bg-indigo-500:hover,
+html .hover\:bg-blue-600:hover,
+html .hover\:bg-blue-500:hover,
+html .hover\:bg-cyan-600:hover,
+html .hover\:bg-cyan-500:hover {
+  background-color: var(--accent-600) !important;
+}
+
+html .bg-indigo-400,
+html .bg-blue-400,
+html .bg-cyan-400 {
+  background-color: var(--accent-400) !important;
+}
+
+html .bg-indigo-50,
+html .bg-blue-50,
+html .bg-cyan-50 {
+  background-color: var(--accent-50) !important;
+}
+
+/* ── Translucent / Opacity backgrounds (active sidebar, tabs, highlights) ── */
+html .bg-indigo-600\/10,
+html .bg-indigo-600\/15,
+html .bg-indigo-600\/20,
+html .bg-indigo-500\/10,
+html .bg-indigo-500\/15,
+html .bg-indigo-500\/20,
+html .bg-blue-600\/10,
+html .bg-blue-600\/15,
+html .bg-blue-600\/20,
+html .bg-blue-500\/10,
+html .bg-blue-500\/15,
+html .bg-blue-500\/20,
+html .bg-cyan-500\/10,
+html .bg-cyan-500\/15,
+html .bg-cyan-500\/20 {
+  background-color: rgba(var(--accent-rgb), 0.12) !important;
+}
+
+html .bg-indigo-500\/5,
+html .bg-blue-500\/5,
+html .bg-cyan-500\/5 {
+  background-color: rgba(var(--accent-rgb), 0.05) !important;
+}
+
+html .bg-indigo-500\/30,
+html .bg-blue-500\/30,
+html .bg-cyan-500\/30 {
+  background-color: rgba(var(--accent-rgb), 0.28) !important;
+}
+
+html .hover\:bg-indigo-500\/20:hover,
+html .hover\:bg-blue-500\/20:hover,
+html .hover\:bg-cyan-500\/20:hover {
+  background-color: rgba(var(--accent-rgb), 0.18) !important;
+}
+
+/* ── Text colors ── */
+html .text-indigo-400,
+html .text-blue-400,
+html .text-cyan-400 {
+  color: var(--accent-400) !important;
+}
+
+html .text-indigo-300,
+html .text-blue-300,
+html .text-cyan-300 {
+  color: var(--accent-300) !important;
+}
+
+html .hover\:text-indigo-300:hover,
+html .hover\:text-blue-300:hover,
+html .hover\:text-cyan-300:hover {
+  color: var(--accent-300) !important;
+}
+
+html .text-indigo-500,
+html .text-blue-500,
+html .text-cyan-500 {
+  color: var(--accent-500) !important;
+}
+
+html .text-indigo-600,
+html .text-blue-600,
+html .text-cyan-600 {
+  color: var(--accent-600) !important;
+}
+
+html .text-indigo-700,
+html .text-blue-700,
+html .text-cyan-700 {
+  color: var(--accent-700) !important;
+}
+
+/* ── Borders ── */
+html .border-indigo-600,
+html .border-blue-600,
+html .border-indigo-500,
+html .border-blue-500,
+html .border-cyan-500 {
+  border-color: var(--accent-500) !important;
+}
+
+html .border-indigo-500\/30,
+html .border-blue-500\/30,
+html .border-cyan-500\/30,
+html .border-indigo-500\/25,
+html .border-blue-500\/25,
+html .border-indigo-500\/20,
+html .border-blue-500\/20,
+html .border-cyan-500\/20,
+html .border-indigo-500\/10,
+html .border-blue-500\/10,
+html .border-cyan-500\/10 {
+  border-color: rgba(var(--accent-rgb), 0.35) !important;
+}
+
+html .border-indigo-400,
+html .border-blue-400,
+html .border-cyan-400 {
+  border-color: var(--accent-400) !important;
+}
+
+html .border-indigo-200,
+html .border-blue-200,
+html .border-cyan-200 {
+  border-color: var(--accent-200) !important;
+}
+
+html .border-l-2.border-indigo-500,
+html .border-l-2.border-blue-500,
+html .border-l-4.border-indigo-500,
+html .border-l-4.border-blue-500 {
+  border-color: var(--accent-500) !important;
+}
+
+html .hover\:border-indigo-500\/30:hover,
+html .hover\:border-blue-500\/30:hover,
+html .hover\:border-cyan-500\/30:hover {
+  border-color: rgba(var(--accent-rgb), 0.45) !important;
+}
+
+/* ── Shadows ── */
+html .shadow-indigo-600\/25,
+html .shadow-blue-600\/25,
+html .shadow-indigo-600\/20,
+html .shadow-blue-600\/20,
+html .shadow-indigo-500\/20,
+html .shadow-blue-500\/20,
+html .shadow-indigo-500\/30,
+html .shadow-blue-500\/30,
+html .shadow-cyan-500\/20,
+html .shadow-cyan-500\/30 {
+  box-shadow: 0 4px 14px 0 rgba(var(--accent-rgb), 0.22) !important;
+}
+
+/* ── Focus rings ── */
+html .focus\:border-indigo-500:focus,
+html .focus\:border-blue-500:focus,
+html .focus\:border-cyan-500:focus {
+  border-color: var(--accent-500) !important;
+}
+
+html .focus\:ring-indigo-500:focus,
+html .focus\:ring-blue-500:focus {
+  --tw-ring-color: var(--accent-500) !important;
+}
+
+/* ── Ring ── */
+html .ring-indigo-500,
+html .ring-blue-500 {
+  --tw-ring-color: var(--accent-500) !important;
+}
+
+/* ── Gradient bars ── */
+html .from-indigo-500,
+html .from-blue-500,
+html .bg-gradient-to-r.from-indigo-500,
+html .bg-gradient-to-r.from-blue-500 {
+  --tw-gradient-from: var(--accent-500) !important;
+}
+
+/* ── Sub-menu active dot bullet ── */
+html .bg-blue-400.rounded-full,
+html .bg-indigo-400.rounded-full,
+html .bg-cyan-400.rounded-full {
+  background-color: var(--accent-400) !important;
+}
+
+/* ── Login page button ── */
+.login-submit-btn {
+  background-color: var(--accent-600) !important;
+  color: #ffffff !important;
+  box-shadow: 0 4px 14px 0 rgba(var(--accent-rgb), 0.25) !important;
+}
+.login-submit-btn:hover {
+  background-color: var(--accent-700) !important;
+}
+
+.login-guest-btn {
+  background-color: rgba(var(--accent-rgb), 0.1) !important;
+  color: var(--accent-400) !important;
+  border: 1.5px solid rgba(var(--accent-rgb), 0.3) !important;
+  box-shadow: 0 4px 14px 0 rgba(var(--accent-rgb), 0.1) !important;
+}
+.login-guest-btn:hover {
+  background-color: rgba(var(--accent-rgb), 0.2) !important;
+  color: var(--accent-300) !important;
+  border-color: rgba(var(--accent-rgb), 0.5) !important;
+}
+.login-guest-btn svg {
+  color: var(--accent-400) !important;
+}
+
+/* ── Progress bar accent fill ── */
+.bg-indigo-500.rounded-full,
+.bg-blue-500.rounded-full {
+  background-color: var(--accent-500) !important;
+}
+
+/* =========================================================
+   ULTRA-BRIGHT, CRISP & LUMINESCENT LIGHT MODE DESIGN SYSTEM
+   ========================================================= */
+html.light,
+html.light body,
+.light #root,
+.light #app-root {
+  background-color: #f8fafc !important; /* Pure Crisp Bright Slate-50 Canvas */
+  color: #0f172a !important;
+}
+
+/* Bright Clean Background Mappings */
+html.light .bg-\[\#0a0a0b\],
+html.light .bg-\[\#0d1117\],
+html.light .bg-\[\#0b0f17\],
+html.light .bg-\[\#0d0d0e\],
+html.light .bg-\[\#0b0c10\],
+html.light .bg-\[\#10121a\] {
+  background-color: #f8fafc !important;
+}
+
+/* Sidebar in Dark Mode & Light Mode */
+html.dark aside {
+  background-color: #0d1117 !important;
+  border-right: 1px solid rgba(51, 65, 85, 0.5) !important;
+}
+
+html.dark aside button {
+  color: #cbd5e1;
+}
+
+html.dark aside button:hover {
+  color: #ffffff;
+}
+
+html.light aside {
+  background-color: #ffffff !important;
+  border-right: 1.5px solid #e2e8f0 !important;
+  box-shadow: 2px 0 8px -2px rgba(15, 23, 42, 0.04) !important;
+}
+
+html.light aside button {
+  color: #1e293b;
+}
+
+html.light aside button:hover {
+  color: #000000;
+}
+
+/* Pure Crisp White Cards, Panels & Modals */
+html.light .node-protocol-card,
+html.light .bg-\[\#161b22\],
+html.light .bg-\[\#161b22\]\/95,
+html.light .bg-\[\#161b22\]\/90,
+html.light .bg-\[\#161b22\]\/80,
+html.light .bg-\[\#1e1e21\],
+html.light .bg-\[\#1e1e21\]\/95,
+html.light .bg-\[\#1e1e21\]\/90,
+html.light .bg-\[\#141416\],
+html.light .bg-\[\#141416\]\/95,
+html.light .bg-\[\#141416\]\/90,
+html.light .bg-\[\#1a1a1c\],
+html.light .bg-\[\#18181b\],
+html.light .bg-\[\#18181b\]\/95,
+html.light .bg-\[\#18181b\]\/90,
+html.light .bg-\[\#18181b\]\/80,
+html.light .bg-\[\#1a1a1f\],
+html.light .bg-\[\#111216\],
+html.light .bg-\[\#0c0d12\],
+html.light .bg-\[\#12131a\],
+html.light .bg-\[\#12141f\],
+html.light .bg-\[\#161824\],
+html.light .bg-\[\#161722\],
+html.light .settings-card {
+  background-color: #ffffff !important;
+  border: 1.5px solid #cbd5e1 !important;
+  box-shadow: 0 4px 6px -1px rgba(15, 23, 42, 0.08), 0 2px 4px -2px rgba(15, 23, 42, 0.04) !important;
+}
+
+html.light .settings-subcard {
+  background-color: #f8fafc !important;
+  border: 1.5px solid #cbd5e1 !important;
+}
+
+html.light .settings-subcard h3 {
+  color: #0f172a !important;
+  font-weight: 800 !important;
+}
+
+html.light .settings-subcard label {
+  color: #334155 !important;
+  font-weight: 700 !important;
+}
+
+html.light .settings-subcard input,
+html.light .settings-subcard select {
+  background-color: #ffffff !important;
+  color: #0f172a !important;
+  border: 1.5px solid #cbd5e1 !important;
+}
+
+html.light .node-protocol-card:hover {
+  border-color: var(--accent-500) !important;
+  box-shadow: 0 10px 15px -3px rgba(var(--accent-rgb), 0.12), 0 4px 6px -4px rgba(var(--accent-rgb), 0.08) !important;
+}
+
+html.light .node-protocol-card h3,
+html.light .node-protocol-card .text-slate-100 {
+  color: #000000 !important;
+  font-weight: 800 !important;
+}
+
+html.light .node-protocol-card .text-slate-400 {
+  color: #475569 !important;
+  font-weight: 700 !important;
+}
+
+/* Node Telemetry Box in Light Mode */
+html.light .node-telemetry-box,
+html.light .bg-slate-950\/80,
+html.light .bg-slate-950\/60,
+html.light .bg-slate-950\/40 {
+  background-color: #f1f5f9 !important;
+  border: 1.5px solid #cbd5e1 !important;
+}
+
+html.light .node-telemetry-box .text-indigo-400,
+html.light .node-telemetry-box .text-blue-400 {
+  color: var(--accent-600) !important;
+  font-weight: 900 !important;
+  font-size: 13px !important;
+}
+
+html.light .node-telemetry-box .text-slate-200 {
+  color: #000000 !important;
+  font-weight: 900 !important;
+  font-size: 13px !important;
+}
+
+html.light .node-telemetry-box .text-slate-500 {
+  color: #475569 !important;
+  font-weight: 700 !important;
+}
+
+/* Card Metadata Chips (Group, OS, Protocol) */
+html.light .node-protocol-card .bg-slate-900 {
+  background-color: #e2e8f0 !important;
+  border: 1.5px solid #64748b !important;
+  color: #0f172a !important;
+  font-weight: 800 !important;
+}
+
+html.light .node-protocol-card .bg-slate-800\/80 {
+  background-color: #f8fafc !important;
+  border: 1.5px solid #94a3b8 !important;
+  color: #1e293b !important;
+  font-weight: 800 !important;
+}
+
+html.light .node-protocol-card .bg-indigo-500\/10,
+html.light .node-protocol-card .bg-blue-500\/10 {
+  background-color: var(--accent-100) !important;
+  border: 1.5px solid var(--accent-500) !important;
+  color: var(--accent-700) !important;
+  font-weight: 800 !important;
+}
+
+/* Card Action Footer in Light Mode */
+html.light .node-protocol-card .border-t {
+  border-top-color: #cbd5e1 !important;
+}
+
+html.light .node-protocol-card button.bg-gradient-to-r {
+  background: linear-gradient(to right, #059669, #0d9488) !important;
+  color: #ffffff !important;
+  border: 1.5px solid #047857 !important;
+  font-weight: 800 !important;
+}
+
+html.light .node-protocol-card button[disabled] {
+  background-color: #f1f5f9 !important;
+  border: 1.5px solid #cbd5e1 !important;
+  color: #94a3b8 !important;
+  font-weight: 700 !important;
+  opacity: 1 !important;
+}
+
+html.light .node-protocol-card button.bg-indigo-500\/10 {
+  background-color: #e0e7ff !important;
+  border: 1.5px solid #6366f1 !important;
+  color: #4338ca !important;
+}
+
+html.light .node-protocol-card button.bg-cyan-500\/10 {
+  background-color: #e0f2fe !important;
+  border: 1.5px solid #0284c7 !important;
+  color: #0369a1 !important;
+}
+
+html.light .node-protocol-card button.bg-amber-500\/10 {
+  background-color: #fef3c7 !important;
+  border: 1.5px solid #d97706 !important;
+  color: #b45309 !important;
+}
+
+html.light .node-protocol-card button.bg-rose-500\/10 {
+  background-color: #fee2e2 !important;
+  border: 1.5px solid #dc2626 !important;
+  color: #dc2626 !important;
+}
+
+/* Inner Sub-panels, Input Tracks & Secondary Backgrounds */
+html.light .bg-\[\#21262d\],
+html.light .bg-\[\#27272a\],
+html.light .bg-slate-900,
+html.light .bg-slate-900\/90,
+html.light .bg-slate-900\/80,
+html.light .bg-slate-900\/60,
+html.light .bg-slate-900\/50,
+html.light .bg-slate-900\/40,
+html.light .bg-slate-900\/30,
+html.light .bg-slate-900\/20,
+html.light .bg-slate-900\/10,
+html.light .bg-slate-800,
+html.light .bg-slate-800\/80,
+html.light .bg-slate-800\/60,
+html.light .bg-slate-800\/40,
+html.light .bg-slate-800\/30 {
+  background-color: #f1f5f9 !important;
+}
+
+/* Crisp, Clean & Light Borders (NO MUDDY/DARK GREYS) */
+html.light .border-\[\#30363d\],
+html.light .border-\[\#30363d\]\/60,
+html.light .border-\[\#30363d\]\/50,
+html.light .border-slate-800,
+html.light .border-slate-800\/90,
+html.light .border-slate-800\/80,
+html.light .border-slate-800\/60,
+html.light .border-slate-800\/50,
+html.light .border-slate-800\/40,
+html.light .border-slate-800\/30,
+html.light .border-slate-700,
+html.light .border-slate-700\/80 {
+  border-color: #cbd5e1 !important;
+}
+
+/* Deep Bold High-Contrast Typography */
+html.light .text-white {
+  color: #000000 !important;
+  font-weight: 800 !important;
+}
+
+html.light .text-slate-100,
+html.light .text-slate-200,
+html.light .text-slate-300 {
+  color: #0f172a !important;
+  font-weight: 700 !important;
+}
+
+html.light .text-slate-400 {
+  color: #334155 !important;
+  font-weight: 600 !important;
+}
+
+html.light .text-slate-500 {
+  color: #475569 !important;
+  font-weight: 600 !important;
+}
+
+html.light .divide-\[\#30363d\]\/60 > * + *,
+html.light .divide-slate-800\/60 > * + *,
+html.light .divide-slate-800\/50 > * + *,
+html.light .divide-slate-800\/40 > * + * {
+  border-color: #cbd5e1 !important;
+}
+
+/* Clean Hover Effects */
+html.light .hover\:bg-\[\#1c2128\]:hover,
+html.light .hover\:bg-\[\#21262d\]:hover,
+html.light .hover\:bg-\[\#27272a\]:hover,
+html.light .hover\:bg-\[\#161b22\]:hover,
+html.light .hover\:bg-slate-800:hover,
+html.light .hover\:bg-slate-900\/40:hover,
+html.light .hover\:bg-slate-900\/15:hover {
+  background-color: #f1f5f9 !important;
+}
+
+html.light .hover\:bg-\[\#30363d\]:hover,
+html.light .hover\:bg-slate-700:hover {
+  background-color: #e2e8f0 !important;
+}
+
+html.light .hover\:text-slate-200:hover,
+html.light .hover\:text-white:hover {
+  color: #1d4ed8 !important;
+}
+
+/* =========================================================
+   SOLID, VIBRANT & PUNCHY ("KERENG") STATUS BADGES & PILLS
+   ========================================================= */
+/* 1. Green / Normal / Online */
+html.light .bg-emerald-500\/5,
+html.light .bg-emerald-500\/10,
+html.light .bg-emerald-500\/15,
+html.light .bg-emerald-500\/20,
+html.light .bg-emerald-500\/25 {
+  background-color: #dcfce7 !important;
+  color: #15803d !important;
+  border: 1.5px solid #16a34a !important;
+  font-weight: 800 !important;
+}
+
+html.light .text-emerald-400,
+html.light .text-emerald-300,
+html.light .text-emerald-500 {
+  color: #15803d !important;
+  font-weight: 800 !important;
+}
+
+/* 2. Accent Theme System (Blue / Indigo / Cyan / Rose / Emerald / Violet / Amber) */
+html.light .bg-indigo-500\/5,
+html.light .bg-indigo-500\/10,
+html.light .bg-indigo-500\/15,
+html.light .bg-indigo-500\/20,
+html.light .bg-blue-500\/5,
+html.light .bg-blue-500\/10,
+html.light .bg-blue-500\/15,
+html.light .bg-blue-500\/20,
+html.light .bg-blue-600\/20,
+html.light .bg-cyan-500\/10,
+html.light .bg-cyan-500\/15,
+html.light .bg-cyan-500\/20 {
+  background-color: var(--accent-50) !important;
+  color: var(--accent-700) !important;
+  border: 1.5px solid var(--accent-400) !important;
+  font-weight: 800 !important;
+}
+
+html.light .text-blue-400,
+html.light .text-blue-300,
+html.light .text-blue-500,
+html.light .text-indigo-400,
+html.light .text-indigo-300,
+html.light .text-cyan-300,
+html.light .text-cyan-400 {
+  color: var(--accent-600) !important;
+  font-weight: 800 !important;
+}
+
+/* 3. Amber / Yellow / Warning */
+html.light .bg-amber-500\/5,
+html.light .bg-amber-500\/10,
+html.light .bg-amber-500\/15,
+html.light .bg-amber-500\/20,
+html.light .bg-amber-950\/20,
+html.light .bg-amber-950\/30 {
+  background-color: #fef3c7 !important;
+  color: #b45309 !important;
+  border: 1.5px solid #d97706 !important;
+  font-weight: 800 !important;
+}
+
+html.light .text-amber-400,
+html.light .text-amber-300,
+html.light .text-amber-500 {
+  color: #b45309 !important;
+  font-weight: 800 !important;
+}
+
+/* 4. Rose / Red / Offline & Expired */
+html.light .bg-rose-500\/5,
+html.light .bg-rose-500\/10,
+html.light .bg-rose-500\/15,
+html.light .bg-rose-500\/20,
+html.light .bg-red-500\/10,
+html.light .bg-red-950\/20,
+html.light .bg-red-950\/30 {
+  background-color: #fee2e2 !important;
+  color: #b91c1c !important;
+  border: 1.5px solid #dc2626 !important;
+  font-weight: 800 !important;
+}
+
+html.light .text-rose-400,
+html.light .text-rose-300,
+html.light .text-red-400,
+html.light .text-red-300,
+html.light .text-red-500 {
+  color: #b91c1c !important;
+  font-weight: 800 !important;
+}
+
+/* 5. Purple / Roles & OS */
+html.light .bg-purple-500\/5,
+html.light .bg-purple-500\/10,
+html.light .bg-purple-500\/15,
+html.light .bg-purple-500\/20 {
+  background-color: #f3e8ff !important;
+  color: #7e22ce !important;
+  border: 1.5px solid #9333ea !important;
+  font-weight: 800 !important;
+}
+
+html.light .text-purple-400,
+html.light .text-purple-300 {
+  color: #7e22ce !important;
+  font-weight: 800 !important;
+}
+
+/* High-Contrast Crisp Input & Form Fields */
+html.light input:not([type="checkbox"]):not([type="radio"]),
+html.light select,
+html.light textarea {
+  background-color: #ffffff !important;
+  color: #0f172a !important;
+  border: 1.5px solid #cbd5e1 !important;
+  font-weight: 500;
+}
+
+html.light input::placeholder,
+html.light textarea::placeholder {
+  color: #94a3b8 !important;
+}
+
+html.light input:focus,
+html.light select:focus,
+html.light textarea:focus {
+  border-color: var(--accent-500) !important;
+  outline: 2px solid rgba(var(--accent-rgb), 0.2) !important;
+}
+
+/* Clean Bright Tables & Event Logs */
+html.light table thead tr,
+html.light thead {
+  background-color: #f8fafc !important;
+}
+
+html.light thead th {
+  color: #1e293b !important;
+  font-weight: 700 !important;
+  border-bottom: 2px solid #e2e8f0 !important;
+}
+
+html.light tbody tr {
+  background-color: #ffffff !important;
+  border-bottom: 1px solid #f1f5f9 !important;
+}
+
+html.light tbody tr:hover {
+  background-color: #f8fafc !important;
+}
+
+html.light tbody td {
+  color: #1e293b !important;
+}
+
+html.light code,
+html.light pre {
+  background-color: #f1f5f9 !important;
+  border: 1px solid #e2e8f0 !important;
+  color: #0f172a !important;
+  font-weight: 600;
+}
+
+/* Ping Trend (Latency) Chart Box */
+html.light .ping-trend-box,
+html.light .bg-slate-950\/60,
+html.light .bg-slate-950\/40 {
+  background-color: #f8fafc !important;
+  border: 1.5px solid #e2e8f0 !important;
+}
+
+html.light .ping-trend-title,
+html.light .ping-trend-box .text-slate-300,
+html.light .ping-trend-box .text-slate-400 {
+  color: #0f172a !important;
+  font-weight: 700 !important;
+}
+
+html.light .ping-trend-avg,
+html.light .ping-trend-box .text-indigo-400,
+html.light .ping-trend-box .text-blue-400 {
+  color: var(--accent-600) !important;
+  font-weight: 800 !important;
+}
+
+html.light .ping-trend-box text,
+html.light .ping-trend-box .recharts-cartesian-axis-tick-value {
+  fill: #475569 !important;
+  font-weight: 600 !important;
+}
+
+html.light .ping-trend-box .recharts-cartesian-grid line,
+html.light .ping-trend-box line[stroke="#1f2937"] {
+  stroke: #e2e8f0 !important;
+}
+
+/* Change Password Modal in Light Mode */
+html.light #change-password-modal .change-pass-modal-card,
+html.light #change-password-modal .bg-\[\#141416\] {
+  background-color: #ffffff !important;
+  border: 1.5px solid #cbd5e1 !important;
+  box-shadow: 0 25px 50px -12px rgba(15, 23, 42, 0.25) !important;
+}
+
+html.light #change-password-modal .change-pass-modal-header,
+html.light #change-password-modal .bg-\[\#1a1a1e\] {
+  background-color: #f8fafc !important;
+  border-bottom: 1.5px solid #e2e8f0 !important;
+}
+
+html.light #change-password-modal h3,
+html.light #change-password-modal .text-white {
+  color: #0f172a !important;
+}
+
+html.light #change-password-modal p,
+html.light #change-password-modal label,
+html.light #change-password-modal .text-slate-400,
+html.light #change-password-modal .text-slate-500 {
+  color: #475569 !important;
+  font-weight: 700 !important;
+}
+
+html.light #change-password-modal strong,
+html.light #change-password-modal .text-slate-200,
+html.light #change-password-modal .text-slate-300 {
+  color: #0f172a !important;
+}
+
+html.light #change-password-modal input,
+html.light #change-password-modal .bg-\[\#1e1e21\] {
+  background-color: #ffffff !important;
+  border: 1.5px solid #cbd5e1 !important;
+  color: #0f172a !important;
+}
+
+html.light #change-password-modal input:focus {
+  border-color: var(--accent-500) !important;
+}
+
+html.light #change-password-modal .change-pass-cancel-btn {
+  background-color: #f1f5f9 !important;
+  border: 1.5px solid #cbd5e1 !important;
+  color: #334155 !important;
+}
+
+html.light #change-password-modal .change-pass-cancel-btn:hover {
+  background-color: #e2e8f0 !important;
+  color: #0f172a !important;
+}
+
+html.light #change-password-modal .change-pass-close-btn {
+  background-color: #f1f5f9 !important;
+  border: 1px solid #e2e8f0 !important;
+  color: #64748b !important;
+}
+
+html.light #change-password-modal .change-pass-close-btn:hover {
+  background-color: #e2e8f0 !important;
+  color: #0f172a !important;
+}
+
+/* Header User Profile Pill & Top Controls */
+html.light .user-profile-header-pill,
+html.light .bg-slate-900\/60 {
+  background-color: #ffffff !important;
+  border: 1.5px solid #e2e8f0 !important;
+  color: #0f172a !important;
+  box-shadow: 0 1px 3px 0 rgba(15, 23, 42, 0.06) !important;
+}
+
+html.light .user-profile-header-pill span.font-semibold,
+html.light .user-profile-header-pill .text-white {
+  color: #0f172a !important;
+  font-weight: 800 !important;
+}
+
+html.light .user-profile-header-pill button {
+  background-color: #fee2e2 !important;
+  border: 1px solid #fecdd3 !important;
+  color: #e11d48 !important;
+  font-weight: 800 !important;
+}
+
+html.light .user-profile-header-pill button:hover {
+  background-color: #fecaca !important;
+}
+
+html.light #theme-toggle-btn,
+html.light .notif-bell-btn {
+  background-color: #ffffff !important;
+  border: 1.5px solid #e2e8f0 !important;
+  color: #0f172a !important;
+  box-shadow: 0 1px 3px 0 rgba(15, 23, 42, 0.06) !important;
+}
+
+html.light #theme-toggle-btn:hover,
+html.light .notif-bell-btn:hover {
+  background-color: #f8fafc !important;
+}
+
+/* Toast Incident Alerts & Popup Notifications */
+html.light .toast-incident-card {
+  background-color: #ffffff !important;
+  border: 1.5px solid #e2e8f0 !important;
+  box-shadow: 0 20px 25px -5px rgba(15, 23, 42, 0.12), 0 8px 10px -6px rgba(15, 23, 42, 0.08) !important;
+}
+
+html.light .toast-incident-card h4 {
+  color: #0f172a !important;
+  font-weight: 800 !important;
+}
+
+html.light .toast-incident-card p {
+  color: #334155 !important;
+  font-weight: 500 !important;
+}
+
+html.light .toast-incident-card .bg-\[\#27272a\] {
+  background-color: #f1f5f9 !important;
+  border: 1px solid #e2e8f0 !important;
+  color: var(--accent-600) !important;
+  font-weight: 700 !important;
+}
+
+html.light .toast-incident-card .bg-\[\#27272a\]:hover {
+  background-color: #e2e8f0 !important;
+  color: var(--accent-700) !important;
+}
+
+/* Incident Note Alert Box in Cards */
+html.light .server-incident-note-box,
+html.light .bg-amber-500\/5 {
+  background-color: #fffbeb !important;
+  border: 1.5px solid #fde68a !important;
+}
+
+html.light .server-incident-note-box span,
+html.light .server-incident-note-box .text-amber-400 {
+  color: #b45309 !important;
+  font-weight: 700 !important;
+}
+
+html.light .server-incident-note-box p,
+html.light .server-incident-note-box .text-slate-500 {
+  color: #92400e !important;
+  font-weight: 600 !important;
+}
+
+/* Light Mode Notifications Popover Dropdown */
+html.light .notif-dropdown-menu {
+  background-color: #ffffff !important;
+  border: 1.5px solid #e2e8f0 !important;
+  box-shadow: 0 20px 25px -5px rgba(15, 23, 42, 0.15) !important;
+}
+
+html.light .notif-dropdown-header {
+  background-color: #f8fafc !important;
+  border-bottom: 1px solid #e2e8f0 !important;
+}
+
+/* Light Mode Progress Bar Tracks */
+html.light .bg-\[\#30363d\],
+html.light .bg-slate-800 {
+  background-color: #f1f5f9 !important;
+}
+
+/* Modal GPU Acceleration & Layer Isolation */
+.modal-layer-optimized {
+  transform: translateZ(0);
+  will-change: opacity;
+}
+
+html.light .modal-layer-optimized .bg-\[\#141416\] {
+  background-color: #ffffff !important;
+  border: 1.5px solid #cbd5e1 !important;
+  box-shadow: 0 25px 50px -12px rgba(15, 23, 42, 0.25) !important;
+}
+
+html.light .modal-layer-optimized .bg-slate-900\/60,
+html.light .modal-layer-optimized .bg-slate-900\/50,
+html.light .modal-layer-optimized .bg-slate-900\/30 {
+  background-color: #f8fafc !important;
+  border-color: #e2e8f0 !important;
+}
+
+html.light .modal-layer-optimized th {
+  color: #475569 !important;
+  border-bottom-color: #cbd5e1 !important;
+}
+
+html.light .modal-layer-optimized td {
+  color: #0f172a !important;
+}
+
+html.light .modal-layer-optimized input.bg-slate-950 {
+  background-color: #ffffff !important;
+  color: #0f172a !important;
+  border-color: #cbd5e1 !important;
+}
+
+/* Light Mode Donut / Pie Chart Slices (Remove dark outlines) */
+html.light .recharts-pie-sector,
+html.light .recharts-pie path,
+html.light .recharts-sector {
+  stroke: #ffffff !important;
+}
+
+/* =========================================================
+   LIGHT MODE: LOGIN SCREEN
+   ========================================================= */
+html.light .login-card-container,
+html.light .bg-\[\#141416\]\/80 {
+  background-color: #ffffff !important;
+  border: 1.5px solid #cbd5e1 !important;
+  box-shadow: 0 25px 50px -12px rgba(15, 23, 42, 0.15), 0 0 0 1px rgba(15, 23, 42, 0.05) !important;
+}
+
+html.light .login-title {
+  color: #0f172a !important;
+  font-weight: 800 !important;
+}
+
+html.light .login-subtitle {
+  color: #475569 !important;
+  font-weight: 700 !important;
+}
+
+html.light .login-label {
+  color: #334155 !important;
+  font-weight: 700 !important;
+}
+
+html.light .login-input,
+html.light input.bg-\[\#1b1b1f\],
+html.light .bg-\[\#1b1b1f\] {
+  background-color: #ffffff !important;
+  border: 1.5px solid #cbd5e1 !important;
+  color: #0f172a !important;
+}
+
+html.light .login-input::placeholder {
+  color: #94a3b8 !important;
+}
+
+html.light .login-input:focus {
+  border-color: var(--accent-500) !important;
+  box-shadow: 0 0 0 3px rgba(var(--accent-rgb), 0.15) !important;
+}
+
+/* Chrome/Safari/Edge Autofill styling override for pure white in Light Mode */
+html.light input:-webkit-autofill,
+html.light input:-webkit-autofill:hover,
+html.light input:-webkit-autofill:focus,
+html.light input:-webkit-autofill:active {
+  -webkit-box-shadow: 0 0 0 30px #ffffff inset !important;
+  -webkit-text-fill-color: #0f172a !important;
+  caret-color: #0f172a !important;
+}
+
+html.light .login-theme-toggle {
+  background-color: #f1f5f9 !important;
+  border: 1.5px solid #cbd5e1 !important;
+  color: #334155 !important;
+}
+
+html.light .login-theme-toggle:hover {
+  background-color: #e2e8f0 !important;
+  color: #0f172a !important;
+}
+
+html.light .login-submit-btn {
+  background-color: var(--accent-600) !important;
+  color: #ffffff !important;
+  border: 1.5px solid var(--accent-700) !important;
+  box-shadow: 0 10px 15px -3px rgba(var(--accent-rgb), 0.3) !important;
+  font-weight: 800 !important;
+}
+
+html.light .login-submit-btn:hover {
+  background-color: var(--accent-700) !important;
+}
+
+html.light .login-guest-btn {
+  background-color: var(--accent-50) !important;
+  color: var(--accent-700) !important;
+  border: 1.5px solid var(--accent-300) !important;
+  box-shadow: 0 4px 6px -1px rgba(var(--accent-rgb), 0.1) !important;
+  font-weight: 800 !important;
+}
+
+html.light .login-guest-btn:hover {
+  background-color: var(--accent-100) !important;
+  color: var(--accent-800) !important;
+  border-color: var(--accent-400) !important;
+}
+html.light .login-guest-btn svg {
+  color: var(--accent-600) !important;
+}
+
+/* Node & Protocol Search Bar, Filter Tabs & View Toggles */
+html.light input[type="text"],
+html.light input.bg-\[\#18181b\],
+html.light .bg-\[\#18181b\] {
+  background-color: #ffffff !important;
+  border-color: #cbd5e1 !important;
+  color: #0f172a !important;
+}
+
+html.light .bg-slate-900\/80 {
+  background-color: #ffffff !important;
+  border: 1.5px solid #e2e8f0 !important;
+}
+
+html.light .bg-slate-900\/80 .text-slate-400 {
+  color: #475569 !important;
+  font-weight: 600 !important;
+}
+
+html.light .bg-slate-900\/80 .hover\:bg-slate-800:hover,
+html.light .hover\:bg-slate-800\/60:hover {
+  background-color: #f1f5f9 !important;
+  color: #0f172a !important;
+}
+
+html.light .node-protocol-card .bg-slate-800\/40,
+html.light .node-protocol-card .bg-slate-800\/30 {
+  background-color: #f1f5f9 !important;
+  border-color: #e2e8f0 !important;
+  color: #94a3b8 !important;
+}
+
+/* Solid Buttons in Light Mode */
+html.light .bg-indigo-600,
+html.light .bg-indigo-500,
+html.light .bg-blue-600,
+html.light .bg-blue-500 {
+  background-color: var(--accent-600) !important;
+  color: #ffffff !important;
+  font-weight: 700 !important;
+}
+
+html.light .bg-emerald-600 {
+  background-color: #16a34a !important;
+  color: #ffffff !important;
+  font-weight: 700 !important;
+}
+
+html.light .bg-amber-600 {
+  background-color: #d97706 !important;
+  color: #ffffff !important;
+  font-weight: 700 !important;
+}
+
+html.light .bg-red-600,
+html.light .bg-rose-600 {
+  background-color: #dc2626 !important;
+  color: #ffffff !important;
+  font-weight: 700 !important;
+}
+
+html.light .bg-indigo-600,
+html.light .bg-indigo-600 *,
+html.light .bg-indigo-500,
+html.light .bg-indigo-500 *,
+html.light .bg-blue-600,
+html.light .bg-blue-600 *,
+html.light .bg-blue-500,
+html.light .bg-blue-500 *,
+html.light .bg-cyan-600,
+html.light .bg-cyan-600 *,
+html.light .bg-emerald-600,
+html.light .bg-emerald-600 *,
+html.light .bg-amber-600,
+html.light .bg-amber-600 *,
+html.light .bg-red-600,
+html.light .bg-red-600 *,
+html.light .bg-rose-600,
+html.light .bg-rose-600 *,
+html.light .bg-violet-600,
+html.light .bg-violet-600 * {
+  color: #ffffff !important;
+}
+
+/* =========================================================
+   LIGHT MODE: PROTOCOL & STATUS FILTER CHIPS (SOLID, NO GLOW)
+   ========================================================= */
+.protocol-filter-chips-bar button,
+html.light .protocol-filter-chips-bar button {
+  box-shadow: none !important;
+  text-shadow: none !important;
+  filter: none !important;
+}
+
+html.light .protocol-filter-chips-bar {
+  background-color: #ffffff !important;
+  border: 1.5px solid #cbd5e1 !important;
+  box-shadow: none !important;
+}
+
+/* Inactive chips in Light Mode */
+html.light .protocol-filter-chips-bar button:not(.active-chip) {
+  background-color: #f8fafc !important;
+  border: 1.5px solid #e2e8f0 !important;
+  color: #334155 !important;
+  font-weight: 700 !important;
+}
+
+html.light .protocol-filter-chips-bar button:not(.active-chip):hover {
+  background-color: #f1f5f9 !important;
+  border-color: #cbd5e1 !important;
+  color: #0f172a !important;
+}
+
+/* Active solid chips in Light Mode */
+html.light .protocol-filter-chips-bar button.chip-ping-active {
+  background-color: var(--accent-600) !important;
+  border: 1.5px solid var(--accent-700) !important;
+  color: #ffffff !important;
+}
+
+html.light .protocol-filter-chips-bar button.chip-snmp-active {
+  background-color: #d97706 !important;
+  border: 1.5px solid #b45309 !important;
+  color: #ffffff !important;
+}
+
+html.light .protocol-filter-chips-bar button.chip-zabbix-active {
+  background-color: #059669 !important;
+  border: 1.5px solid #047857 !important;
+  color: #ffffff !important;
+}
+
+html.light .protocol-filter-chips-bar button.chip-down-active {
+  background-color: #dc2626 !important;
+  border: 1.5px solid #b91c1c !important;
+  color: #ffffff !important;
+}
+
+html.light .protocol-filter-chips-bar button.chip-warning-active {
+  background-color: #d97706 !important;
+  border: 1.5px solid #b45309 !important;
+  color: #ffffff !important;
+}
+
+html.light .protocol-filter-chips-bar button.chip-inactive-active {
+  background-color: #475569 !important;
+  border: 1.5px solid #334155 !important;
+  color: #ffffff !important;
+}
+
+/* Speedometer & Sensor Gauges */
+html.light .speedometer-bg-arc,
+html.light path[stroke="#1f2937"] {
+  stroke: #e2e8f0 !important;
+}
+
+html.light .speedometer-needle {
+  stroke: #0f172a !important;
+}
+
+html.light .speedometer-center-dot-outer {
+  fill: #ffffff !important;
+}
+
+html.light .speedometer-center-dot-inner {
+  fill: #0f172a !important;
+}
+
+html.light .speedometer-tick,
+html.light line[stroke="#475569"] {
+  stroke: #94a3b8 !important;
+}
+
+/* Light mode scrollbar */
+html.light .custom-scrollbar::-webkit-scrollbar-track {
+  background: #f8fafc;
+}
+
+html.light .custom-scrollbar::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+}
+
+html.light .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8;
+}
+
+html.light .custom-scrollbar {
+  scrollbar-color: #cbd5e1 #f8fafc;
+}
+
+/* Print Stylesheet for SLA PDF Generation */
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 15mm 15mm 15mm 15mm;
+  }
+
+  html, body, #root, #app-root {
+    overflow: visible !important;
+    overflow-x: visible !important;
+    overflow-y: visible !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    display: block !important;
+    position: static !important;
+    width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: white !important;
+    color: black !important;
+    font-size: 10.5pt;
+    font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  /* Hide navigation, sidebar, filter controls, action buttons, screen header */
+  .no-print, 
+  nav, 
+  aside, 
+  button, 
+  header,
+  .action-buttons, 
+  .sidebar-container, 
+  .alert-banners {
+    display: none !important;
+  }
+
+  /* Make sure the main content spans 100% width and has no offsets */
+  main, .main-container {
+    display: none !important;
+  }
+
+  /* Dedicated print report styling */
+  .print-only {
+    display: block !important;
+    position: static !important;
+    width: 100% !important;
+    overflow: visible !important;
+  }
+
+  .print-report-container {
+    display: block !important;
+    width: 100% !important;
+    box-sizing: border-box !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    background: white !important;
+    overflow: visible !important;
+  }
+
+  /* Avoid page breaks inside server group cards and table rows */
+  .print-avoid-break {
+    page-break-inside: avoid !important;
+    break-inside: avoid !important;
+    break-inside: avoid-page !important;
+    margin-bottom: 2rem !important;
+    display: block !important;
+  }
+
+  tr {
+    page-break-inside: avoid !important;
+    break-inside: avoid !important;
+  }
+
+  thead {
+    display: table-header-group !important;
+  }
+
+  tbody {
+    display: table-row-group !important;
+  }
+
+  table {
+    width: 100% !important;
+    border-collapse: collapse !important;
+    margin-top: 0.5rem !important;
+    margin-bottom: 1rem !important;
+  }
+
+  th, td {
+    border: 1px solid #cbd5e1 !important;
+    padding: 6px 9px !important;
+    text-align: left !important;
+  }
+
+  th {
+    background-color: #f8fafc !important;
+    color: #1e293b !important;
+    font-weight: 700 !important;
+  }
+}
+
+/* Hide print container normally */
+.print-only {
+  display: none;
+}
+
+/* =========================================================
+   HIGH PERFORMANCE GPU COMPOSITING & ANIMATION OPTIMIZATIONS
+   ========================================================= */
+/* Hardware accelerate transformed elements and smooth scrolling */
+* {
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Optimize long node lists with content-visibility for ultra-smooth FPS */
+.performance-list-container {
+  content-visibility: auto;
+  contain-intrinsic-size: 1px 500px;
+}
+
+/* Fast hardware-accelerated micro-interactions */
+.fast-transition {
+  transition-property: transform, opacity, background-color, border-color, color;
+  transition-duration: 150ms;
+  transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* Limit non-stop animations on low-power or reduced-motion devices */
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Recharts Custom Tooltip Styling */
+.chart-custom-tooltip {
+  user-select: none;
+  pointer-events: none;
+  z-index: 9999 !important;
+}
+
+html.dark .chart-custom-tooltip {
+  background-color: #0f172a !important;
+  border: 1px solid #334155 !important;
+  box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.5), 0 8px 10px -6px rgba(0, 0, 0, 0.5) !important;
+}
+
+html.dark .chart-custom-tooltip .tooltip-value,
+html.dark .chart-custom-tooltip span.tooltip-value {
+  color: #f8fafc !important;
+}
+
+html.light .chart-custom-tooltip {
+  background-color: #ffffff !important;
+  border: 1.5px solid #cbd5e1 !important;
+  box-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.15), 0 4px 6px -2px rgba(15, 23, 42, 0.05) !important;
+}
+
+html.light .chart-custom-tooltip .tooltip-value,
+html.light .chart-custom-tooltip span.tooltip-value {
+  color: #0f172a !important;
+}
+
+/* =========================================================
+   SOLID ACTION BUTTONS (INDEPENDENT OF SYSTEM SETTINGS)
+   ========================================================= */
+.action-btn-ssh {
+  background-color: rgba(16, 185, 129, 0.12) !important;
+  border: 1px solid rgba(16, 185, 129, 0.35) !important;
+  color: #10b981 !important;
+}
+.action-btn-ssh:hover:not(:disabled) {
+  background-color: rgba(16, 185, 129, 0.25) !important;
+  color: #059669 !important;
+}
+html.dark .action-btn-ssh:hover:not(:disabled) {
+  color: #34d399 !important;
+}
+
+.action-btn-rdp {
+  background-color: rgba(59, 130, 246, 0.12) !important;
+  border: 1px solid rgba(59, 130, 246, 0.35) !important;
+  color: #3b82f6 !important;
+}
+.action-btn-rdp:hover:not(:disabled) {
+  background-color: rgba(59, 130, 246, 0.25) !important;
+  color: #2563eb !important;
+}
+html.dark .action-btn-rdp:hover:not(:disabled) {
+  color: #60a5fa !important;
+}
+
+.action-btn-services {
+  background-color: rgba(6, 182, 212, 0.12) !important;
+  border: 1px solid rgba(6, 182, 212, 0.35) !important;
+  color: #0891b2 !important;
+}
+html.dark .action-btn-services {
+  color: #06b6d4 !important;
+}
+.action-btn-services:hover:not(:disabled) {
+  background-color: rgba(6, 182, 212, 0.25) !important;
+  color: #0e7490 !important;
+}
+html.dark .action-btn-services:hover:not(:disabled) {
+  color: #22d3ee !important;
+}
+
+.action-btn-history {
+  background-color: rgba(245, 158, 11, 0.12) !important;
+  border: 1px solid rgba(245, 158, 11, 0.35) !important;
+  color: #d97706 !important;
+}
+html.dark .action-btn-history {
+  color: #f59e0b !important;
+}
+.action-btn-history:hover:not(:disabled) {
+  background-color: rgba(245, 158, 11, 0.25) !important;
+  color: #b45309 !important;
+}
+html.dark .action-btn-history:hover:not(:disabled) {
+  color: #fbbf24 !important;
+}
+
+.action-btn-edit {
+  background-color: rgba(99, 102, 241, 0.12) !important;
+  border: 1px solid rgba(99, 102, 241, 0.35) !important;
+  color: #4f46e5 !important;
+}
+html.dark .action-btn-edit {
+  color: #818cf8 !important;
+}
+.action-btn-edit:hover:not(:disabled) {
+  background-color: rgba(99, 102, 241, 0.25) !important;
+  color: #4338ca !important;
+}
+html.dark .action-btn-edit:hover:not(:disabled) {
+  color: #a5b4fc !important;
+}
+
+.action-btn-delete {
+  background-color: rgba(239, 68, 68, 0.12) !important;
+  border: 1px solid rgba(239, 68, 68, 0.35) !important;
+  color: #dc2626 !important;
+}
+html.dark .action-btn-delete {
+  color: #f87171 !important;
+}
+.action-btn-delete:hover:not(:disabled) {
+  background-color: rgba(239, 68, 68, 0.25) !important;
+  color: #b91c1c !important;
+}
+html.dark .action-btn-delete:hover:not(:disabled) {
+  color: #fca5a5 !important;
+}
+
+.action-btn-disabled,
+button.action-btn-disabled:disabled {
+  background-color: rgba(148, 163, 184, 0.1) !important;
+  border: 1px solid rgba(148, 163, 184, 0.25) !important;
+  color: #94a3b8 !important;
+  cursor: not-allowed !important;
+  opacity: 0.6 !important;
+}
+html.dark .action-btn-disabled,
+html.dark button.action-btn-disabled:disabled {
+  background-color: rgba(30, 41, 59, 0.5) !important;
+  border: 1px solid rgba(51, 65, 85, 0.5) !important;
+  color: #64748b !important;
+}
+

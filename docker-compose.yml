@@ -1,0 +1,58 @@
+version: '3.8'
+
+services:
+  serverguard-app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: serverguard-app
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    env_file:
+      - .env
+    environment:
+      - NODE_ENV=production
+      - PORT=3000
+      - GUACD_HOST=guacd
+      - GUACD_PORT=4822
+      - SQLITE_PATH=/app/data/serverguard.sqlite
+    volumes:
+      - ./data:/app/data
+      - ./db.json:/app/db.json
+      - ./backups:/app/backups
+    depends_on:
+      guacd:
+        condition: service_started
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:3000/api/system/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+    networks:
+      - serverguard-net
+
+  guacd:
+    image: guacamole/guacd:latest
+    container_name: serverguard-guacd
+    restart: unless-stopped
+    # Port 4822 diisolasi secara internal di dalam serverguard-net (tidak terekspos ke publik untuk keamanan)
+    expose:
+      - "4822"
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+    networks:
+      - serverguard-net
+
+networks:
+  serverguard-net:
+    driver: bridge

@@ -1,0 +1,6 @@
+{
+  "name": "Server Monitoring & DB Sync",
+  "description": "Aplikasi monitoring server (ping, SNMP, Zabbix) dengan log, cron job tracking, pelaporan SLA PDF, dan sinkronisasi database real-time.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

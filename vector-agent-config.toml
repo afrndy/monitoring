@@ -1,0 +1,107 @@
+# Vector Agent Configuration for ServerGuard Log Collection
+# Install Vector: curl --proto '=https' --tlsv1.2 -sSf https://sh.vector.dev | sh
+# Place this file at: /etc/vector/vector.toml
+# Start service: sudo systemctl start vector
+# Enable service: sudo systemctl enable vector
+
+[sources.journald]
+type = "journald"
+# Only include important log levels to reduce noise
+current_boot_only = true
+units = ["*"]  # All systemd units
+
+[sources.file_logs]
+type = "file"
+include = ["/var/log/*.log", "/var/log/**/*.log"]
+read_from = "beginning"
+ignore_older_secs = 86400  # Only process logs from last 24 hours
+
+[transforms.parse_journald]
+type = "remap"
+inputs = ["journald"]
+source = '''
+  .hostname = get_env_var!("HOSTNAME") || get_hostname!()
+  .log_source = "journald"
+  .service = .unit || "systemd"
+  .message = .message || string!(.MESSAGE)
+  .log_level = .priority || "info"
+  .timestamp = .__REALTIME_TIMESTAMP || now()
+  
+  # Map journald priority to standard log levels
+  if .priority == "emerg" || .priority == "crit" || .priority == "err" {
+    .log_level = "error"
+  } else if .priority == "warning" || .priority == "warn" {
+    .log_level = "warning"
+  } else {
+    .log_level = "info"
+  }
+'''
+
+[transforms.parse_file_logs]
+type = "remap"
+inputs = ["file_logs"]
+source = '''
+  .hostname = get_env_var!("HOSTNAME") || get_hostname!()
+  .log_source = "file"
+  .service = .file || "unknown"
+  .message = string!(.message)
+  .log_level = "info"
+  .timestamp = now()
+  
+  # Try to extract log level from message
+  if contains(.message, "ERROR") || contains(.message, "error") || contains(.message, "FATAL") {
+    .log_level = "error"
+  } else if contains(.message, "WARNING") || contains(.message, "warning") || contains(.message, "WARN") {
+    .log_level = "warning"
+  }
+'''
+
+[transforms.normalize_logs]
+type = "remap"
+inputs = ["parse_journald", "parse_file_logs"]
+source = '''
+  # Ensure all required fields exist
+  .timestamp = to_timestamp!(.timestamp) || now()
+  .log_level = .log_level || "info"
+  .service = .service || "unknown"
+  .message = .message || ""
+  
+  # Create final JSON structure
+  structured = {
+    "hostname": .hostname,
+    "timestamp": format_timestamp!(.timestamp, "%Y-%m-%dT%H:%M:%S%.3fZ"),
+    "log_level": .log_level,
+    "service": .service,
+    "message": .message,
+    "log_source": .log_source,
+    "ip_address": get_env_var!("SERVER_IP") || "unknown"
+  }
+  
+  . = structured
+'''
+
+[sinks.serverguard_api]
+type = "http"
+inputs = ["normalize_logs"]
+encoding.codec = "json"
+uri = "http://192.168.6.91:3000/api/logs"
+method = "post"
+batch.max_events = 100
+batch.timeout_secs = 5
+request.rate_limit_duration_secs = 1
+request.rate_limit_num = 10
+request.retry_initial_backoff_secs = 1
+request.retry_max_attempts = 5
+request.retry_max_duration_secs = 30
+
+[sinks.serverguard_api.buffer]
+type = "disk"
+max_size = 1073741824  # 1GB disk buffer
+when_full = "block"
+
+# Optional: Console output for debugging
+[sinks.console]
+type = "console"
+inputs = ["normalize_logs"]
+encoding.codec = "text"
+target = "stdout"

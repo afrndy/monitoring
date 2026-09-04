@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>ServerGuard — Enterprise NOC & Server Monitoring</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <script>
+      (function() {
+        try {
+          var originalFetch = window.fetch;
+          if (originalFetch) {
+            var currentFetch = originalFetch;
+            Object.defineProperty(window, 'fetch', {
+              get: function() {
+                return currentFetch;
+              },
+              set: function(val) {
+                currentFetch = val;
+              },
+              configurable: true,
+              enumerable: true
+            });
+          }
+        } catch (e) {
+          console.warn("Failed to patch fetch:", e);
+        }
+      })();
+
+      // Auto recover from stale bundle 404 errors after app rebuild
+      window.addEventListener('error', function(e) {
+        if (e.target && (e.target.tagName === 'SCRIPT' || e.target.tagName === 'LINK')) {
+          if (!window.__has_reloaded_stale) {
+            window.__has_reloaded_stale = true;
+            setTimeout(function() { window.location.reload(true); }, 300);
+          }
+        }
+      }, true);
+
+      // Early theme & accent initialization before first paint
+      (function() {
+        try {
+          var savedAccent = localStorage.getItem("app_accent") || "indigo";
+          document.documentElement.classList.add("accent-" + savedAccent);
+          var savedTheme = localStorage.getItem("theme");
+          if (savedTheme === "light") {
+            document.documentElement.classList.add("light");
+          }
+        } catch(e) {}
+      })();
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
+

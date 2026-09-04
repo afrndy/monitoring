@@ -1,0 +1,568 @@
+import { Server, ServerLog, CronJob, SLAData, ExclusionRequest, AuditLog, AppUser, ServerStatus, CustomGroup, OperatingSystem, DowntimeHistory, BandwidthTestResult, InterfaceStat } from "../types";
+
+// Intercept all fetch requests to automatically inject Authorization token and X-User-Name
+const originalFetch = window.fetch;
+window.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
+  let savedUser: string | null = null;
+  let savedToken: string | null = null;
+  try {
+    savedUser = localStorage.getItem("serverguard_user");
+    savedToken = localStorage.getItem("serverguard_token");
+  } catch (e) {}
+
+  let username = "";
+  if (savedUser) {
+    try {
+      const user = JSON.parse(savedUser);
+      if (user && user.name) {
+        username = user.name;
+      }
+    } catch (e) {}
+  }
+
+  init = init || {};
+  const headers = { ...(init.headers as Record<string, string>) };
+
+  if (savedToken) {
+    headers["Authorization"] = `Bearer ${savedToken}`;
+  }
+  if (username) {
+    headers["X-User-Name"] = username;
+  }
+  init.headers = headers;
+
+  return originalFetch(input, init);
+};
+
+export async function getServers(): Promise<Server[]> {
+  const res = await fetch("/api/servers");
+  if (!res.ok) throw new Error("Failed to fetch servers");
+  return res.json();
+}
+
+export async function addServer(serverData: {
+  name: string;
+  ip: string;
+  group: string;
+  monitoringType: string;
+  details: any;
+  crons?: { name: string; schedule: string }[];
+  operatingSystem?: string;
+  hasSsl?: boolean;
+  sslExpiryDate?: string;
+  isInactive?: boolean;
+}): Promise<Server> {
+  const res = await fetch("/api/servers", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(serverData),
+  });
+  if (!res.ok) {
+    const err = await res.json();
+    throw new Error(err.error || "Failed to add server");
+  }
+  return res.json();
+}
+
+export async function deleteServer(id: string): Promise<{ success: boolean; deletedId: string }> {
+  const res = await fetch(`/api/servers/${id}`, {
+    method: "DELETE",
+  });
+  if (!res.ok) throw new Error("Failed to delete server");
+  return res.json();
+}
+
+export async function updateServer(id: string, serverData: {
+  name: string;
+  ip: string;
+  group: string;
+  monitoringType: string;
+  details: any;
+  operatingSystem?: string;
+  hasSsl?: boolean;
+  sslExpiryDate?: string;
+  isInactive?: boolean;
+}): Promise<Server> {
+  const res = await fetch(`/api/servers/${id}`, {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(serverData),
+  });
+  if (!res.ok) {
+    const err = await res.json();
+    throw new Error(err.error || "Failed to update server");
+  }
+  return res.json();
+}
+
+export async function updateServerStatus(id: string, status: ServerStatus): Promise<Server> {
+  const res = await fetch(`/api/servers/${id}/status`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ status }),
+  });
+  if (!res.ok) {
+    const err = await res.json();
+    throw new Error(err.error || "Failed to update server status");
+  }
+  return res.json();
+}
+
+export async function getLogs(): Promise<ServerLog[]> {
+  const res = await fetch("/api/logs");
+  if (!res.ok) throw new Error("Failed to fetch logs");
+  return res.json();
+}
+
+export async function addLog(serverId: string, level: string, message: string): Promise<ServerLog> {
+  const res = await fetch("/api/logs", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ serverId, level, message }),
+  });
+  if (!res.ok) throw new Error("Failed to create manual log");
+  return res.json();
+}
+
+export async function getCrons(): Promise<CronJob[]> {
+  const res = await fetch("/api/crons");
+  if (!res.ok) throw new Error("Failed to fetch cron jobs");
+  return res.json();
+}
+
+export async function addCron(cronData: { serverId: string; name: string; schedule: string }): Promise<CronJob> {
+  const res = await fetch("/api/crons", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(cronData),
+  });
+  if (!res.ok) throw new Error("Failed to create cron job");
+  return res.json();
+}
+
+export async function triggerCron(id: string): Promise<{ message: string; id: string }> {
+  const res = await fetch(`/api/crons/${id}/trigger`, {
+    method: "POST",
+  });
+  if (!res.ok) throw new Error("Failed to trigger cron job");
+  return res.json();
+}
+
+export async function getServices(): Promise<any[]> {
+  const res = await fetch("/api/services/systemctl");
+  if (!res.ok) return [];
+  const data = await res.json();
+  return data.services || [];
+}
+
+
+export async function getSLAReport(): Promise<SLAData[]> {
+  const res = await fetch("/api/reports/sla");
+  if (!res.ok) throw new Error("Failed to fetch SLA reports");
+  return res.json();
+}
+
+export async function updateServerComment(id: string, comment: string): Promise<{ success: boolean; server: Server }> {
+  const res = await fetch(`/api/servers/${id}/comment`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ comment }),
+  });
+  if (!res.ok) throw new Error("Failed to update server comment");
+  return res.json();
+}
+
+export async function getExclusions(): Promise<ExclusionRequest[]> {
+  const res = await fetch("/api/exclusions");
+  if (!res.ok) throw new Error("Failed to fetch exclusions");
+  return res.json();
+}
+
+export async function submitExclusion(data: {
+  groupName?: string;
+  serverId?: string;
+  excludedMinutes?: number;
+  requestedSla?: number;
+  reason: string;
+  requestedBy: string;
+}): Promise<ExclusionRequest> {
+  const res = await fetch("/api/exclusions", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(data),
+  });
+  if (!res.ok) {
+    const err = await res.json();
+    throw new Error(err.error || "Failed to submit exclusion request");
+  }
+  return res.json();
+}
+
+export async function decideExclusion(
+  id: string,
+  data: { action: "approve" | "reject"; decidedBy: string }
+): Promise<ExclusionRequest> {
+  const res = await fetch(`/api/exclusions/${id}/decide`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(data),
+  });
+  if (!res.ok) {
+    const err = await res.json();
+    throw new Error(err.error || "Failed to process exclusion decision");
+  }
+  return res.json();
+}
+
+export async function getAuditLogs(): Promise<AuditLog[]> {
+  const res = await fetch("/api/audit-logs");
+  if (!res.ok) throw new Error("Failed to fetch audit logs");
+  return res.json();
+}
+
+export async function getUsers(): Promise<AppUser[]> {
+  const res = await fetch("/api/users");
+  if (!res.ok) throw new Error("Failed to fetch users");
+  return res.json();
+}
+
+export async function addUser(userData: {
+  name: string;
+  username: string;
+  email: string;
+  role: 'super_admin' | 'admin' | 'user' | 'guest';
+  jabatan: 'staf' | 'kasub';
+  password?: string;
+}): Promise<AppUser> {
+  const res = await fetch("/api/users", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(userData),
+  });
+  if (!res.ok) {
+    const err = await res.json();
+    throw new Error(err.error || "Failed to add user");
+  }
+  return res.json();
+}
+
+export async function updateAppUser(id: string, userData: {
+  name: string;
+  username: string;
+  email: string;
+  role: 'super_admin' | 'admin' | 'user' | 'guest';
+  jabatan: 'staf' | 'kasub';
+  password?: string;
+}): Promise<AppUser> {
+  const res = await fetch(`/api/users/${id}`, {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(userData),
+  });
+  if (!res.ok) {
+    const err = await res.json();
+    throw new Error(err.error || "Failed to update user");
+  }
+  return res.json();
+}
+
+export async function deleteAppUser(id: string): Promise<{ success: boolean; deletedId: string }> {
+  const res = await fetch(`/api/users/${id}`, {
+    method: "DELETE",
+  });
+  if (!res.ok) throw new Error("Failed to delete user");
+  return res.json();
+}
+
+export async function loginUser(username: string, password?: string): Promise<{ user: AppUser; token: string; success: boolean }> {
+  const res = await fetch("/api/auth/login", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ username, password }),
+  });
+  if (!res.ok) {
+    const err = await res.json();
+    throw new Error(err.error || "Gagal masuk ke sistem.");
+  }
+  return res.json();
+}
+
+export async function getGroups(): Promise<CustomGroup[]> {
+  const res = await fetch("/api/groups");
+  if (!res.ok) throw new Error("Failed to fetch groups");
+  return res.json();
+}
+
+export async function addGroup(groupData: {
+  name: string;
+  description?: string;
+}): Promise<CustomGroup> {
+  const res = await fetch("/api/groups", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(groupData),
+  });
+  if (!res.ok) {
+    const err = await res.json();
+    throw new Error(err.error || "Failed to add group");
+  }
+  return res.json();
+}
+
+export async function updateGroup(id: string, groupData: {
+  name: string;
+  description?: string;
+}): Promise<CustomGroup> {
+  const res = await fetch(`/api/groups/${id}`, {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(groupData),
+  });
+  if (!res.ok) {
+    const err = await res.json();
+    throw new Error(err.error || "Failed to update group");
+  }
+  return res.json();
+}
+
+export async function deleteGroup(id: string): Promise<{ success: boolean; deletedId: string }> {
+  const res = await fetch(`/api/groups/${id}`, {
+    method: "DELETE",
+  });
+  if (!res.ok) throw new Error("Failed to delete group");
+  return res.json();
+}
+
+export async function loginTerminal(serverId: string, username: string, password: string, port?: number | string): Promise<{ success: boolean; error?: string }> {
+  const res = await fetch("/api/terminal/login", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ serverId, username, password, port }),
+  });
+  if (!res.ok) {
+    const text = await res.text();
+    throw new Error(`HTTP ${res.status}: ${text || res.statusText}`);
+  }
+  return res.json();
+}
+
+export async function runTerminalCommand(serverId: string, username: string, password: string, command: string): Promise<{ stdout: string; stderr: string; error?: string }> {
+  const res = await fetch("/api/terminal/command", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ serverId, username, password, command }),
+  });
+  if (!res.ok) {
+    const text = await res.text();
+    throw new Error(`HTTP ${res.status}: ${text || res.statusText}`);
+  }
+  return res.json();
+}
+
+export async function getOSList(): Promise<OperatingSystem[]> {
+  const res = await fetch("/api/os");
+  if (!res.ok) throw new Error("Failed to fetch Operating Systems");
+  return res.json();
+}
+
+export async function addOS(osData: { name: string; description?: string }): Promise<OperatingSystem> {
+  const res = await fetch("/api/os", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(osData),
+  });
+  if (!res.ok) {
+    const err = await res.json();
+    throw new Error(err.error || "Failed to add Operating System");
+  }
+  return res.json();
+}
+
+export async function updateOS(id: string, osData: { name: string; description?: string }): Promise<OperatingSystem> {
+  const res = await fetch(`/api/os/${id}`, {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(osData),
+  });
+  if (!res.ok) {
+    const err = await res.json();
+    throw new Error(err.error || "Failed to update Operating System");
+  }
+  return res.json();
+}
+
+export async function deleteOS(id: string): Promise<{ success: boolean; deletedId: string }> {
+  const res = await fetch(`/api/os/${id}`, {
+    method: "DELETE",
+  });
+  if (!res.ok) throw new Error("Failed to delete Operating System");
+  return res.json();
+}
+
+export async function readRemoteFile(serverId: string, username: string, password: string, filePath: string): Promise<{ content: string }> {
+  const res = await fetch("/api/terminal/read-file", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ serverId, username, password, filePath }),
+  });
+  if (!res.ok) {
+    const err = await res.json();
+    throw new Error(err.error || "Failed to read remote file");
+  }
+  return res.json();
+}
+
+export async function writeRemoteFile(serverId: string, username: string, password: string, filePath: string, content: string): Promise<{ success: boolean }> {
+  const res = await fetch("/api/terminal/write-file", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ serverId, username, password, filePath, content }),
+  });
+  if (!res.ok) {
+    const err = await res.json();
+    throw new Error(err.error || "Failed to write remote file");
+  }
+  return res.json();
+}
+
+export async function listRemoteDir(serverId: string, username: string, password: string, dirPath: string): Promise<{ currentPath: string; items: Array<{ name: string; isDirectory: boolean; size: number; permissions?: string; date?: string; path: string }> }> {
+  const res = await fetch("/api/terminal/list-dir", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ serverId, username, password, dirPath }),
+  });
+  if (!res.ok) {
+    const err = await res.json();
+    throw new Error(err.error || "Failed to list remote directory");
+  }
+  return res.json();
+}
+
+export async function testConnectionAPI(ip: string, type: string, details: any): Promise<{ success: boolean; message: string }> {
+  const res = await fetch("/api/servers/test-connection", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ ip, type, details }),
+  });
+  if (!res.ok) {
+    const err = await res.json();
+    throw new Error(err.error || "Connection test request failed");
+  }
+  return res.json();
+}
+
+export async function getDowntimeHistory(serverId?: string): Promise<DowntimeHistory[]> {
+  const url = serverId ? `/api/downtime-history?serverId=${encodeURIComponent(serverId)}` : "/api/downtime-history";
+  const res = await fetch(url);
+  if (!res.ok) throw new Error("Failed to fetch downtime history");
+  return res.json();
+}
+
+export async function updateDowntimeIncidentReason(id: string, incidentReason: string): Promise<{ success: boolean; history: DowntimeHistory }> {
+  const res = await fetch(`/api/downtime-history/${id}/reason`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ incidentReason }),
+  });
+  if (!res.ok) {
+    const err = await res.json();
+    throw new Error(err.error || "Failed to update incident reason");
+  }
+  return res.json();
+}
+
+export async function deleteDowntimeHistory(id: string): Promise<{ success: boolean }> {
+  const res = await fetch(`/api/downtime-history/${id}`, {
+    method: "DELETE",
+  });
+  if (!res.ok) throw new Error("Failed to delete downtime history record");
+  return res.json();
+}
+
+export async function getBandwidthInterfaces(): Promise<{ success: boolean; interfaces: InterfaceStat[]; timestamp: string }> {
+  const res = await fetch("/api/bandwidth/interfaces");
+  if (!res.ok) throw new Error("Failed to fetch interface stats");
+  return res.json();
+}
+
+export async function getBandwidthHistory(): Promise<BandwidthTestResult[]> {
+  const res = await fetch("/api/bandwidth/history");
+  if (!res.ok) throw new Error("Failed to fetch bandwidth history");
+  return res.json();
+}
+
+export async function runInternetSpeedtest(): Promise<{ success: boolean; result: BandwidthTestResult }> {
+  const res = await fetch("/api/bandwidth/speedtest/internet", {
+    method: "POST"
+  });
+  if (!res.ok) {
+    const err = await res.json();
+    throw new Error(err.error || "Failed to run internet speedtest");
+  }
+  return res.json();
+}
+
+export async function runLocalSpeedtest(
+  sourceIp: string,
+  sourceName: string,
+  targetIp: string,
+  targetName?: string
+): Promise<{ success: boolean; result: BandwidthTestResult }> {
+  const res = await fetch("/api/bandwidth/speedtest/local", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ sourceIp, sourceName, targetIp, targetName })
+  });
+  if (!res.ok) {
+    const err = await res.json();
+    throw new Error(err.error || "Failed to run local speedtest");
+  }
+  return res.json();
+}
+
+export async function changePassword(data: {
+  userId: string;
+  currentPassword?: string;
+  newPassword?: string;
+}): Promise<{ message: string; user: AppUser }> {
+  const res = await fetch("/api/auth/change-password", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(data),
+  });
+  if (!res.ok) {
+    const err = await res.json();
+    throw new Error(err.error || "Gagal mengubah password.");
+  }
+  return res.json();
+}
+
+export async function updateExclusion(
+  id: string,
+  data: { excludedMinutes?: number; reason?: string; status?: 'pending' | 'approved' | 'rejected'; approvedBy?: string }
+): Promise<ExclusionRequest> {
+  const res = await fetch(`/api/exclusions/${id}`, {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(data),
+  });
+  if (!res.ok) {
+    const err = await res.json();
+    throw new Error(err.error || "Gagal mengupdate eksklusi.");
+  }
+  return res.json();
+}
+
+export async function deleteExclusion(id: string): Promise<{ success: boolean; message: string }> {
+  const res = await fetch(`/api/exclusions/${id}`, {
+    method: "DELETE",
+  });
+  if (!res.ok) {
+    const err = await res.json();
+    throw new Error(err.error || "Gagal menghapus eksklusi.");
+  }
+  return res.json();
+}
+
+
+

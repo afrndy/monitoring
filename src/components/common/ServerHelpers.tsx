@@ -1,0 +1,227 @@
+import React, { useState, useEffect } from "react";
+import { Server, ServerStatus } from "../../types";
+
+export const LiveDowntimeTimer = React.memo(function LiveDowntimeTimer({ 
+  startTime, 
+  fallbackTime,
+  badgeMode = false 
+}: { 
+  startTime?: string; 
+  fallbackTime?: string;
+  badgeMode?: boolean;
+}) {
+  const [elapsedText, setElapsedText] = useState<string>("00m 00s");
+
+  useEffect(() => {
+    const targetIso = startTime || fallbackTime;
+    const startMs = targetIso ? new Date(targetIso).getTime() : NaN;
+    
+    // If no valid timestamp, default to beginning right now so it immediately starts counting 00m 01s, 00m 02s...
+    const effectiveStartMs = !isNaN(startMs) && startMs > 0 ? startMs : Date.now();
+
+    const update = () => {
+      const nowMs = Date.now();
+      const diffSec = Math.max(0, Math.floor((nowMs - effectiveStartMs) / 1000));
+
+      const hours = Math.floor(diffSec / 3600);
+      const mins = Math.floor((diffSec % 3600) / 60);
+      const secs = diffSec % 60;
+
+      if (hours > 0) {
+        setElapsedText(`${hours}j ${String(mins).padStart(2, "0")}m ${String(secs).padStart(2, "0")}s`);
+      } else {
+        setElapsedText(`${String(mins).padStart(2, "0")}m ${String(secs).padStart(2, "0")}s`);
+      }
+    };
+
+    update();
+    const interval = setInterval(update, 1000);
+    return () => clearInterval(interval);
+  }, [startTime, fallbackTime]);
+
+  if (badgeMode) {
+    return (
+      <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-lg text-xs font-mono font-bold bg-rose-500/15 text-rose-400 border border-rose-500/30 animate-pulse">
+        <span className="w-1.5 h-1.5 rounded-full bg-rose-500 animate-ping"></span>
+        {elapsedText}
+      </span>
+    );
+  }
+
+  return <>{elapsedText}</>;
+});
+
+// Helper function to check if a server node is marked as inactive
+export const isServerInactive = (s: Server): boolean => {
+  if (!s) return false;
+  const sAny = s as any;
+  const statusStr = String(s.status || "").toLowerCase().trim();
+  const isInactiveProp = Boolean(s.isInactive) || String(s.isInactive) === "true" || String(s.isInactive) === "1";
+  const isActiveProp = (sAny.is_active !== undefined && (sAny.is_active === false || String(sAny.is_active) === "false" || String(sAny.is_active) === "0")) ||
+                       (sAny.isActive !== undefined && (sAny.isActive === false || String(sAny.isActive) === "false" || String(sAny.isActive) === "0"));
+  const isEnabledProp = (sAny.enabled !== undefined && (sAny.enabled === false || String(sAny.enabled) === "false" || String(sAny.enabled) === "0"));
+
+  return (
+    isInactiveProp ||
+    isActiveProp ||
+    isEnabledProp ||
+    statusStr === "inactive" ||
+    statusStr === "disabled" ||
+    statusStr === "nonaktif" ||
+    statusStr === "off" ||
+    statusStr === "mati"
+  );
+};
+
+// Helper to distinguish UPS hardware devices from standard server nodes
+export const isUpsServer = (s: Server): boolean => {
+  if (!s) return false;
+  return (
+    s.monitoringType === "ups" ||
+    (s.name || "").toLowerCase().includes("ups") ||
+    (s.group || "").toLowerCase().includes("ups") ||
+    (s.group || "").toLowerCase().includes("power") ||
+    (s.operatingSystem || "").toLowerCase().includes("ups")
+  );
+};
+
+// Helper to distinguish NTI environmental hardware devices from standard server nodes
+export const isNtiServer = (s: Server): boolean => {
+  if (!s) return false;
+  return (
+    s.ip === "192.168.6.4" ||
+    s.monitoringType === "nti" ||
+    (s.name || "").toLowerCase().includes("nti") ||
+    (s.group || "").toLowerCase().includes("nti") ||
+    (s.operatingSystem || "").toLowerCase().includes("nti")
+  );
+};
+
+// Helper function to check if a server node is strictly DOWN / OFFLINE
+export const isServerDown = (s: Server): boolean => {
+  if (isServerInactive(s)) return false;
+
+  // 1. Direct offline / down status
+  if (s.status === "offline" || (s.status as string) === "down") return true;
+
+  // 2. Detected services contains an explicit offline, down, or failed status
+  if (s.detectedServices && s.detectedServices.length > 0) {
+    const hasDownService = s.detectedServices.some(svc => {
+      const st = (svc.status || "").toLowerCase();
+      return st === "offline" || st === "down" || st === "failed";
+    });
+    if (hasDownService) return true;
+  }
+
+  // 3. Active services text list contains down, offline, unreachable, mati, or putus
+  if (s.activeServices && s.activeServices.length > 0) {
+    const hasDownText = s.activeServices.some(svcStr => {
+      const lower = svcStr.toLowerCase();
+      return lower.includes("down") || lower.includes("offline") || lower.includes("unreachable") || lower.includes("mati") || lower.includes("putus");
+    });
+    if (hasDownText) return true;
+  }
+
+  return false;
+};
+
+// Helper function to check if a server node has a WARNING / PERINGATAN condition (excluding DOWN)
+export const isServerWarning = (s: Server): boolean => {
+  if (isServerInactive(s)) return false;
+  if (isServerDown(s)) return false;
+
+  // 1. Direct status warning
+  if (s.status === "warning") return true;
+
+  // 2. High resource usage thresholds (Disk > 75%, CPU > 80%, RAM > 85%, Latency > 500ms)
+  if (s.disk && s.disk > 75) return true;
+  if (s.cpu && s.cpu > 80) return true;
+  if (s.ram && s.ram > 85) return true;
+  if (s.latency && s.latency > 500) return true;
+
+  // 3. SSL certificate expired
+  if (s.sslIsExpired || (s.sslDaysRemaining !== undefined && s.sslDaysRemaining <= 0)) return true;
+
+  // 4. High temperature on sensor (over 32°C)
+  if (s.temperature && s.temperature > 32) return true;
+
+  // 5. Detected services contains warning or error status
+  if (s.detectedServices && s.detectedServices.length > 0) {
+    const hasWarningService = s.detectedServices.some(svc => {
+      const st = (svc.status || "").toLowerCase();
+      return st === "warning" || st === "error";
+    });
+    if (hasWarningService) return true;
+  }
+
+  // 6. Active services text list contains warning, error, bermasalah, kendala, timeout, or gagal
+  if (s.activeServices && s.activeServices.length > 0) {
+    const hasWarningText = s.activeServices.some(svcStr => {
+      const lower = svcStr.toLowerCase();
+      return lower.includes("warning") || lower.includes("error") || lower.includes("bermasalah") || lower.includes("kendala") || lower.includes("timeout") || lower.includes("gagal");
+    });
+    if (hasWarningText) return true;
+  }
+
+  return false;
+};
+
+// Helper function to check if a server node or any of its monitored services has an issue or is down
+export const checkServerOrServiceIssue = (s: Server): boolean => {
+  return isServerDown(s) || isServerWarning(s);
+};
+
+// Multi-token search matcher across all server attributes & protocols
+export const matchServerSearch = (s: Server, query: string): boolean => {
+  if (!s || isUpsServer(s) || isNtiServer(s)) return false;
+  if (!query || !query.trim()) return true;
+
+  const tokens = query.toLowerCase().trim().split(/\s+/).filter(Boolean);
+  
+  const protocolText = s.monitoringType === "snmp" ? "snmp traps snmpv2 snmpv3" :
+                       (s.monitoringType === "zabbix" || s.monitoringType === "zabbix_agent") ? "zabbix agent zabbix" :
+                       "icmp ping ping echo";
+                       
+  const statusText = s.isInactive ? "inactive nonaktif" :
+                     checkServerOrServiceIssue(s) ? "bermasalah down warning issue problem error" :
+                     "online normal ok active";
+
+  const servicesText = (s.activeServices || []).join(" ");
+
+  const searchableText = [
+    s.name || "",
+    s.ip || "",
+    s.group || "",
+    s.operatingSystem || "",
+    s.monitoringType || "",
+    protocolText,
+    statusText,
+    servicesText,
+    s.details?.notes || "",
+  ].join(" ").toLowerCase();
+
+  return tokens.every(token => searchableText.includes(token));
+};
+
+// Helper function to calculate server status priority score (1: Down/Offline, 2: Warning/Issue, 3: Normal/Online)
+export const getServerStatusPriorityScore = (s: Server): number => {
+  const isDown = s.status === "offline" || (s.status as string) === "down" || (s.status as string) === "error";
+  const isExpired = s.sslIsExpired || (s.sslDaysRemaining !== undefined && s.sslDaysRemaining <= 0);
+  const isWarning = s.status === "warning" || isExpired || checkServerOrServiceIssue(s);
+
+  if (isDown) return 1;
+  if (isWarning) return 2;
+  return 3;
+};
+
+// Helper function to clean ping service latency strings to whole integers without decimals
+export const formatServiceText = (svcStr: string): string => {
+  if (!svcStr) return "";
+  return svcStr.replace(/(ICMP Ping|Ping)\s*\((?:[\d\.,]+)\s*ms\)/gi, (match, prefix) => {
+    const numMatch = match.match(/[\d\.]+/);
+    if (!numMatch) return `${prefix} (1 ms)`;
+    const val = parseFloat(numMatch[0]);
+    const rounded = Math.max(1, Math.round(val));
+    return `${prefix} (${rounded} ms)`;
+  });
+};

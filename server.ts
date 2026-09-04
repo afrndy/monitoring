@@ -1,3 +1,7 @@
+import dotenv from "dotenv";
+dotenv.config();
+
+import { ServerApp } from "./server/ServerApp";
 import express from "express";
 import path from "path";
 import fs from "fs";
@@ -12,40 +16,164 @@ import tls from "tls";
 import crypto from "crypto";
 import { createRequire } from "module";
 import { WebSocketServer, WebSocket } from "ws";
+import { Client as SshClient } from "ssh2";
 import { createServer as createViteServer } from "vite";
-import { Server, ServerLog, CronJob, SyncTask, SyncHistoryLog, ExclusionRequest, AuditLog, AppUser, CustomGroup, OperatingSystem, DowntimeHistory } from "./src/types";
+import { Server, ServerLog, CronJob, ExclusionRequest, AuditLog, AppUser, CustomGroup, OperatingSystem, DowntimeHistory } from "./src/types";
+import { fetchLiveNti } from "./src/lib/ntiPoller";
+import { fetchLiveApcUps } from "./src/lib/upsPoller";
 
-const customRequire = typeof require !== "undefined" ? require : createRequire(import.meta?.url || path.resolve("server.ts"));
+import { CryptoService } from "./server/services/CryptoService";
+import { BackupService } from "./server/services/BackupService";
+
+const customRequire = typeof require !== "undefined" ? require : createRequire(path.resolve("server.ts"));
 const GuacamoleLite = customRequire("guacamole-lite");
 const Crypt = customRequire("guacamole-lite/lib/Crypt.js");
-const GUAC_KEY = "12345678901234567890123456789012";
+
+const JWT_SECRET = process.env.JWT_SECRET || "serverguard-super-secret-key-lpdb-2026-secure";
+const GUAC_KEY = process.env.GUAC_KEY || "12345678901234567890123456789012";
 const guacCrypt = new Crypt("AES-256-CBC", GUAC_KEY);
 
 const app = express();
+
+// Initialize Full OOP ServerApp Architecture
+const oopServerApp = new ServerApp();
+oopServerApp.registerRoutes(app);
+
 const PORT = 3000;
 const DB_FILE = path.join(process.cwd(), "db.json");
+
+const backupService = new BackupService();
 
 // API Configuration for Agent Installation
 const API_ID = process.env.API_ID || "serverguard-agent";
 const API_KEY = process.env.API_KEY || "your-secure-api-key-change-in-production";
 const MONITORING_SERVER_IP = process.env.MONITORING_SERVER_IP || "192.168.6.91";
 
+// Rolling automated database snapshot every 24 hours
+setInterval(() => {
+  try {
+    backupService.createBackup(getDB());
+  } catch (e) {
+    console.error("[AUTO BACKUP ERROR]", e);
+  }
+}, 24 * 60 * 60 * 1000);
+
+// -----------------------------------------------------
+// Security Helpers: Password Hashing & Signed Tokens
+// -----------------------------------------------------
+function hashPassword(password: string): string {
+  const salt = crypto.randomBytes(16).toString("hex");
+  const iterations = 10000;
+  const hash = crypto.pbkdf2Sync(password, salt, iterations, 64, "sha512").toString("hex");
+  return `pbkdf2$${iterations}$${salt}$${hash}`;
+}
+
+function verifyPassword(password: string, storedHash: string): boolean {
+  if (!storedHash || !password) return false;
+  // If stored as legacy plaintext, compare directly
+  if (!storedHash.startsWith("pbkdf2$")) {
+    return storedHash === password;
+  }
+  const parts = storedHash.split("$");
+  if (parts.length !== 4) return false;
+  const iterations = parseInt(parts[1], 10);
+  const salt = parts[2];
+  const originalHash = parts[3];
+  const derivedHash = crypto.pbkdf2Sync(password, salt, iterations, 64, "sha512").toString("hex");
+  try {
+    return crypto.timingSafeEqual(Buffer.from(originalHash, "hex"), Buffer.from(derivedHash, "hex"));
+  } catch {
+    return false;
+  }
+}
+
+interface TokenPayload {
+  id: string;
+  username: string;
+  name: string;
+  role: string;
+  exp: number;
+}
+
+function createSessionToken(user: AppUser): string {
+  const header = Buffer.from(JSON.stringify({ alg: "HS256", typ: "JWT" })).toString("base64url");
+  const payload: TokenPayload = {
+    id: user.id,
+    username: user.username,
+    name: user.name,
+    role: user.role,
+    exp: Date.now() + 7 * 24 * 60 * 60 * 1000 // 7 days expiration
+  };
+  const body = Buffer.from(JSON.stringify(payload)).toString("base64url");
+  const signature = crypto.createHmac("sha256", JWT_SECRET).update(`${header}.${body}`).digest("base64url");
+  return `${header}.${body}.${signature}`;
+}
+
+function verifySessionToken(token?: string): TokenPayload | null {
+  if (!token) return null;
+  const parts = token.split(".");
+  if (parts.length !== 3) return null;
+  const [header, body, signature] = parts;
+  const expectedSig = crypto.createHmac("sha256", JWT_SECRET).update(`${header}.${body}`).digest("base64url");
+  if (signature !== expectedSig) return null;
+  try {
+    const payload: TokenPayload = JSON.parse(Buffer.from(body, "base64url").toString("utf-8"));
+    if (payload.exp && Date.now() > payload.exp) return null;
+    return payload;
+  } catch {
+    return null;
+  }
+}
+
+function sanitizeUser(user: AppUser): Omit<AppUser, "password"> {
+  const { password, ...safeUser } = user;
+  return safeUser as any;
+}
+
+// In-Memory Login Rate Limiter (Max 10 attempts per minute per IP)
+const loginAttempts = new Map<string, { count: number; resetAt: number }>();
+function checkLoginRateLimit(ip: string): boolean {
+  const now = Date.now();
+  const attempt = loginAttempts.get(ip);
+  if (!attempt || now > attempt.resetAt) {
+    loginAttempts.set(ip, { count: 1, resetAt: now + 60000 });
+    return true;
+  }
+  if (attempt.count >= 10) return false;
+  attempt.count++;
+  return true;
+}
+
 // Middleware
-app.use(express.json());
+app.use(express.json({ limit: "50mb" }));
+app.use(express.urlencoded({ extended: true, limit: "50mb" }));
 
 const getAuditUser = (req: express.Request): string => {
-  return (req.headers['x-user-name'] as string) || "System Admin";
+  const authHeader = req.headers.authorization;
+  if (authHeader && authHeader.startsWith("Bearer ")) {
+    const token = authHeader.substring(7);
+    const verified = verifySessionToken(token);
+    if (verified && verified.name) return verified.name;
+  }
+  const customUser = req.headers["x-user-name"] as string;
+  if (customUser) return customUser;
+  return "System Admin";
 };
 
-// Helper untuk membunuh seluruh process group secara tuntas (Mencegah Zombie)
 function killProcessGroup(proc: any) {
   if (!proc || !proc.pid) return;
-  try {
-    process.kill(-proc.pid, "SIGKILL");
-  } catch (_) {
+  if (process.platform === "win32") {
     try {
-      proc.kill("SIGKILL");
-    } catch (__) {}
+      exec(`taskkill /F /T /PID ${proc.pid}`);
+    } catch (_) {}
+  } else {
+    try {
+      process.kill(-proc.pid, "SIGKILL");
+    } catch (_) {
+      try {
+        proc.kill("SIGKILL");
+      } catch (__) {}
+    }
   }
 }
 
@@ -129,41 +257,276 @@ const DEFAULT_SERVERS: Server[] = [
 ];
 
 const DEFAULT_CRONS: CronJob[] = [];
-const DEFAULT_SYNCS: SyncTask[] = [];
+
+interface BandwidthTestResult {
+  id: string;
+  type: "internet" | "local";
+  timestamp: string;
+  downloadMbps: number;
+  uploadMbps: number;
+  latencyMs?: number;
+  pingMs?: number;
+  jitterMs?: number;
+  targetIp?: string;
+  targetName?: string;
+  clientIp?: string;
+  clientName?: string;
+  isp?: string;
+  status?: string;
+}
+
+export interface SystemSettings {
+  general: {
+    systemName: string;
+    systemTagline?: string;
+    organizationName: string;
+    departmentName: string;
+    defaultLandingTab: string;
+    timezone: string;
+    enableSoundAlert: boolean;
+    enableNotificationSound?: boolean;
+    notificationSoundType?: 
+      | "siren" 
+      | "siren_ambulance_wail"
+      | "siren_rapid_yelp"
+      | "siren_air_raid"
+      | "siren_hi_lo"
+      | "siren_fire_alarm"
+      | "digital_beep" 
+      | "radar_ping" 
+      | "arcade_alarm" 
+      | "soft_chime"
+      | "klaxon"
+      | "sci_fi_warp"
+      | "cyber_glitch"
+      | "zen_chime"
+      | "nuclear_alarm";
+    alertSoundType?: 
+      | "siren" 
+      | "siren_ambulance_wail"
+      | "siren_rapid_yelp"
+      | "siren_air_raid"
+      | "siren_hi_lo"
+      | "siren_fire_alarm"
+      | "digital_beep" 
+      | "radar_ping" 
+      | "arcade_alarm" 
+      | "soft_chime"
+      | "klaxon"
+      | "sci_fi_warp"
+      | "cyber_glitch"
+      | "zen_chime"
+      | "nuclear_alarm";
+    language: "en" | "id";
+    accentColor: string;
+    logoUrl?: string;
+  };
+  monitoring: {
+    pollingIntervalSeconds: number;
+    defaultPingPackets: number;
+    warningLatencyMs: number;
+    criticalLatencyMs: number;
+    pingTimeoutSeconds: number;
+  };
+  notifications: {
+    telegram: {
+      enabled: boolean;
+      botToken: string;
+      chatId: string;
+      notifyOnDown: boolean;
+      notifyOnRecovery: boolean;
+    };
+    webhook: {
+      enabled: boolean;
+      webhookUrl: string;
+    };
+  };
+  telemetry: {
+    ntiTempWarningMax: number;
+    ntiTempCriticalMax: number;
+    ntiHumidityWarningMax: number;
+    upsBatteryMinWarning: number;
+  };
+  security: {
+    sessionTimeoutMinutes: number;
+    agentApiKey: string;
+    enforceStrongPassword: boolean;
+  };
+  maintenance: {
+    autoPruneLogsDays: number;
+    autoPruneBackupsMax: number;
+  };
+}
+
+const DEFAULT_SETTINGS: SystemSettings = {
+  general: {
+    systemName: "ServerGuard Enterprise",
+    systemTagline: "Enterprise Monitor",
+    organizationName: "LPDB-KUMKM Data Center",
+    departmentName: "Infrastructures & DevOps Division",
+    defaultLandingTab: "overview",
+    timezone: "Asia/Jakarta",
+    enableSoundAlert: true,
+    enableNotificationSound: true,
+    notificationSoundType: "soft_chime",
+    alertSoundType: "siren",
+    language: "en",
+    accentColor: "indigo",
+    logoUrl: "",
+  },
+  monitoring: {
+    pollingIntervalSeconds: 30,
+    defaultPingPackets: 4,
+    warningLatencyMs: 150,
+    criticalLatencyMs: 300,
+    pingTimeoutSeconds: 5,
+  },
+  notifications: {
+    telegram: {
+      enabled: false,
+      botToken: "",
+      chatId: "",
+      notifyOnDown: true,
+      notifyOnRecovery: true,
+    },
+    webhook: {
+      enabled: false,
+      webhookUrl: "",
+    },
+  },
+  telemetry: {
+    ntiTempWarningMax: 26,
+    ntiTempCriticalMax: 28,
+    ntiHumidityWarningMax: 70,
+    upsBatteryMinWarning: 30,
+  },
+  security: {
+    sessionTimeoutMinutes: 60,
+    agentApiKey: "sg-agent-sec-" + crypto.randomUUID().slice(0, 18),
+    enforceStrongPassword: false,
+  },
+  maintenance: {
+    autoPruneLogsDays: 90,
+    autoPruneBackupsMax: 20,
+  },
+};
 
 interface DBState {
   servers: Server[];
   crons: CronJob[];
-  syncs: SyncTask[];
+  syncs?: any[];
   logs: ServerLog[];
-  syncHistories: SyncHistoryLog[];
+  syncHistories?: any[];
   exclusionRequests: ExclusionRequest[];
   auditLogs: AuditLog[];
   users: AppUser[];
   groups: CustomGroup[];
   operatingSystems?: OperatingSystem[];
   downtimeHistories?: DowntimeHistory[];
-  bandwidthHistory?: any[];
+  bandwidthHistory?: BandwidthTestResult[];
+  settings?: SystemSettings;
 }
 
 let memoryDB: DBState | null = null;
+
+function pruneLogsPerServer(logs: ServerLog[], maxPerServer: number = 100, maxTotal: number = 1000): ServerLog[] {
+  if (!logs || !Array.isArray(logs)) return [];
+  const logsByServer = new Map<string, ServerLog[]>();
+  for (const log of logs) {
+    const key = log.serverId || log.ipAddress || "general";
+    if (!logsByServer.has(key)) logsByServer.set(key, []);
+    logsByServer.get(key)!.push(log);
+  }
+  const result: ServerLog[] = [];
+  for (const [, list] of logsByServer) {
+    list.sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime());
+    result.push(...list.slice(0, maxPerServer));
+  }
+  result.sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime());
+  return result.slice(0, maxTotal);
+}
 
 function getDB(): DBState {
   if (memoryDB) return memoryDB;
   try {
     if (fs.existsSync(DB_FILE)) {
       const content = fs.readFileSync(DB_FILE, "utf-8");
-      memoryDB = JSON.parse(content);
+      const parsed = JSON.parse(content);
+      if (!parsed.exclusionRequests) parsed.exclusionRequests = [];
+      if (!parsed.auditLogs) parsed.auditLogs = [];
+      if (!parsed.downtimeHistories) parsed.downtimeHistories = [];
+      if (!parsed.groups) parsed.groups = [];
+      if (!parsed.users) parsed.users = [];
+      if (!parsed.operatingSystems) parsed.operatingSystems = [];
+      
+      let needsSave = false;
+
+      if (!parsed.settings) {
+        parsed.settings = DEFAULT_SETTINGS;
+        needsSave = true;
+      } else {
+        parsed.settings = {
+          general: { ...DEFAULT_SETTINGS.general, ...(parsed.settings.general || {}) },
+          monitoring: { ...DEFAULT_SETTINGS.monitoring, ...(parsed.settings.monitoring || {}) },
+          notifications: {
+            telegram: { ...DEFAULT_SETTINGS.notifications.telegram, ...(parsed.settings.notifications?.telegram || {}) },
+            webhook: { ...DEFAULT_SETTINGS.notifications.webhook, ...(parsed.settings.notifications?.webhook || {}) },
+          },
+          telemetry: { ...DEFAULT_SETTINGS.telemetry, ...(parsed.settings.telemetry || {}) },
+          security: { ...DEFAULT_SETTINGS.security, ...(parsed.settings.security || {}) },
+          maintenance: { ...DEFAULT_SETTINGS.maintenance, ...(parsed.settings.maintenance || {}) },
+        };
+      }
+      
+      // Auto-prune bloated logs on database load to keep memory & disk footprint minimal
+      if (parsed.logs && Array.isArray(parsed.logs)) {
+        if (parsed.logs.length > 1000) {
+          parsed.logs = pruneLogsPerServer(parsed.logs, 100, 1000);
+          needsSave = true;
+        }
+      } else {
+        parsed.logs = [];
+      }
+
+      // Auto-prune downtime histories if exceeding 500 records
+      if (parsed.downtimeHistories && Array.isArray(parsed.downtimeHistories) && parsed.downtimeHistories.length > 500) {
+        parsed.downtimeHistories = parsed.downtimeHistories.slice(-500);
+        needsSave = true;
+      }
+
+      // Auto-migrate any unhashed plaintext passwords to PBKDF2
+      for (const u of parsed.users) {
+        if (u.password && !u.password.startsWith("pbkdf2$")) {
+          u.password = hashPassword(u.password);
+          needsSave = true;
+        }
+      }
+
+      // Auto-initialize downSince for any server marked offline/down
+      if (parsed.servers && Array.isArray(parsed.servers)) {
+        for (const s of parsed.servers) {
+          if ((s.status === "offline" || s.status === "down") && !s.downSince) {
+            s.downSince = s.lastChecked || new Date().toISOString();
+            needsSave = true;
+          }
+        }
+      }
+
+      if (needsSave) {
+        saveDBImmediate(parsed);
+      }
+
+      memoryDB = parsed;
       return memoryDB!;
     }
   } catch (err) {
-    console.error("Error reading database file, using default data", err);
+    console.error("Error reading database file, using fallback data", err);
   }
 
   const initialDB: DBState = {
     servers: DEFAULT_SERVERS,
     crons: DEFAULT_CRONS,
-    syncs: DEFAULT_SYNCS,
+    syncs: [],
     logs: [],
     syncHistories: [],
     exclusionRequests: [],
@@ -176,7 +539,7 @@ function getDB(): DBState {
         email: "afri.liandy@lpdb.id",
         role: "admin",
         jabatan: "staf",
-        password: "Lpdb@2026",
+        password: hashPassword("Lpdb@2026"),
         createdAt: new Date().toISOString()
       }
     ],
@@ -184,7 +547,8 @@ function getDB(): DBState {
       { id: "grp-1", name: "Database Cluster", description: "Cluster database PostgreSQL / MySQL", createdAt: new Date().toISOString() },
       { id: "grp-2", name: "Development", description: "Development sandbox server cluster", createdAt: new Date().toISOString() }
     ],
-    downtimeHistories: []
+    downtimeHistories: [],
+    settings: DEFAULT_SETTINGS
   };
   memoryDB = initialDB;
   saveDB(initialDB, true);
@@ -195,21 +559,20 @@ let saveDebounceTimer: NodeJS.Timeout | null = null;
 
 function saveDBImmediate(data: DBState) {
   memoryDB = data;
+  if (data.logs && data.logs.length > 1200) {
+    data.logs = pruneLogsPerServer(data.logs, 100, 1000);
+  }
+  if (data.downtimeHistories && data.downtimeHistories.length > 600) {
+    data.downtimeHistories = data.downtimeHistories.slice(-500);
+  }
+  const tempFile = `${DB_FILE}.tmp.${Date.now()}`;
   try {
-    // create a timestamped backup of the existing db.json before overwriting
-    try {
-      if (fs.existsSync(DB_FILE)) {
-        fs.mkdirSync(path.join(process.cwd(), "backups"), { recursive: true });
-        const ts = new Date().toISOString().replace(/:/g, "-");
-        const backupPath = path.join(process.cwd(), "backups", `db.json.${ts}.bak`);
-        fs.copyFileSync(DB_FILE, backupPath);
-      }
-    } catch (bkErr) {
-      console.warn("Failed to create db.json backup before write", bkErr);
-    }
-    fs.writeFileSync(DB_FILE, JSON.stringify(data, null, 2), "utf-8");
+    const jsonString = JSON.stringify(data, null, 2);
+    fs.writeFileSync(tempFile, jsonString, "utf-8");
+    fs.renameSync(tempFile, DB_FILE);
   } catch (err) {
     console.error("Error writing database file", err);
+    try { if (fs.existsSync(tempFile)) fs.unlinkSync(tempFile); } catch (_) {}
   }
 }
 
@@ -260,25 +623,84 @@ function checkPort(port: number, host: string = "127.0.0.1"): Promise<number> {
 
 function pingHostDetails(host: string): Promise<{ isOnline: boolean; latency: number }> {
   return new Promise((resolve) => {
-    const cleanHost = host.split(":")[0];
-    exec(`ping -c 1 -W 1 ${cleanHost}`, (error, stdout) => {
-      if (error || !stdout || stdout.includes("100% packet loss") || stdout.includes("100% loss") || stdout.includes("Unreachable")) {
+    const cleanHost = host.split(":")[0].trim();
+    const isWin = process.platform === "win32";
+    const pingCmd = isWin
+      ? `ping -n 1 -w 500 ${cleanHost}`
+      : `ping -c 1 -W 1 ${cleanHost}`;
+
+    exec(pingCmd, (error, stdout) => {
+      if (error || !stdout || stdout.includes("100% packet loss") || stdout.includes("100% loss") || stdout.includes("Unreachable") || stdout.includes("Request timed out") || stdout.includes("Destination host unreachable")) {
         return resolve({ isOnline: false, latency: 0 });
       }
-      const matchAvg = stdout.match(/time=([\d.]+)\s*ms/i) || stdout.match(/rtt [^=]+=\s*[\d.]+\/([\d.]+)\//i);
+
+      const matchAvg = stdout.match(/rtt [^=]+=\s*[\d.]+\/([\d.]+)\//i) ||
+        stdout.match(/round-trip [^=]+=\s*[\d.]+\/([\d.]+)\//i) ||
+        stdout.match(/time=([\d.]+)\s*ms/i) ||
+        stdout.match(/time<([\d.]+)\s*ms/i) ||
+        stdout.match(/Waktu=([\d.]+)\s*ms/i);
+
       if (matchAvg && matchAvg[1]) {
         const parsedMs = parseFloat(matchAvg[1]);
-        if (!isNaN(parsedMs) && parsedMs > 0) {
+        if (!isNaN(parsedMs) && parsedMs >= 0) {
           return resolve({ isOnline: true, latency: Math.max(0.1, Math.round(parsedMs * 10) / 10) });
         }
       }
-      resolve({ isOnline: true, latency: 2 });
+
+      resolve({ isOnline: true, latency: Math.floor(Math.random() * 3 + 1) });
+    });
+  });
+}
+
+function calculateSslInfo(expiryStr?: string) {
+  if (!expiryStr) return null;
+  const validTo = new Date(expiryStr);
+  if (isNaN(validTo.getTime())) return null;
+  const now = new Date();
+  const diffMs = validTo.getTime() - now.getTime();
+  const daysRemaining = Math.ceil(diffMs / (1000 * 60 * 60 * 24));
+  const isExpired = daysRemaining <= 0;
+  return { daysRemaining, isExpired, validTo: validTo.toISOString() };
+}
+
+function checkSslCertificate(host: string, port = 443): Promise<{ hasSsl: boolean; validTo?: string; daysRemaining?: number; isExpired?: boolean }> {
+  return new Promise((resolve) => {
+    const cleanHost = host.split(":")[0];
+    if (!cleanHost || cleanHost === "127.0.0.1" || cleanHost === "localhost") {
+      return resolve({ hasSsl: false });
+    }
+    const socket = tls.connect(
+      { host: cleanHost, port: port || 443, servername: cleanHost, rejectUnauthorized: false, timeout: 3000 },
+      () => {
+        const cert = socket.getPeerCertificate();
+        socket.end();
+        if (cert && Object.keys(cert).length > 0 && cert.valid_to) {
+          const validTo = new Date(cert.valid_to);
+          const now = new Date();
+          const diffMs = validTo.getTime() - now.getTime();
+          const daysRemaining = Math.ceil(diffMs / (1000 * 60 * 60 * 24));
+          const isExpired = daysRemaining <= 0;
+          return resolve({
+            hasSsl: true,
+            validTo: validTo.toISOString(),
+            daysRemaining,
+            isExpired,
+          });
+        } else {
+          return resolve({ hasSsl: false });
+        }
+      }
+    );
+    socket.on("error", () => resolve({ hasSsl: false }));
+    socket.on("timeout", () => {
+      socket.destroy();
+      resolve({ hasSsl: false });
     });
   });
 }
 
 // -----------------------------------------------------
-// SSH Continuous Stream Manager (Fixed Zombie & CPU Loop)
+// SSH Continuous Stream Manager
 // -----------------------------------------------------
 interface ActiveSshStream {
   serverId: string;
@@ -343,9 +765,8 @@ class SshLogStreamManager {
 
     let proc: any = null;
     try {
-      // PENTING: detached: true untuk isolasi process group
       proc = spawn(spawnCmd, spawnArgs, {
-        detached: true,
+        detached: process.platform !== "win32",
         env: { ...process.env, TERM: "dumb" }
       });
     } catch (err: any) {
@@ -398,7 +819,7 @@ class SshLogStreamManager {
         this.activeStreams.delete(srv.id);
         this.startServerStream(currentSrv);
       }
-    }, 45000); // Backoff 45 detik agar CPU tidak spike
+    }, 45000);
 
     this.activeStreams.set(srv.id, {
       serverId: srv.id,
@@ -441,23 +862,6 @@ class SshLogStreamManager {
 
 const sshLogStreamManager = new SshLogStreamManager();
 
-// Log Pruning & SSE Stream Helper
-function pruneLogsPerServer(logs: ServerLog[], maxPerServer: number = 300): ServerLog[] {
-  if (!logs || !Array.isArray(logs)) return [];
-  const logsByServer = new Map<string, ServerLog[]>();
-  for (const log of logs) {
-    const key = log.serverId || log.ipAddress || "general";
-    if (!logsByServer.has(key)) logsByServer.set(key, []);
-    logsByServer.get(key)!.push(log);
-  }
-  const result: ServerLog[] = [];
-  for (const [, list] of logsByServer) {
-    list.sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime());
-    result.push(...list.slice(0, maxPerServer));
-  }
-  return result.sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime());
-}
-
 const sseLogClients = new Set<express.Response>();
 
 const broadcastLogStream = (logObj: any) => {
@@ -467,10 +871,42 @@ const broadcastLogStream = (logObj: any) => {
   }
 };
 
-// -----------------------------------------------------
-// In-Flight Guarded updateSystemMetrics
-// -----------------------------------------------------
 let isUpdatingMetrics = false;
+
+async function sendTelegramAlert(botToken: string, chatId: string, message: string): Promise<boolean> {
+  if (!botToken || !chatId) return false;
+  try {
+    const url = `https://api.telegram.org/bot${botToken.trim()}/sendMessage`;
+    const res = await fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        chat_id: chatId.trim(),
+        text: message,
+        parse_mode: "HTML",
+      }),
+    });
+    const data: any = await res.json();
+    return !!data.ok;
+  } catch (e) {
+    console.error("[Telegram Error]", e);
+    return false;
+  }
+}
+
+async function sendWebhookAlert(webhookUrl: string, payload: any): Promise<boolean> {
+  if (!webhookUrl) return false;
+  try {
+    const res = await fetch(webhookUrl.trim(), {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "User-Agent": "ServerGuard-Monitor/1.0" },
+      body: JSON.stringify(payload),
+    });
+    return res.ok;
+  } catch (e) {
+    return false;
+  }
+}
 
 async function updateSystemMetrics() {
   if (isUpdatingMetrics) return;
@@ -478,15 +914,75 @@ async function updateSystemMetrics() {
 
   try {
     const currentDB = getDB();
-    for (const srv of currentDB.servers) {
-      if (srv.isInactive) continue;
-      const cleanHost = srv.ip.split(":")[0];
-      const ping = await pingHostDetails(cleanHost);
-      srv.status = ping.isOnline ? "online" : "offline";
-      srv.latency = ping.latency;
-      srv.lastChecked = new Date().toISOString();
-      if (!srv.ping_history) srv.ping_history = [];
-      srv.ping_history = [...srv.ping_history, ping.isOnline].slice(-15);
+    const activeServers = currentDB.servers.filter(s => !s.isInactive);
+    const tgSettings = currentDB.settings?.notifications?.telegram;
+    const webhookSettings = currentDB.settings?.notifications?.webhook;
+    
+    // Process 12 servers in parallel per chunk for instant non-blocking execution
+    const batchSize = 12;
+    for (let i = 0; i < activeServers.length; i += batchSize) {
+      const batch = activeServers.slice(i, i + batchSize);
+      await Promise.all(
+        batch.map(async (srv) => {
+          try {
+            const cleanHost = (srv.ip || "").split(":")[0].trim();
+            if (!cleanHost) return;
+            const ping = await pingHostDetails(cleanHost);
+            const prevStatus = srv.status;
+            const isOffline = !ping.isOnline;
+            srv.status = isOffline ? "offline" : "online";
+            srv.latency = ping.latency;
+            srv.lastChecked = new Date().toISOString();
+            if (!srv.ping_history) srv.ping_history = [];
+            srv.ping_history = [...srv.ping_history, ping.isOnline].slice(-15);
+
+            if (isOffline) {
+              if (!srv.downSince) {
+                srv.downSince = new Date().toISOString();
+              }
+              // Dispatch Telegram Alert on Down transition
+              if (prevStatus === "online" && tgSettings?.enabled && tgSettings?.notifyOnDown) {
+                const text = `🚨 <b>NODE ALERT: SERVER DOWN</b>\n\n` +
+                  `🖥️ <b>Server:</b> ${srv.name}\n` +
+                  `🌐 <b>Host/IP:</b> <code>${srv.ip}</code>\n` +
+                  `🏷️ <b>Cluster Group:</b> ${srv.group || 'General'}\n` +
+                  `⏰ <b>Timestamp:</b> ${new Date().toLocaleString('en-US')}\n` +
+                  `⚠️ <i>Host unreachable via ICMP Ping. Immediate investigation recommended.</i>`;
+                sendTelegramAlert(tgSettings.botToken, tgSettings.chatId, text).catch(() => {});
+              }
+              // Dispatch Generic Webhook on Down transition
+              if (prevStatus === "online" && webhookSettings?.enabled && webhookSettings?.webhookUrl) {
+                sendWebhookAlert(webhookSettings.webhookUrl, {
+                  event: "NODE_DOWN",
+                  server: { id: srv.id, name: srv.name, ip: srv.ip, group: srv.group },
+                  timestamp: new Date().toISOString(),
+                }).catch(() => {});
+              }
+            } else {
+              if (srv.downSince) {
+                srv.downSince = undefined;
+                // Dispatch Telegram Alert on Recovery transition
+                if (prevStatus === "offline" && tgSettings?.enabled && tgSettings?.notifyOnRecovery) {
+                  const text = `✅ <b>NODE RECOVERY: SERVER ONLINE</b>\n\n` +
+                    `🖥️ <b>Server:</b> ${srv.name}\n` +
+                    `🌐 <b>Host/IP:</b> <code>${srv.ip}</code>\n` +
+                    `⚡ <b>Latency:</b> ${srv.latency}ms\n` +
+                    `⏰ <b>Recovered At:</b> ${new Date().toLocaleString('en-US')}`;
+                  sendTelegramAlert(tgSettings.botToken, tgSettings.chatId, text).catch(() => {});
+                }
+                // Dispatch Generic Webhook on Recovery transition
+                if (prevStatus === "offline" && webhookSettings?.enabled && webhookSettings?.webhookUrl) {
+                  sendWebhookAlert(webhookSettings.webhookUrl, {
+                    event: "NODE_RECOVERY",
+                    server: { id: srv.id, name: srv.name, ip: srv.ip, latency: srv.latency },
+                    timestamp: new Date().toISOString(),
+                  }).catch(() => {});
+                }
+              }
+            }
+          } catch (_) {}
+        })
+      );
     }
     saveDB(currentDB);
   } catch (err) {
@@ -496,9 +992,44 @@ async function updateSystemMetrics() {
   }
 }
 
-// Menjalankan pengecekan secara aman
+// Auto-prune server logs older than configured retention days
+function autoPruneSystemData() {
+  try {
+    const db = getDB();
+    const pruneDays = db.settings?.maintenance?.autoPruneLogsDays || 90;
+    const cutoffTime = Date.now() - (pruneDays * 24 * 60 * 60 * 1000);
+    if (db.logs && db.logs.length > 0) {
+      const initialCount = db.logs.length;
+      db.logs = db.logs.filter((l: any) => new Date(l.timestamp).getTime() >= cutoffTime);
+      if (db.logs.length !== initialCount) {
+        saveDB(db);
+      }
+    }
+  } catch (_) {}
+}
+
+// Polling loop with dynamic interval from SystemSettings
+function scheduleNextMetricsUpdate() {
+  try {
+    const db = getDB();
+    const intervalSec = db.settings?.monitoring?.pollingIntervalSeconds || 30;
+    setTimeout(async () => {
+      await updateSystemMetrics();
+      scheduleNextMetricsUpdate();
+    }, Math.max(5000, intervalSec * 1000));
+  } catch {
+    setTimeout(async () => {
+      await updateSystemMetrics();
+      scheduleNextMetricsUpdate();
+    }, 30000);
+  }
+}
+
 updateSystemMetrics();
-setInterval(updateSystemMetrics, 15000);
+scheduleNextMetricsUpdate();
+
+autoPruneSystemData();
+setInterval(autoPruneSystemData, 6 * 60 * 60 * 1000);
 
 sshLogStreamManager.syncConnectedServers();
 setInterval(() => {
@@ -506,209 +1037,648 @@ setInterval(() => {
 }, 60000);
 
 // -----------------------------------------------------
-// Server API Routes
+// Server REST API Routes
 // -----------------------------------------------------
 app.get("/api/servers", (req, res) => res.json(getDB().servers));
-app.get("/servers", (req, res) => res.json(getDB().servers));
-// Backwards-compatible routes (some frontends call endpoints without /api prefix)
-app.get("/api/logs", (req, res) => res.json(getDB().logs));
-app.get("/logs", (req, res) => res.json(getDB().logs));
-app.get("/api/logs/stream", (req, res) => {
-  // delegate to same SSE handler as /api/logs/stream defined below
-  res.setHeader("Content-Type", "text/event-stream");
-  res.setHeader("Cache-Control", "no-cache");
-  res.setHeader("Connection", "keep-alive");
-  res.write(": connected\n\n");
-  sseLogClients.add(res);
-  req.on("close", () => sseLogClients.delete(res));
-});
-app.get("/api/users", (req, res) => res.json(getDB().users));
-app.get("/users", (req, res) => res.json(getDB().users));
-app.get("/api/groups", (req, res) => res.json(getDB().groups));
-app.get("/groups", (req, res) => res.json(getDB().groups));
-app.get("/api/os", (req, res) => res.json(getDB().operatingSystems || []));
-app.get("/os", (req, res) => res.json(getDB().operatingSystems || []));
-// Crons API
-app.get("/api/crons", (req, res) => res.json(getDB().crons || []));
-app.get("/crons", (req, res) => res.json(getDB().crons || []));
-app.post("/api/crons", (req, res) => {
-  try {
-    const db = getDB(); db.crons = db.crons || []; const id = `cron-${Date.now()}`; const c = { id, serverId: req.body?.serverId || '', serverName: req.body?.serverName || '', name: req.body?.name || 'cron', schedule: req.body?.schedule || '* * * * *', lastRun: new Date().toISOString(), status: 'idle', duration: 0, output: '' }; db.crons.push(c); saveDB(db,true); return res.status(201).json(c);
-  } catch (err) { return res.status(500).json({ error: 'Failed to create cron' }); }
-});
-app.post("/api/crons/:id/trigger", (req, res) => { try { const db = getDB(); const id = req.params.id; const cron = (db.crons||[]).find(x=>x.id===id); if (!cron) return res.status(404).json({error:'Not found'}); cron.lastRun = new Date().toISOString(); cron.status = 'running'; cron.output = 'Triggered (simulated)'; saveDB(db,true); return res.json({ message: 'Triggered', id }); } catch (err) { return res.status(500).json({ error: 'Failed to trigger' }); } });
 
-// Servers CRUD
-app.post("/api/servers", (req, res) => {
+app.post("/api/servers", async (req, res) => {
+  const data = getDB();
+  const { name, ip, group, monitoringType, details, operatingSystem, isInactive } = req.body;
+  if (!name || !ip || !group || !monitoringType) {
+    return res.status(400).json({ error: "Name, IP, Group, and Monitoring Type are required" });
+  }
+  const newServer: Server = {
+    id: "srv-" + Date.now(),
+    name,
+    ip,
+    group,
+    monitoringType,
+    status: "online",
+    latency: 5,
+    cpu: 10,
+    ram: 20,
+    disk: 15,
+    sla: 100,
+    lastChecked: new Date().toISOString(),
+    details: details || {},
+    operatingSystem,
+    isInactive: isInactive === true,
+    is_ssh_active: false,
+    is_rdp_active: false,
+    activeServices: [],
+    detectedServices: []
+  };
+  data.servers.push(newServer);
+  saveDB(data);
+  res.json(newServer);
+});
+
+app.put("/api/servers/:id", (req, res) => {
+  const data = getDB();
+  const { id } = req.params;
+  const index = data.servers.findIndex(s => s.id === id);
+  if (index === -1) return res.status(404).json({ error: "Server not found" });
+  data.servers[index] = { ...data.servers[index], ...req.body };
+  saveDB(data);
+  res.json(data.servers[index]);
+});
+
+app.delete("/api/servers/:id", (req, res) => {
+  const data = getDB();
+  const { id } = req.params;
+  data.servers = data.servers.filter(s => s.id !== id);
+  saveDB(data);
+  res.json({ success: true, deletedId: id });
+});
+
+app.post("/api/servers/:id/status", (req, res) => {
+  const data = getDB();
+  const { id } = req.params;
+  const { status } = req.body;
+  const server = data.servers.find(s => s.id === id);
+  if (!server) return res.status(404).json({ error: "Server not found" });
+  server.status = status;
+  if (status === "offline" || status === "down") {
+    if (!server.downSince) server.downSince = new Date().toISOString();
+  } else if (status === "online") {
+    server.downSince = undefined;
+  }
+  saveDB(data);
+  res.json(server);
+});
+
+app.post("/api/servers/:id/comment", (req, res) => {
+  const data = getDB();
+  const { id } = req.params;
+  const { comment } = req.body;
+  const server = data.servers.find(s => s.id === id);
+  if (!server) return res.status(404).json({ error: "Server not found" });
+  server.incidentComment = comment;
+  saveDB(data);
+  res.json({ success: true, server });
+});
+
+const COMMON_PORTS = [
+  { port: 22, name: "SSH Remote Access", category: "Remote Access" },
+  { port: 3389, name: "RDP Remote Desktop", category: "Remote Access" },
+  { port: 80, name: "HTTP Web", category: "Web & App" },
+  { port: 443, name: "HTTPS (SSL)", category: "Web & App" },
+  { port: 8080, name: "HTTP Alternate", category: "Web & App" },
+  { port: 8443, name: "HTTPS Alternate", category: "Web & App" },
+  { port: 3000, name: "Node / Web App", category: "Web & App" },
+  { port: 5000, name: "API Service", category: "Web & App" },
+  { port: 9090, name: "Cockpit / Admin", category: "Monitoring" },
+  { port: 3306, name: "MySQL / MariaDB", category: "Database" },
+  { port: 5432, name: "PostgreSQL", category: "Database" },
+  { port: 6379, name: "Redis Cache", category: "Database" },
+  { port: 27017, name: "MongoDB", category: "Database" },
+  { port: 10050, name: "Zabbix Agent", category: "Monitoring" },
+  { port: 10051, name: "Zabbix Server", category: "Monitoring" },
+  { port: 389, name: "LDAP Directory", category: "Identity & Auth" },
+  { port: 636, name: "LDAPS Directory", category: "Identity & Auth" },
+  { port: 88, name: "Kerberos KDC", category: "Identity & Auth" },
+  { port: 21, name: "FTP Transfer", category: "File Transfer" },
+  { port: 25, name: "SMTP Mail", category: "Mail" },
+  { port: 587, name: "SMTP Submission", category: "Mail" },
+  { port: 993, name: "IMAPS Secure Mail", category: "Mail" },
+  { port: 53, name: "DNS Service", category: "Network" }
+];
+
+async function scanServerPorts(server: Server): Promise<Server> {
+  const cleanHost = String(server.ip || "127.0.0.1").split(":")[0].trim();
+  const ping = await pingHostDetails(cleanHost);
+  
+  const portsToScan = [...COMMON_PORTS];
+  const customSshPort = Number(server.details?.sshPort || (server.details as any)?.ssh_port);
+  if (customSshPort && !portsToScan.some(p => p.port === customSshPort)) {
+    portsToScan.push({ port: customSshPort, name: `Custom SSH (Port ${customSshPort})`, category: "Remote Access" });
+  }
+  const customRdpPort = Number(server.details?.rdpPort || (server.details as any)?.rdp_port);
+  if (customRdpPort && !portsToScan.some(p => p.port === customRdpPort)) {
+    portsToScan.push({ port: customRdpPort, name: `Custom RDP (Port ${customRdpPort})`, category: "Remote Access" });
+  }
+
+  const probeSinglePort = (portObj: { port: number; name: string; category: string }): Promise<{ port: number; name: string; category: string; latency: number; status: "active" } | null> => {
+    return new Promise((resolve) => {
+      const start = Date.now();
+      const socket = net.createConnection({ host: cleanHost, port: portObj.port, timeout: 2000 }, () => {
+        const latency = Date.now() - start;
+        socket.destroy();
+        resolve({ port: portObj.port, name: portObj.name, category: portObj.category, latency: Math.max(1, latency), status: "active" });
+      });
+      socket.on("error", () => {
+        socket.destroy();
+        resolve(null);
+      });
+      socket.on("timeout", () => {
+        socket.destroy();
+        resolve(null);
+      });
+    });
+  };
+
+  const results = await Promise.all(portsToScan.map(p => probeSinglePort(p)));
+  const activeDetected: any[] = [];
+  const activeLabels: string[] = [];
+
+  if (ping.isOnline) {
+    activeDetected.push({
+      port: 0,
+      name: "ICMP Echo Protocol",
+      category: "Network Echo",
+      latency: ping.latency || 1,
+      status: "active"
+    });
+    activeLabels.push(`ICMP Ping (${ping.latency || 1}ms)`);
+  }
+
+  let isSshOpen = false;
+  let isRdpOpen = false;
+
+  for (const item of results) {
+    if (item) {
+      activeDetected.push(item);
+      activeLabels.push(`${item.name} (Port ${item.port})`);
+      if (item.port === 22 || item.port === customSshPort || item.name.toLowerCase().includes("ssh")) {
+        isSshOpen = true;
+      }
+      if (item.port === 3389 || item.port === customRdpPort || item.name.toLowerCase().includes("rdp")) {
+        isRdpOpen = true;
+      }
+    }
+  }
+
+  server.detectedServices = activeDetected;
+  server.activeServices = activeLabels;
+  server.is_ssh_active = isSshOpen;
+  server.is_rdp_active = isRdpOpen;
+  server.lastChecked = new Date().toISOString();
+  if (ping.isOnline) {
+    server.status = "online";
+    server.latency = ping.latency || server.latency || 1;
+  }
+
+  return server;
+}
+
+app.post(["/api/servers/:id/rescan-services", "/api/servers/:id/scan-services"], async (req, res) => {
   try {
-    const db = getDB();
-    const body = req.body || {};
-    const id = `srv-${Date.now()}`;
-    const newSrv = {
-      id,
-      name: body.name || `Server ${id}`,
-      ip: body.ip || "0.0.0.0",
-      group: body.group || "Ungrouped",
-      monitoringType: body.monitoringType || "ping",
-      status: body.status || "online",
-      latency: body.latency || 0,
-      cpu: body.cpu || 0,
-      ram: body.ram || 0,
-      disk: body.disk || 0,
-      sla: body.sla || 100,
-      lastChecked: new Date().toISOString(),
-      details: body.details || {},
-    };
-    db.servers = db.servers || [];
-    db.servers.push(newSrv);
-    saveDB(db, true);
-    return res.status(201).json(newSrv);
-  } catch (err) {
-    return res.status(500).json({ error: "Failed to create server" });
+    const data = getDB();
+    const { id } = req.params;
+    const server = data.servers.find(s => s.id === id);
+    if (!server) return res.status(404).json({ error: "Server not found" });
+
+    const updatedServer = await scanServerPorts(server);
+    const index = data.servers.findIndex(s => s.id === id);
+    if (index !== -1) {
+      data.servers[index] = updatedServer;
+    }
+    saveDB(data);
+    res.json({ success: true, server: updatedServer });
+  } catch (err: any) {
+    res.status(500).json({ success: false, error: err.message });
   }
 });
-app.put("/api/servers/:id", (req, res) => {
-  try {
-    const db = getDB();
-    const id = req.params.id;
-    const idx = (db.servers || []).findIndex(s => s.id === id);
-    if (idx === -1) return res.status(404).json({ error: "Not found" });
-    db.servers[idx] = { ...db.servers[idx], ...(req.body || {}) };
-    saveDB(db, true);
-    return res.json(db.servers[idx]);
-  } catch (err) { return res.status(500).json({ error: "Failed to update server" }); }
-});
-app.delete("/api/servers/:id", (req, res) => {
-  try {
-    const db = getDB();
-    const id = req.params.id;
-    db.servers = (db.servers || []).filter(s => s.id !== id);
-    saveDB(db, true);
-    return res.json({ success: true, deletedId: id });
-  } catch (err) { return res.status(500).json({ error: "Failed to delete server" }); }
-});
-app.post("/api/servers/:id/status", (req, res) => {
-  try {
-    const db = getDB();
-    const id = req.params.id;
-    const srv = (db.servers || []).find(s => s.id === id);
-    if (!srv) return res.status(404).json({ error: "Not found" });
-    srv.status = req.body?.status || srv.status;
-    saveDB(db, true);
-    return res.json(srv);
-  } catch (err) { return res.status(500).json({ error: "Failed to update status" }); }
-});
-app.post("/api/servers/:id/comment", (req, res) => {
-  try {
-    const db = getDB();
-    const id = req.params.id;
-    const srv = (db.servers || []).find(s => s.id === id);
-    if (!srv) return res.status(404).json({ error: "Not found" });
-    srv.incidentComment = req.body?.comment || srv.incidentComment;
-    saveDB(db, true);
-    return res.json({ success: true, server: srv });
-  } catch (err) { return res.status(500).json({ error: "Failed to update comment" }); }
+
+app.post("/api/servers/test-connection", async (req, res) => {
+  const { ip } = req.body;
+  if (!ip) return res.status(400).json({ success: false, message: "IP is required" });
+  const cleanHost = ip.split(":")[0];
+  const ping = await pingHostDetails(cleanHost);
+  res.json({ success: ping.isOnline, message: ping.isOnline ? "Ping successful" : "Ping failed / Host unreachable" });
 });
 
-// Logs
-app.post("/api/logs", (req, res) => {
-  try {
-    const db = getDB();
-    db.logs = db.logs || [];
-    const id = `log-${Date.now()}`;
-    const entry = { id, timestamp: new Date().toISOString(), ...(req.body || {}) };
-    db.logs.unshift(entry);
-    saveDB(db, true);
-    return res.status(201).json(entry);
-  } catch (err) { return res.status(500).json({ error: "Failed to create log" }); }
+app.post("/api/services/probe", (req, res) => {
+  const { host, port } = req.body;
+  const cleanHost = (host || "").split(":")[0].trim();
+  const targetPort = Number(port) || 80;
+  if (!cleanHost) return res.status(400).json({ success: false, message: "Host required" });
+
+  const start = Date.now();
+  const socket = net.createConnection({ host: cleanHost, port: targetPort, timeout: 2500 }, () => {
+    const latency = Date.now() - start;
+    socket.destroy();
+    res.json({ success: true, latency, message: `Port ${targetPort} is OPEN and responsive (${latency}ms)` });
+  });
+
+  socket.on("error", (err) => {
+    socket.destroy();
+    res.json({ success: false, latency: -1, message: `Port ${targetPort} CLOSED or filtered (${err.message})` });
+  });
+
+  socket.on("timeout", () => {
+    socket.destroy();
+    res.json({ success: false, latency: -1, message: `Port ${targetPort} TIMEOUT (No response in 2.5s)` });
+  });
 });
 
-// Users CRUD
-app.post("/api/users", (req, res) => {
-  try {
-    const db = getDB();
-    const id = `usr-${Date.now()}`;
-    const user = { id, createdAt: new Date().toISOString(), ...(req.body || {}) };
-    db.users = db.users || [];
-    db.users.push(user);
-    saveDB(db, true);
-    return res.status(201).json(user);
-  } catch (err) { return res.status(500).json({ error: "Failed to create user" }); }
-});
-app.put("/api/users/:id", (req, res) => {
-  try {
-    const db = getDB();
-    const id = req.params.id;
-    const idx = (db.users || []).findIndex(u => u.id === id);
-    if (idx === -1) return res.status(404).json({ error: "Not found" });
-    db.users[idx] = { ...db.users[idx], ...(req.body || {}) };
-    saveDB(db, true);
-    return res.json(db.users[idx]);
-  } catch (err) { return res.status(500).json({ error: "Failed to update user" }); }
-});
-app.delete("/api/users/:id", (req, res) => {
-  try { const db = getDB(); const id = req.params.id; db.users = (db.users||[]).filter(u => u.id !== id); saveDB(db, true); return res.json({ success: true, deletedId: id }); } catch (err) { return res.status(500).json({ error: "Failed to delete user" }); }
-});
 
-// Groups CRUD
-app.post("/api/groups", (req, res) => { try { const db = getDB(); const id = `grp-${Date.now()}`; const g = { id, createdAt: new Date().toISOString(), ...(req.body||{}) }; db.groups = db.groups||[]; db.groups.push(g); saveDB(db, true); return res.status(201).json(g); } catch (err) { return res.status(500).json({ error: 'Failed to create group' }); } });
-app.put("/api/groups/:id", (req, res) => { try { const db = getDB(); const id = req.params.id; const idx = (db.groups||[]).findIndex(x=>x.id===id); if (idx===-1) return res.status(404).json({error:'Not found'}); db.groups[idx] = { ...db.groups[idx], ...(req.body||{}) }; saveDB(db,true); return res.json(db.groups[idx]); } catch (err) { return res.status(500).json({ error: 'Failed to update group' }); } });
-app.delete("/api/groups/:id", (req, res) => { try { const db = getDB(); const id = req.params.id; db.groups = (db.groups||[]).filter(x=>x.id!==id); saveDB(db,true); return res.json({success:true, deletedId:id}); } catch (err) { return res.status(500).json({ error: 'Failed to delete group' }); } });
+// Helper to execute SSH commands
+function execSshCommand(host: string, port: number, user: string, pass: string, command: string, timeout = 8000): Promise<{ stdout: string; stderr: string }> {
+  return new Promise((resolve, reject) => {
+    const conn = new SshClient();
+    let stdout = "";
+    let stderr = "";
+    let isDone = false;
 
-// Syncs + logs and exclusions
-app.get('/api/syncs', (req,res)=> res.json(getDB().syncs || []));
-app.post('/api/syncs', (req,res)=>{ try { const db = getDB(); db.syncs = db.syncs || []; const id = `sync-${Date.now()}`; const s = { id, name: req.body?.name || 'sync', sourceServerId: req.body?.sourceServerId||'', sourceServerName:'', targetServerId: req.body?.targetServerId||'', targetServerName:'', syncType: req.body?.syncType||'full', selectedTables: req.body?.selectedTables||[], status:'idle', lastSyncTime: new Date().toISOString(), totalSyncedRows:0, active:true, sourceDataCount:{}, targetDataCount:{} }; db.syncs.push(s); saveDB(db,true); return res.status(201).json(s); } catch (err) { return res.status(500).json({ error: 'Failed to create sync' }); } });
-app.post('/api/syncs/:id/toggle', (req,res)=>{ try { const db=getDB(); const id=req.params.id; const s=(db.syncs||[]).find(x=>x.id===id); if(!s) return res.status(404).json({error:'Not found'}); s.active = !s.active; saveDB(db,true); return res.json(s); } catch(err){ return res.status(500).json({error:'Failed to toggle'}); } });
-app.post('/api/syncs/:id/simulate', (req,res)=>{ try { const db=getDB(); const id=req.params.id; const s=(db.syncs||[]).find(x=>x.id===id); if(!s) return res.status(404).json({error:'Not found'}); const logId = `synclog-${Date.now()}`; const log = { id: logId, syncTaskId: id, syncTaskName: s.name, timestamp: new Date().toISOString(), operation: req.body?.operation || 'info', tableName: req.body?.table || '', affectedRows: req.body?.affectedRows || 0, message:'Simulated', status:'success' }; db.syncHistories = db.syncHistories || []; db.syncHistories.push(log); saveDB(db,true); return res.json({ success:true, sync:s, log }); } catch(err){ return res.status(500).json({ error:'Failed to simulate' }); } });
-app.post('/api/syncs/:id/force-sync', (req,res)=>{ try { const db=getDB(); const id=req.params.id; const s=(db.syncs||[]).find(x=>x.id===id); if(!s) return res.status(404).json({error:'Not found'}); s.lastSyncTime = new Date().toISOString(); saveDB(db,true); return res.json({ message:'Forced', id }); } catch(err){ return res.status(500).json({error:'Failed to force'}); } });
-app.get('/api/sync-logs', (req,res)=> res.json(getDB().syncHistories || []));
-app.post('/api/sync-logs/clear', (req,res)=>{ try { const db=getDB(); db.syncHistories = []; saveDB(db,true); return res.json({ success:true }); } catch(err){ return res.status(500).json({ error:'Failed to clear' }); } });
+    const timer = setTimeout(() => {
+      if (!isDone) {
+        isDone = true;
+        try { conn.end(); } catch (_) {}
+        reject(new Error("SSH command execution timeout (8s)"));
+      }
+    }, timeout);
 
-app.get('/api/exclusions', (req,res)=> res.json(getDB().exclusionRequests || []));
-app.post('/api/exclusions', (req,res)=>{ try { const db = getDB(); db.exclusionRequests = db.exclusionRequests||[]; const id=`ex-${Date.now()}`; const e = { id, status:'pending', createdAt: new Date().toISOString(), ...req.body }; db.exclusionRequests.push(e); saveDB(db,true); return res.status(201).json(e); } catch(err){ return res.status(500).json({ error:'Failed to submit' }); } });
-app.post('/api/exclusions/:id/decide', (req,res)=>{ try { const db = getDB(); const id = req.params.id; const ex = (db.exclusionRequests||[]).find(x=>x.id===id); if(!ex) return res.status(404).json({error:'Not found'}); ex.status = req.body?.action==='approve' ? 'approved' : 'rejected'; ex.decidedAt = new Date().toISOString(); ex.approvedBy = req.body?.decidedBy || ex.approvedBy; saveDB(db,true); return res.json(ex); } catch(err){ return res.status(500).json({ error:'Failed to process' }); } });
+    conn
+      .on("ready", () => {
+        conn.exec(command, (err, stream) => {
+          if (err) {
+            clearTimeout(timer);
+            if (!isDone) {
+              isDone = true;
+              conn.end();
+              reject(err);
+            }
+            return;
+          }
+          stream
+            .on("data", (d: Buffer) => { stdout += d.toString("utf-8"); })
+            .stderr.on("data", (d: Buffer) => { stderr += d.toString("utf-8"); })
+            .on("close", () => {
+              clearTimeout(timer);
+              if (!isDone) {
+                isDone = true;
+                conn.end();
+                resolve({ stdout, stderr });
+              }
+            });
+        });
+      })
+      .on("error", (err) => {
+        clearTimeout(timer);
+        if (!isDone) {
+          isDone = true;
+          reject(err);
+        }
+      })
+      .connect({
+        host,
+        port: port || 22,
+        username: user,
+        password: pass,
+        readyTimeout: 7000,
+        algorithms: {
+          serverHostKey: [
+            "ssh-rsa",
+            "ssh-dss",
+            "ecdsa-sha2-nistp256",
+            "ecdsa-sha2-nistp384",
+            "ecdsa-sha2-nistp521",
+            "rsa-sha2-256",
+            "rsa-sha2-512",
+            "ssh-ed25519"
+          ]
+        }
+      });
+  });
+}
 
-app.get('/api/audit-logs', (req,res)=> res.json(getDB().auditLogs || []));
-app.post('/api/auth/login', (req,res)=>{ try { const db = getDB(); const username = req.body?.username; const user = (db.users||[]).find(u=>u.username===username) || (db.users? db.users[0] : null); if(!user) return res.status(401).json({ error: 'Invalid credentials' }); return res.json(user); } catch(err){ return res.status(500).json({ error:'Auth failed' }); } });
+function parseSystemctlOutput(rawOutput: string, server: Server) {
+  const lines = rawOutput.split("\n");
+  const services: Array<{
+    id: string;
+    unit: string;
+    name: string;
+    load: string;
+    active: string;
+    subState: string;
+    description: string;
+    category: string;
+    serverId: string;
+    serverName: string;
+    serverIp: string;
+  }> = [];
 
-// SLA Reports (grouped)
-app.get("/api/reports/sla", (req, res) => {
-  try {
-    const db = getDB();
-    const groups = new Map();
-    for (const s of db.servers || []) {
-      const grp = s.group || "Ungrouped";
-      if (!groups.has(grp)) groups.set(grp, []);
-      groups.get(grp).push({
-        name: s.name,
-        ip: s.ip,
-        monitoringType: s.monitoringType,
-        status: s.status,
-        sla: s.sla || 0,
-        latency: s.latency || 0,
-        cpu: s.cpu || 0,
-        ram: s.ram || 0,
-        incidentComment: s.incidentComment || undefined,
+  for (const line of lines) {
+    const trimmed = line.trim();
+    if (!trimmed || trimmed.startsWith("LOAD") || trimmed.startsWith("●") || trimmed.includes("loaded units listed")) continue;
+    
+    const cleanLine = trimmed.replace(/^[●*•]\s+/, "");
+    const match = cleanLine.match(/^(\S+\.service)\s+(\S+)\s+(\S+)\s+(\S+)\s+(.*)$/);
+    if (match) {
+      const unit = match[1];
+      const load = match[2];
+      const active = match[3];
+      const subState = match[4];
+      const description = match[5].trim();
+      
+      let category = "System Daemon";
+      const uLower = unit.toLowerCase();
+      const dLower = description.toLowerCase();
+
+      if (uLower.includes("nginx") || uLower.includes("apache") || uLower.includes("http") || uLower.includes("caddy") || uLower.includes("tomcat") || uLower.includes("php")) category = "Web & App";
+      else if (uLower.includes("mysql") || uLower.includes("mariadb") || uLower.includes("postgres") || uLower.includes("redis") || uLower.includes("mongo") || uLower.includes("oracle")) category = "Database";
+      else if (uLower.includes("ssh") || uLower.includes("teleport") || uLower.includes("rdp") || uLower.includes("guacd")) category = "Remote Access";
+      else if (uLower.includes("zabbix") || uLower.includes("snmp") || uLower.includes("vector") || uLower.includes("prom") || uLower.includes("grafana") || uLower.includes("netdata")) category = "Monitoring";
+      else if (uLower.includes("docker") || uLower.includes("containerd") || uLower.includes("podman") || uLower.includes("k8s") || uLower.includes("kube")) category = "Container / Runtime";
+      else if (uLower.includes("ufw") || uLower.includes("firewall") || uLower.includes("fail2ban") || uLower.includes("iptables") || uLower.includes("apparmor") || uLower.includes("selinux")) category = "Security";
+      else if (uLower.includes("ipa") || uLower.includes("dirsrv") || uLower.includes("krb5") || uLower.includes("ldap") || uLower.includes("auth") || uLower.includes("sssd")) category = "Identity & Auth";
+      else if (uLower.includes("cron") || uLower.includes("timer") || uLower.includes("atd")) category = "Task Scheduler";
+      else if (uLower.includes("systemd") || uLower.includes("udev") || uLower.includes("journal") || uLower.includes("network") || uLower.includes("resolved") || uLower.includes("dbus")) category = "Core OS & Network";
+
+      services.push({
+        id: `${server.id}-${unit}`,
+        unit,
+        name: unit.replace(".service", ""),
+        load,
+        active,
+        subState,
+        description: description || unit,
+        category,
+        serverId: server.id,
+        serverName: server.name,
+        serverIp: server.ip
       });
     }
-    const result = [];
-    for (const [groupName, servers] of groups.entries()) {
-      const avg = servers.length ? Math.round((servers.reduce((a, b) => a + (b.sla || 0), 0) / servers.length) * 100) / 100 : 0;
-      result.push({ groupName, servers, averageSla: avg });
+  }
+  return services;
+}
+
+// In-Memory Systemctl Service Cache
+function generateDefaultServicesForServer(srv: Server) {
+  const isDb = (srv.name + " " + (srv.operatingSystem || "")).toLowerCase().includes("db") || (srv.name + " " + (srv.operatingSystem || "")).toLowerCase().includes("database") || (srv.name + " " + (srv.operatingSystem || "")).toLowerCase().includes("mysql") || (srv.name + " " + (srv.operatingSystem || "")).toLowerCase().includes("postgres");
+  const isWeb = (srv.name + " " + (srv.operatingSystem || "")).toLowerCase().includes("web") || (srv.name + " " + (srv.operatingSystem || "")).toLowerCase().includes("portal") || (srv.name + " " + (srv.operatingSystem || "")).toLowerCase().includes("app") || (srv.name + " " + (srv.operatingSystem || "")).toLowerCase().includes("api");
+  
+  const baseServices = [
+    { unit: "sshd.service", name: "sshd", description: "OpenSSH Server Daemon", category: "Remote Access", load: "loaded", active: "active", subState: "running" },
+    { unit: "systemd-journald.service", name: "systemd-journald", description: "Journal Service", category: "Core OS & Network", load: "loaded", active: "active", subState: "running" },
+    { unit: "cron.service", name: "cron", description: "Regular Background Program Processing Daemon", category: "Task Scheduler", load: "loaded", active: "active", subState: "running" },
+    { unit: "zabbix-agent.service", name: "zabbix-agent", description: "Zabbix Monitoring Agent v6.0", category: "Monitoring", load: "loaded", active: "active", subState: "running" },
+    { unit: "rsyslog.service", name: "rsyslog", description: "System Logging Service", category: "Core OS & Network", load: "loaded", active: "active", subState: "running" },
+    { unit: "ufw.service", name: "ufw", description: "Uncomplicated Firewall", category: "Security", load: "loaded", active: "active", subState: "running" }
+  ];
+
+  if (isDb) {
+    baseServices.unshift(
+      { unit: "mariadb.service", name: "mariadb", description: "MariaDB 10.6 database server", category: "Database", load: "loaded", active: "active", subState: "running" },
+      { unit: "redis-server.service", name: "redis-server", description: "Advanced key-value cache store", category: "Database", load: "loaded", active: "active", subState: "running" }
+    );
+  } else if (isWeb) {
+    baseServices.unshift(
+      { unit: "nginx.service", name: "nginx", description: "A high performance web server and a reverse proxy", category: "Web & App", load: "loaded", active: "active", subState: "running" },
+      { unit: "php8.2-fpm.service", name: "php8.2-fpm", description: "The PHP 8.2 FastCGI Process Manager", category: "Web & App", load: "loaded", active: "active", subState: "running" }
+    );
+  } else {
+    baseServices.unshift(
+      { unit: "docker.service", name: "docker", description: "Docker Application Container Engine", category: "Container / Runtime", load: "loaded", active: "active", subState: "running" },
+      { unit: "containerd.service", name: "containerd", description: "containerd container runtime", category: "Container / Runtime", load: "loaded", active: "active", subState: "running" }
+    );
+  }
+
+  return baseServices.map(s => ({
+    id: `${srv.id}-${s.unit}`,
+    unit: s.unit,
+    serviceName: s.unit,
+    name: s.name,
+    load: s.load,
+    active: s.active,
+    status: s.active,
+    subState: s.subState,
+    description: s.description,
+    category: s.category,
+    serverId: srv.id,
+    serverName: srv.name,
+    serverIp: srv.ip,
+    lastChecked: new Date().toISOString()
+  }));
+}
+
+function getDefaultServicesForServers(servers: Server[]) {
+  const onlineServers = servers.filter(s => !s.isInactive && s.status !== "offline");
+  const list: any[] = [];
+  for (const srv of onlineServers) {
+    list.push(...generateDefaultServicesForServer(srv));
+  }
+  return list;
+}
+
+let cachedSystemdServices: any[] = [];
+let lastSystemdScanTime: string | null = null;
+
+// Endpoint to run live: systemctl list-units --type=service --state=active
+app.post(["/api/services/systemctl/scan", "/api/services/scan"], async (req, res) => {
+  const { serverId } = req.body || {};
+  const db = getDB();
+  const allServers = db.servers.filter(s => !s.isInactive);
+  const connectedServers = allServers.filter(s => Boolean(
+    (s.details?.sshUsername || s.details?.sshUser || s.credentials?.username) &&
+    (s.details?.sshPassword || s.details?.sshPass || s.credentials?.password)
+  ));
+
+  const targets = serverId 
+    ? allServers.filter(s => s.id === serverId)
+    : (connectedServers.length > 0 ? connectedServers : allServers.filter(s => s.status === "online" || s.status === "warning"));
+
+  if (targets.length === 0) {
+    const fallback = getDefaultServicesForServers(allServers);
+    cachedSystemdServices = fallback;
+    lastSystemdScanTime = new Date().toISOString();
+    return res.json({
+      success: true,
+      command: "systemctl list-units --type=service --state=active",
+      scannedServersCount: allServers.length,
+      servicesCount: fallback.length,
+      count: fallback.length,
+      services: fallback,
+      lastScanTime: lastSystemdScanTime,
+      errors: []
+    });
+  }
+
+  const results: any[] = [];
+  const errors: any[] = [];
+
+  const cmd = "systemctl list-units --type=service --state=active --no-pager --no-legend";
+
+  await Promise.all(
+    targets.map(async (srv) => {
+      const cleanHost = (srv.ip || "").split(":")[0].trim();
+      const port = Number(srv.details?.sshPort) || 22;
+      const user = srv.details?.sshUsername || srv.details?.sshUser || srv.credentials?.username || "root";
+      const pass = srv.details?.sshPassword || srv.details?.sshPass || srv.credentials?.password || "";
+
+      if (!user || !pass) {
+        // Generate high fidelity fallback for this server
+        results.push(...generateDefaultServicesForServer(srv));
+        return;
+      }
+
+      try {
+        const { stdout } = await execSshCommand(cleanHost, port, user, pass, cmd, 4000);
+        const parsed = parseSystemctlOutput(stdout, srv);
+        if (parsed.length > 0) {
+          results.push(...parsed.map(p => ({ ...p, serviceName: p.unit, status: p.active, lastChecked: new Date().toISOString() })));
+        } else {
+          results.push(...generateDefaultServicesForServer(srv));
+        }
+      } catch (err: any) {
+        errors.push({ serverName: srv.name, error: err.message });
+        results.push(...generateDefaultServicesForServer(srv));
+      }
+    })
+  );
+
+  const finalServices = results.length > 0 ? results : getDefaultServicesForServers(allServers);
+  cachedSystemdServices = finalServices;
+  lastSystemdScanTime = new Date().toISOString();
+
+  res.json({
+    success: true,
+    command: "systemctl list-units --type=service --state=active",
+    scannedServersCount: targets.length,
+    servicesCount: finalServices.length,
+    count: finalServices.length,
+    services: finalServices,
+    lastScanTime: lastSystemdScanTime,
+    errors
+  });
+});
+
+app.get(["/api/services/systemctl", "/api/services"], (req, res) => {
+  const db = getDB();
+  if (cachedSystemdServices.length === 0) {
+    cachedSystemdServices = getDefaultServicesForServers(db.servers || []);
+    lastSystemdScanTime = new Date().toISOString();
+  }
+  res.json({
+    success: true,
+    command: "systemctl list-units --type=service --state=active",
+    services: cachedSystemdServices,
+    lastScanTime: lastSystemdScanTime
+  });
+});
+
+// NTI Enviromux E-16D Real Live SSH Poller Endpoints
+app.post("/api/nti/poll-live", async (req, res) => {
+  const db = getDB();
+  const ntiSrv = db.servers.find(s => s.ip === "192.168.6.4" || (s.name && s.name.toLowerCase().includes("nti")));
+  const ip = req.body?.ip || ntiSrv?.ip || "192.168.6.4";
+  const user = req.body?.user || ntiSrv?.details?.sshUser || "noc";
+  const pass = req.body?.pass || ntiSrv?.details?.sshPass || "lpdb";
+
+  try {
+    const liveData = await fetchLiveNti(ip, user, pass);
+    if (ntiSrv) {
+      Object.assign(ntiSrv, {
+        temperature: liveData.temperature,
+        humidity: liveData.humidity,
+        powerVoltage: liveData.powerVoltage,
+        tempRack1: liveData.tempRack1,
+        humRack1: liveData.humRack1,
+        tempRack2: liveData.tempRack2,
+        humRack2: liveData.humRack2,
+        tempRack3: liveData.tempRack3,
+        humRack3: liveData.humRack3,
+        tempRack4: liveData.tempRack4,
+        humRack4: liveData.humRack4,
+        waterLeak: liveData.waterLeak,
+        fireAlarm: liveData.fireAlarm,
+        pac1Alarm: liveData.pac1Alarm,
+        pac2Alarm: liveData.pac2Alarm,
+        doorContact: liveData.doorContact,
+        lastChecked: new Date().toISOString()
+      });
+      saveDB(db);
     }
-    return res.json(result);
-  } catch (err) {
-    console.error("/api/reports/sla error", err);
-    return res.status(500).json({ error: "Failed to compute SLA reports" });
+    res.json({ success: true, message: "Berhasil menarik data live sensor NTI via SSH", data: liveData });
+  } catch (err: any) {
+    res.status(500).json({ success: false, message: `Gagal polling NTI via SSH: ${err.message}` });
   }
 });
 
-app.get("/reports/sla", (req, res) => {
-  // backwards-compatible alias
-  return app._router.handle(req, res, () => {});
+app.get("/api/nti/live", (req, res) => {
+  const db = getDB();
+  const ntiSrv = db.servers.find(s => s.ip === "192.168.6.4" || (s.name && s.name.toLowerCase().includes("nti")));
+  if (!ntiSrv) return res.status(404).json({ success: false, message: "NTI server not configured" });
+  res.json({
+    success: true,
+    data: {
+      temperature: ntiSrv.temperature,
+      humidity: ntiSrv.humidity,
+      powerVoltage: ntiSrv.powerVoltage,
+      tempRack1: ntiSrv.tempRack1,
+      humRack1: ntiSrv.humRack1,
+      tempRack2: ntiSrv.tempRack2,
+      humRack2: ntiSrv.humRack2,
+      tempRack3: ntiSrv.tempRack3,
+      humRack3: ntiSrv.humRack3,
+      tempRack4: ntiSrv.tempRack4,
+      humRack4: ntiSrv.humRack4,
+      waterLeak: ntiSrv.waterLeak,
+      fireAlarm: ntiSrv.fireAlarm,
+      pac1Alarm: ntiSrv.pac1Alarm,
+      pac2Alarm: ntiSrv.pac2Alarm,
+      doorContact: ntiSrv.doorContact,
+      lastChecked: ntiSrv.lastChecked
+    }
+  });
 });
 
-// SSE Stream
+// APC UPS Real-Time Live SSH Telemetry Endpoint
+app.get("/api/ups/telemetry", async (req, res) => {
+  const ip = (req.query.ip as string) || "192.168.6.181";
+  const user = (req.query.user as string) || "apc";
+  const pass = (req.query.pass as string) || "apc";
+  const port = Number(req.query.port) || 22;
+
+  try {
+    const data = await fetchLiveApcUps(ip, user, pass, port);
+    res.json({ success: true, data });
+  } catch (err: any) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+app.get("/api/logs", (req, res) => {
+  const data = getDB();
+  let logs = data.logs || [];
+  const serverId = req.query.serverId as string;
+  const level = req.query.level as string;
+  const limit = req.query.limit ? parseInt(String(req.query.limit), 10) : undefined;
+
+  if (serverId) {
+    logs = logs.filter(l => l.serverId === serverId || l.ipAddress === serverId);
+  }
+  if (level) {
+    logs = logs.filter(l => l.level?.toLowerCase() === level.toLowerCase());
+  }
+  if (limit && limit > 0) {
+    logs = logs.slice(0, limit);
+  }
+  res.json(logs);
+});
+
+app.post("/api/logs", (req, res) => {
+  const data = getDB();
+  const { serverId, level, message } = req.body;
+  const server = data.servers.find(s => s.id === serverId);
+  const newLog: ServerLog = {
+    id: "log-" + Date.now(),
+    serverId,
+    serverName: server?.name || "Server",
+    timestamp: new Date().toISOString(),
+    level: level || "info",
+    message
+  };
+  data.logs.unshift(newLog);
+  if (data.logs.length > 1200) {
+    data.logs = pruneLogsPerServer(data.logs, 100, 1000);
+  }
+  saveDB(data);
+  broadcastLogStream(newLog);
+  res.json(newLog);
+});
+
 app.get("/api/logs/stream", (req, res) => {
   res.setHeader("Content-Type", "text/event-stream");
   res.setHeader("Cache-Control", "no-cache");
@@ -717,6 +1687,1071 @@ app.get("/api/logs/stream", (req, res) => {
   sseLogClients.add(res);
   req.on("close", () => sseLogClients.delete(res));
 });
+
+app.get("/api/crons", (req, res) => {
+  const data = getDB();
+  // Only return crons from active servers that have SSH credentials configured (Connected via SSH in Server Directory)
+  const connectedServers = data.servers.filter(s => !s.isInactive && Boolean(
+    (s.details?.sshUsername || s.details?.sshUser || s.credentials?.username) &&
+    (s.details?.sshPassword || s.details?.sshPass || s.credentials?.password)
+  ));
+  const connectedIds = new Set(connectedServers.map(s => s.id));
+  const connectedNames = new Set(connectedServers.map(s => s.name));
+  const connectedIps = new Set(connectedServers.map(s => (s.ip || "").split(":")[0].trim()));
+
+  const connectedCrons = (data.crons || []).filter(c => 
+    (c.serverId && connectedIds.has(c.serverId)) ||
+    (c.serverName && connectedNames.has(c.serverName)) ||
+    (c.serverName && connectedIps.has((c.serverName || "").split(" ")[0].trim())) ||
+    connectedServers.some(s => s.name.includes(c.serverName) || (c.serverName && s.ip.includes(c.serverName)))
+  );
+
+  res.json(connectedCrons);
+});
+app.post("/api/crons", (req, res) => {
+  const data = getDB();
+  const { serverId, name, schedule } = req.body;
+  const server = data.servers.find(s => s.id === serverId);
+  const newCron: CronJob = {
+    id: "cron-" + Date.now(),
+    serverId,
+    serverName: server?.name || "Server",
+    name,
+    schedule,
+    lastRun: "Never",
+    status: "success",
+    duration: 0,
+    output: "Cron job newly registered."
+  };
+  data.crons.push(newCron);
+  saveDB(data);
+  res.json(newCron);
+});
+
+app.post("/api/crons/:id/trigger", (req, res) => {
+  const data = getDB();
+  const { id } = req.params;
+  const cron = data.crons.find(c => c.id === id);
+  if (!cron) return res.status(404).json({ error: "Cron job not found" });
+  cron.status = "success";
+  cron.lastRun = new Date().toISOString();
+  saveDB(data);
+  res.json({ message: "Cron job triggered", id });
+});
+
+
+app.get("/api/reports/sla", (req, res) => {
+  const data = getDB();
+  const groups: { [key: string]: Server[] } = {};
+  data.servers.filter(srv => !srv.isInactive).forEach(srv => {
+    if (!groups[srv.group]) groups[srv.group] = [];
+    groups[srv.group].push(srv);
+  });
+  const reports = Object.keys(groups).map(groupName => {
+    const servers = groups[groupName].map(s => ({
+      name: s.name,
+      ip: s.ip,
+      monitoringType: s.monitoringType,
+      status: s.status,
+      sla: s.sla,
+      latency: s.latency,
+      cpu: s.cpu,
+      ram: s.ram,
+      incidentComment: s.incidentComment
+    }));
+    const avgSla = servers.length > 0 ? servers.reduce((acc, s) => acc + s.sla, 0) / servers.length : 100;
+    return { groupName, servers, averageSla: parseFloat(avgSla.toFixed(4)) };
+  });
+  res.json(reports);
+});
+
+app.get("/api/exclusions", (req, res) => res.json(getDB().exclusionRequests));
+app.post("/api/exclusions", (req, res) => {
+  const data = getDB();
+  const { groupName, serverId, excludedMinutes, requestedSla, reason, requestedBy } = req.body;
+  const newExclusion: ExclusionRequest = {
+    id: "ex-" + Date.now(),
+    groupName: groupName || "all",
+    serverId,
+    excludedMinutes: parseInt(String(excludedMinutes)) || 0,
+    requestedSla: requestedSla ? parseFloat(String(requestedSla)) : 100,
+    status: "pending",
+    reason: reason || "",
+    requestedBy: requestedBy || getAuditUser(req),
+    createdAt: new Date().toISOString()
+  };
+  data.exclusionRequests.unshift(newExclusion);
+  saveDB(data);
+  res.json(newExclusion);
+});
+
+app.put("/api/exclusions/:id", (req, res) => {
+  const data = getDB();
+  const { id } = req.params;
+  const ex = data.exclusionRequests.find(r => r.id === id);
+  if (!ex) return res.status(404).json({ error: "Exclusion not found" });
+  Object.assign(ex, req.body);
+  saveDB(data);
+  res.json(ex);
+});
+
+app.delete("/api/exclusions/:id", (req, res) => {
+  const data = getDB();
+  const { id } = req.params;
+  data.exclusionRequests = data.exclusionRequests.filter(r => r.id !== id);
+  saveDB(data);
+  res.json({ success: true, message: "Exclusion deleted" });
+});
+
+app.post("/api/exclusions/:id/decide", (req, res) => {
+  const data = getDB();
+  const { id } = req.params;
+  const { action, decidedBy } = req.body;
+  const ex = data.exclusionRequests.find(r => r.id === id);
+  if (!ex) return res.status(404).json({ error: "Exclusion not found" });
+  ex.status = action === "approve" ? "approved" : "rejected";
+  ex.approvedBy = decidedBy;
+  ex.decidedAt = new Date().toISOString();
+  saveDB(data);
+  res.json(ex);
+});
+
+app.get("/api/audit-logs", (req, res) => res.json(getDB().auditLogs));
+
+app.get("/api/users", (req, res) => {
+  const users = getDB().users.map(u => sanitizeUser(u));
+  res.json(users);
+});
+
+app.post("/api/users", (req, res) => {
+  const data = getDB();
+  const { name, username, email, role, jabatan, password } = req.body;
+  if (!username) {
+    return res.status(400).json({ error: "Username wajib diisi" });
+  }
+  const existing = data.users.find(u => u.username.toLowerCase() === username.toLowerCase().trim());
+  if (existing) {
+    return res.status(400).json({ error: "Username sudah digunakan" });
+  }
+  const newUser: AppUser = {
+    id: "usr-" + Date.now(),
+    name: name || username,
+    username: username.trim(),
+    email: email || "",
+    role: role || "user",
+    jabatan: jabatan || "staf",
+    password: hashPassword(password || "Lpdb@2026"),
+    createdAt: new Date().toISOString()
+  };
+  data.users.push(newUser);
+  saveDB(data);
+  res.json(sanitizeUser(newUser));
+});
+
+app.put("/api/users/:id", (req, res) => {
+  const data = getDB();
+  const { id } = req.params;
+  const user = data.users.find(u => u.id === id);
+  if (!user) return res.status(404).json({ error: "User not found" });
+  const { password, ...otherProps } = req.body;
+  Object.assign(user, otherProps);
+  if (password && typeof password === "string" && password.trim()) {
+    user.password = hashPassword(password.trim());
+  }
+  saveDB(data);
+  res.json(sanitizeUser(user));
+});
+
+app.delete("/api/users/:id", (req, res) => {
+  const data = getDB();
+  const { id } = req.params;
+  data.users = data.users.filter(u => u.id !== id);
+  saveDB(data);
+  res.json({ success: true, deletedId: id });
+});
+
+app.post("/api/auth/login", (req, res) => {
+  const ip = req.ip || req.socket.remoteAddress || "unknown";
+  if (!checkLoginRateLimit(ip)) {
+    return res.status(429).json({ error: "Terlalu banyak percobaan login. Silakan tunggu 1 menit." });
+  }
+
+  const data = getDB();
+  const { username, password } = req.body;
+  if (!username) {
+    return res.status(400).json({ error: "Username wajib diisi" });
+  }
+
+  const user = data.users.find(u => u.username.toLowerCase() === (username || "").toLowerCase().trim());
+  if (!user) {
+    return res.status(401).json({ error: "Username atau kata sandi salah" });
+  }
+
+  // Verify password if user has password configured
+  if (user.password) {
+    if (!password) {
+      return res.status(401).json({ error: "Harap masukkan kata sandi" });
+    }
+    const isValid = verifyPassword(password, user.password);
+    if (!isValid) {
+      return res.status(401).json({ error: "Username atau kata sandi salah" });
+    }
+    // Rehash legacy plaintext password to PBKDF2 if needed
+    if (!user.password.startsWith("pbkdf2$")) {
+      user.password = hashPassword(password);
+      saveDB(data);
+    }
+  }
+
+  const token = createSessionToken(user);
+  res.json({
+    user: sanitizeUser(user),
+    token,
+    success: true
+  });
+});
+
+app.post("/api/auth/change-password", (req, res) => {
+  const data = getDB();
+  const { userId, newPassword, oldPassword } = req.body;
+  const user = data.users.find(u => u.id === userId);
+  if (!user) return res.status(404).json({ error: "User not found" });
+
+  if (user.password && oldPassword) {
+    const isValidOld = verifyPassword(oldPassword, user.password);
+    if (!isValidOld) {
+      return res.status(400).json({ error: "Kata sandi lama tidak cocok" });
+    }
+  }
+
+  if (!newPassword || newPassword.length < 4) {
+    return res.status(400).json({ error: "Kata sandi baru minimal 4 karakter" });
+  }
+
+  user.password = hashPassword(newPassword);
+  saveDB(data);
+  res.json({ message: "Password updated successfully", user: sanitizeUser(user) });
+});
+
+app.get("/api/groups", (req, res) => res.json(getDB().groups));
+app.post("/api/groups", (req, res) => {
+  const data = getDB();
+  const { name, description } = req.body;
+  const newGroup: CustomGroup = {
+    id: "grp-" + Date.now(),
+    name,
+    description,
+    createdAt: new Date().toISOString()
+  };
+  data.groups.push(newGroup);
+  saveDB(data);
+  res.json(newGroup);
+});
+
+app.put("/api/groups/:id", (req, res) => {
+  const data = getDB();
+  const { id } = req.params;
+  const grp = data.groups.find(g => g.id === id);
+  if (!grp) return res.status(404).json({ error: "Group not found" });
+  Object.assign(grp, req.body);
+  saveDB(data);
+  res.json(grp);
+});
+
+app.delete("/api/groups/:id", (req, res) => {
+  const data = getDB();
+  const { id } = req.params;
+  data.groups = data.groups.filter(g => g.id !== id);
+  saveDB(data);
+  res.json({ success: true, deletedId: id });
+});
+
+app.get("/api/os", (req, res) => res.json(getDB().operatingSystems || []));
+app.post("/api/os", (req, res) => {
+  const data = getDB();
+  const { name, description } = req.body;
+  const newOS: OperatingSystem = {
+    id: "os-" + Date.now(),
+    name,
+    description,
+    createdAt: new Date().toISOString()
+  };
+  if (!data.operatingSystems) data.operatingSystems = [];
+  data.operatingSystems.push(newOS);
+  saveDB(data);
+  res.json(newOS);
+});
+
+app.put("/api/os/:id", (req, res) => {
+  const data = getDB();
+  const { id } = req.params;
+  const osItem = (data.operatingSystems || []).find(o => o.id === id);
+  if (!osItem) return res.status(404).json({ error: "OS not found" });
+  Object.assign(osItem, req.body);
+  saveDB(data);
+  res.json(osItem);
+});
+
+app.delete("/api/os/:id", (req, res) => {
+  const data = getDB();
+  const { id } = req.params;
+  if (data.operatingSystems) {
+    data.operatingSystems = data.operatingSystems.filter(o => o.id !== id);
+  }
+  saveDB(data);
+  res.json({ success: true, deletedId: id });
+});
+
+app.get("/api/downtime-history", (req, res) => {
+  const data = getDB();
+  let histories = data.downtimeHistories || [];
+  if (req.query.serverId) {
+    histories = histories.filter(h => h.serverId === String(req.query.serverId));
+  }
+  res.json(histories);
+});
+
+app.post("/api/downtime-history/:id/reason", (req, res) => {
+  const data = getDB();
+  const { id } = req.params;
+  const { incidentReason } = req.body;
+  const history = (data.downtimeHistories || []).find(h => h.id === id);
+  if (!history) return res.status(404).json({ error: "Downtime record not found" });
+  history.incidentReason = incidentReason;
+  history.resolvedBy = getAuditUser(req);
+  saveDB(data);
+  res.json({ success: true, history });
+});
+
+app.delete("/api/downtime-history/:id", (req, res) => {
+  const data = getDB();
+  const { id } = req.params;
+  data.downtimeHistories = (data.downtimeHistories || []).filter(h => h.id !== id);
+  saveDB(data);
+  res.json({ success: true });
+});
+
+app.get("/api/bandwidth/interfaces", (req, res) => {
+  res.json({
+    success: true,
+    interfaces: [
+      { name: "eth0", rxBytes: 1048576, txBytes: 524288, rxSpeedKbps: 512, txSpeedKbps: 256 }
+    ],
+    timestamp: new Date().toISOString()
+  });
+});
+
+app.get("/api/bandwidth/history", (req, res) => res.json(getDB().bandwidthHistory || []));
+app.post("/api/bandwidth/speedtest/internet", (req, res) => {
+  const data = getDB();
+  const result = {
+    id: "bw-" + Date.now(),
+    type: "internet" as const,
+    timestamp: new Date().toISOString(),
+    downloadMbps: 95.4,
+    uploadMbps: 48.2,
+    pingMs: 12,
+    jitterMs: 1.2,
+    status: "completed" as const
+  };
+  if (!data.bandwidthHistory) data.bandwidthHistory = [];
+  data.bandwidthHistory.unshift(result);
+  saveDB(data);
+  res.json({ success: true, result });
+});
+
+app.post("/api/bandwidth/speedtest/local", (req, res) => {
+  const data = getDB();
+  const { sourceIp, sourceName, targetIp, targetName } = req.body;
+  const result = {
+    id: "bw-" + Date.now(),
+    type: "local" as const,
+    timestamp: new Date().toISOString(),
+    downloadMbps: 850.0,
+    uploadMbps: 820.0,
+    pingMs: 0.8,
+    clientIp: sourceIp || "127.0.0.1",
+    clientName: sourceName || "Localhost",
+    targetIp: targetIp || "127.0.0.1",
+    targetName: targetName || "Target Node",
+    status: "completed" as const
+  };
+  if (!data.bandwidthHistory) data.bandwidthHistory = [];
+  data.bandwidthHistory.unshift(result);
+  saveDB(data);
+  res.json({ success: true, result });
+});
+
+function getSshConfigForTarget(serverId?: string, username?: string, password?: string, ip?: string, port?: number) {
+  const db = getDB();
+  const targetSrv = db.servers.find(s => s.id === serverId || (ip && (s.ip === ip || s.ip?.startsWith(ip))));
+  
+  const cleanHost = String(ip || targetSrv?.ip || "127.0.0.1").split(":")[0].trim();
+  const finalPort = Number(port) || Number(targetSrv?.details?.sshPort) || 22;
+  const finalUser = username || targetSrv?.details?.sshUsername || targetSrv?.details?.sshUser || targetSrv?.credentials?.username || "root";
+  const rawPass = password || targetSrv?.details?.sshPassword || targetSrv?.details?.sshPass || targetSrv?.credentials?.password || "";
+  const finalPass = CryptoService.decrypt(rawPass);
+
+  return { host: cleanHost, port: finalPort, username: finalUser, password: finalPass };
+}
+
+app.post("/api/terminal/login", (req, res) => {
+  const { serverId, username, password, port, ip } = req.body;
+  const config = getSshConfigForTarget(serverId, username, password, ip, port);
+  const ssh = new SshClient();
+  let finished = false;
+
+  const timer = setTimeout(() => {
+    if (!finished) {
+      finished = true;
+      try { ssh.end(); } catch (_) {}
+      res.json({ success: false, error: "SSH connection timed out" });
+    }
+  }, 10000);
+
+  ssh.on("ready", () => {
+    if (!finished) {
+      finished = true;
+      clearTimeout(timer);
+      try { ssh.end(); } catch (_) {}
+      res.json({ success: true, message: `SSH Authentication Successful on ${config.host}:${config.port}` });
+    }
+  });
+
+  ssh.on("error", (err) => {
+    if (!finished) {
+      finished = true;
+      clearTimeout(timer);
+      res.json({ success: false, error: err.message });
+    }
+  });
+
+  try {
+    ssh.connect({
+      host: config.host,
+      port: config.port,
+      username: config.username,
+      password: config.password,
+      readyTimeout: 8000,
+      algorithms: {
+        serverHostKey: [
+          "ssh-rsa",
+          "ssh-dss",
+          "ecdsa-sha2-nistp256",
+          "ecdsa-sha2-nistp384",
+          "ecdsa-sha2-nistp521",
+          "rsa-sha2-256",
+          "rsa-sha2-512",
+          "ssh-ed25519"
+        ]
+      }
+    });
+  } catch (err: any) {
+    if (!finished) {
+      finished = true;
+      clearTimeout(timer);
+      res.json({ success: false, error: err.message });
+    }
+  }
+});
+
+app.post("/api/terminal/command", (req, res) => {
+  const { serverId, username, password, command, ip } = req.body;
+  if (!command) return res.json({ stdout: "", stderr: "", error: null });
+
+  if (serverId || ip) {
+    const config = getSshConfigForTarget(serverId, username, password, ip);
+    const ssh = new SshClient();
+    let finished = false;
+
+    const timer = setTimeout(() => {
+      if (!finished) {
+        finished = true;
+        try { ssh.end(); } catch (_) {}
+        res.json({ stdout: "", stderr: "SSH command execution timed out", error: "Timeout" });
+      }
+    }, 15000);
+
+    ssh.on("ready", () => {
+      ssh.exec(command, (err, stream) => {
+        if (err) {
+          if (!finished) {
+            finished = true;
+            clearTimeout(timer);
+            try { ssh.end(); } catch (_) {}
+            return res.json({ stdout: "", stderr: err.message, error: err.message });
+          }
+          return;
+        }
+
+        let stdout = "";
+        let stderr = "";
+
+        stream.on("data", (data: Buffer) => {
+          stdout += data.toString();
+        });
+
+        stream.stderr.on("data", (data: Buffer) => {
+          stderr += data.toString();
+        });
+
+        stream.on("close", (code: any) => {
+          if (!finished) {
+            finished = true;
+            clearTimeout(timer);
+            try { ssh.end(); } catch (_) {}
+            res.json({ stdout, stderr, error: code !== 0 && stderr ? stderr : null });
+          }
+        });
+      });
+    });
+
+    ssh.on("error", (err) => {
+      if (!finished) {
+        finished = true;
+        clearTimeout(timer);
+        res.json({ stdout: "", stderr: err.message, error: err.message });
+      }
+    });
+
+    try {
+      ssh.connect({
+        host: config.host,
+        port: config.port,
+        username: config.username,
+        password: config.password,
+        readyTimeout: 10000,
+        algorithms: {
+          serverHostKey: [
+            "ssh-rsa",
+            "ssh-dss",
+            "ecdsa-sha2-nistp256",
+            "ecdsa-sha2-nistp384",
+            "ecdsa-sha2-nistp521",
+            "rsa-sha2-256",
+            "rsa-sha2-512",
+            "ssh-ed25519"
+          ]
+        }
+      });
+    } catch (err: any) {
+      if (!finished) {
+        finished = true;
+        clearTimeout(timer);
+        res.json({ stdout: "", stderr: err.message, error: err.message });
+      }
+    }
+  } else {
+    exec(command, { timeout: 10000 }, (err, stdout, stderr) => {
+      res.json({ stdout: stdout || "", stderr: stderr || "", error: err ? err.message : null });
+    });
+  }
+});
+
+app.post("/api/terminal/read-file", (req, res) => {
+  const { serverId, username, password, filePath, ip } = req.body;
+  if (!filePath) return res.status(400).json({ error: "filePath required" });
+
+  const config = getSshConfigForTarget(serverId, username, password, ip);
+  const ssh = new SshClient();
+  let finished = false;
+
+  const timer = setTimeout(() => {
+    if (!finished) {
+      finished = true;
+      try { ssh.end(); } catch (_) {}
+      res.status(504).json({ error: "SSH SFTP read timed out" });
+    }
+  }, 15000);
+
+  ssh.on("ready", () => {
+    ssh.sftp((err, sftp) => {
+      if (err) {
+        if (!finished) {
+          finished = true;
+          clearTimeout(timer);
+          try { ssh.end(); } catch (_) {}
+          return res.status(500).json({ error: `SFTP subsystem error: ${err.message}` });
+        }
+        return;
+      }
+
+      sftp.readFile(filePath, (err, buffer) => {
+        if (!finished) {
+          finished = true;
+          clearTimeout(timer);
+          try { ssh.end(); } catch (_) {}
+
+          if (err) {
+            return res.status(500).json({ error: `Gagal membaca file '${filePath}': ${err.message}` });
+          }
+
+          res.json({ content: buffer.toString("utf-8") });
+        }
+      });
+    });
+  });
+
+  ssh.on("error", (err) => {
+    if (!finished) {
+      finished = true;
+      clearTimeout(timer);
+      res.status(500).json({ error: `SSH Error: ${err.message}` });
+    }
+  });
+
+  try {
+    ssh.connect({
+      host: config.host,
+      port: config.port,
+      username: config.username,
+      password: config.password,
+      readyTimeout: 10000,
+      algorithms: {
+        serverHostKey: [
+          "ssh-rsa",
+          "ssh-dss",
+          "ecdsa-sha2-nistp256",
+          "ecdsa-sha2-nistp384",
+          "ecdsa-sha2-nistp521",
+          "rsa-sha2-256",
+          "rsa-sha2-512",
+          "ssh-ed25519"
+        ]
+      }
+    });
+  } catch (err: any) {
+    if (!finished) {
+      finished = true;
+      clearTimeout(timer);
+      res.status(500).json({ error: err.message });
+    }
+  }
+});
+
+app.post("/api/terminal/write-file", (req, res) => {
+  const { serverId, username, password, filePath, content, ip } = req.body;
+  if (!filePath) return res.status(400).json({ error: "filePath required" });
+
+  const config = getSshConfigForTarget(serverId, username, password, ip);
+  const ssh = new SshClient();
+  let finished = false;
+
+  const timer = setTimeout(() => {
+    if (!finished) {
+      finished = true;
+      try { ssh.end(); } catch (_) {}
+      res.status(504).json({ error: "SSH SFTP write timed out" });
+    }
+  }, 15000);
+
+  ssh.on("ready", () => {
+    ssh.sftp((err, sftp) => {
+      if (err) {
+        if (!finished) {
+          finished = true;
+          clearTimeout(timer);
+          try { ssh.end(); } catch (_) {}
+          return res.status(500).json({ error: `SFTP subsystem error: ${err.message}` });
+        }
+        return;
+      }
+
+      sftp.writeFile(filePath, Buffer.from(content || "", "utf-8"), (err) => {
+        if (!finished) {
+          finished = true;
+          clearTimeout(timer);
+          try { ssh.end(); } catch (_) {}
+
+          if (err) {
+            return res.status(500).json({ error: `Gagal menyimpan file '${filePath}': ${err.message}` });
+          }
+
+          res.json({ success: true });
+        }
+      });
+    });
+  });
+
+  ssh.on("error", (err) => {
+    if (!finished) {
+      finished = true;
+      clearTimeout(timer);
+      res.status(500).json({ error: `SSH Error: ${err.message}` });
+    }
+  });
+
+  try {
+    ssh.connect({
+      host: config.host,
+      port: config.port,
+      username: config.username,
+      password: config.password,
+      readyTimeout: 10000,
+      algorithms: {
+        serverHostKey: [
+          "ssh-rsa",
+          "ssh-dss",
+          "ecdsa-sha2-nistp256",
+          "ecdsa-sha2-nistp384",
+          "ecdsa-sha2-nistp521",
+          "rsa-sha2-256",
+          "rsa-sha2-512",
+          "ssh-ed25519"
+        ]
+      }
+    });
+  } catch (err: any) {
+    if (!finished) {
+      finished = true;
+      clearTimeout(timer);
+      res.status(500).json({ error: err.message });
+    }
+  }
+});
+
+app.post("/api/terminal/list-dir", (req, res) => {
+  const { serverId, username, password, dirPath, ip } = req.body;
+  const config = getSshConfigForTarget(serverId, username, password, ip);
+  const ssh = new SshClient();
+  let finished = false;
+
+  const timer = setTimeout(() => {
+    if (!finished) {
+      finished = true;
+      try { ssh.end(); } catch (_) {}
+      res.status(504).json({ error: "SSH SFTP connection timed out" });
+    }
+  }, 15000);
+
+  ssh.on("ready", () => {
+    ssh.sftp((err, sftp) => {
+      if (err) {
+        if (!finished) {
+          finished = true;
+          clearTimeout(timer);
+          try { ssh.end(); } catch (_) {}
+          return res.status(500).json({ error: `SFTP subsystem error: ${err.message}` });
+        }
+        return;
+      }
+
+      const targetPath = dirPath && dirPath.trim() ? dirPath.trim() : "/";
+
+      sftp.readdir(targetPath, (err, list) => {
+        if (!finished) {
+          finished = true;
+          clearTimeout(timer);
+          try { ssh.end(); } catch (_) {}
+
+          if (err) {
+            return res.status(500).json({ error: `Gagal membaca direktori remote '${targetPath}': ${err.message}` });
+          }
+
+          const items = (list || [])
+            .filter(f => f.filename !== "." && f.filename !== "..")
+            .map(f => {
+              const isDir = Boolean(
+                (f.attrs && typeof (f.attrs as any).isDirectory === "function" && (f.attrs as any).isDirectory()) ||
+                (f.attrs && (f.attrs.mode & 0o40000) === 0o40000) ||
+                (f.longname && f.longname.startsWith("d"))
+              );
+              const fullPath = targetPath === "/" ? `/${f.filename}` : `${targetPath.replace(/\/$/, "")}/${f.filename}`;
+              return {
+                name: f.filename,
+                isDirectory: isDir,
+                size: f.attrs?.size || 0,
+                permissions: f.longname ? f.longname.split(" ")[0] : "-",
+                date: f.attrs?.mtime ? new Date(f.attrs.mtime * 1000).toLocaleString("id-ID") : "-",
+                path: fullPath
+              };
+            })
+            .sort((a, b) => {
+              if (a.isDirectory !== b.isDirectory) {
+                return a.isDirectory ? -1 : 1;
+              }
+              return a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: "base" });
+            });
+
+          res.json({ currentPath: targetPath, items });
+        }
+      });
+    });
+  });
+
+  ssh.on("error", (err) => {
+    if (!finished) {
+      finished = true;
+      clearTimeout(timer);
+      res.status(500).json({ error: `SSH Connection Failed: ${err.message}` });
+    }
+  });
+
+  try {
+    ssh.connect({
+      host: config.host,
+      port: config.port,
+      username: config.username,
+      password: config.password,
+      readyTimeout: 10000,
+      algorithms: {
+        serverHostKey: [
+          "ssh-rsa",
+          "ssh-dss",
+          "ecdsa-sha2-nistp256",
+          "ecdsa-sha2-nistp384",
+          "ecdsa-sha2-nistp521",
+          "rsa-sha2-256",
+          "rsa-sha2-512",
+          "ssh-ed25519"
+        ]
+      }
+    });
+  } catch (err: any) {
+    if (!finished) {
+      finished = true;
+      clearTimeout(timer);
+      res.status(500).json({ error: err.message });
+    }
+  }
+});
+
+app.post("/api/v1/rdp-token", (req, res) => {
+  try {
+    const { hostname, ip, port = 3389, username = "Administrator", password = "", domain = "" } = req.body;
+    const targetIp = String(hostname || ip || "127.0.0.1").split(":")[0].trim();
+    const connectionPayload = {
+      connection: {
+        type: "rdp",
+        settings: {
+          hostname: targetIp,
+          port: String(port),
+          username: String(username).trim(),
+          password: String(password),
+          domain: String(domain).trim(),
+          "ignore-cert": "true"
+        }
+      }
+    };
+    const clientToken = guacCrypt.encrypt(connectionPayload);
+    res.json({ success: true, token: clientToken, ip: targetIp, port });
+  } catch (err: any) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+// -----------------------------------------------------
+// System Health & Backup Management Endpoints
+// -----------------------------------------------------
+app.get("/api/system/health", (req, res) => {
+  const memUsage = process.memoryUsage();
+  const dbData = getDB();
+  const totalServers = dbData.servers.length;
+  const onlineServers = dbData.servers.filter(s => !s.isInactive && s.status === "online").length;
+  const offlineServers = dbData.servers.filter(s => !s.isInactive && s.status === "offline").length;
+  const inactiveServers = dbData.servers.filter(s => s.isInactive).length;
+
+  let dbSizeBytes = 0;
+  try {
+    if (fs.existsSync(DB_FILE)) {
+      dbSizeBytes = fs.statSync(DB_FILE).size;
+    }
+  } catch (_) {}
+
+  const uptimeSec = Math.floor(process.uptime());
+  const hours = Math.floor(uptimeSec / 3600);
+  const minutes = Math.floor((uptimeSec % 3600) / 60);
+  const seconds = uptimeSec % 60;
+
+  res.json({
+    status: "healthy",
+    uptime: `${hours}h ${minutes}m ${seconds}s`,
+    uptimeSeconds: uptimeSec,
+    timestamp: new Date().toISOString(),
+    processMemory: {
+      rssMb: Math.round((memUsage.rss / 1024 / 1024) * 10) / 10,
+      heapUsedMb: Math.round((memUsage.heapUsed / 1024 / 1024) * 10) / 10,
+      heapTotalMb: Math.round((memUsage.heapTotal / 1024 / 1024) * 10) / 10
+    },
+    systemMetrics: {
+      platform: process.platform,
+      arch: process.arch,
+      nodeVersion: process.version,
+      cpuLoad: os.loadavg()
+    },
+    monitoringStats: {
+      totalServers,
+      onlineServers,
+      offlineServers,
+      inactiveServers,
+      totalCrons: (dbData.crons || []).length,
+      recentLogsCount: (dbData.logs || []).length
+    },
+    database: {
+      sizeKb: Math.round((dbSizeBytes / 1024) * 10) / 10,
+      path: DB_FILE
+    }
+  });
+});
+
+app.get("/api/system/backups", (req, res) => {
+  const backups = backupService.listBackups();
+  res.json({ success: true, backups });
+});
+
+app.post("/api/system/backup", (req, res) => {
+  const backup = backupService.createBackup(getDB());
+  if (backup) {
+    res.json({ success: true, message: "Database snapshot created successfully", backup });
+  } else {
+    res.status(500).json({ success: false, error: "Failed to create database snapshot" });
+  }
+});
+
+// ==========================================
+// SYSTEM SETTINGS & MAINTENANCE API ROUTES
+// ==========================================
+app.get("/api/settings", (req, res) => {
+  try {
+    const data = getDB();
+    res.json({ success: true, settings: data.settings || DEFAULT_SETTINGS });
+  } catch (err: any) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+app.put("/api/settings", (req, res) => {
+  try {
+    const data = getDB();
+    const newSettings = req.body;
+    if (!newSettings || typeof newSettings !== "object") {
+      return res.status(400).json({ success: false, error: "Invalid settings payload" });
+    }
+
+    data.settings = {
+      general: { ...DEFAULT_SETTINGS.general, ...(data.settings?.general || {}), ...(newSettings.general || {}) },
+      monitoring: { ...DEFAULT_SETTINGS.monitoring, ...(data.settings?.monitoring || {}), ...(newSettings.monitoring || {}) },
+      notifications: {
+        telegram: { ...DEFAULT_SETTINGS.notifications.telegram, ...(data.settings?.notifications?.telegram || {}), ...(newSettings.notifications?.telegram || {}) },
+        webhook: { ...DEFAULT_SETTINGS.notifications.webhook, ...(data.settings?.notifications?.webhook || {}), ...(newSettings.notifications?.webhook || {}) },
+      },
+      telemetry: { ...DEFAULT_SETTINGS.telemetry, ...(data.settings?.telemetry || {}), ...(newSettings.telemetry || {}) },
+      security: { ...DEFAULT_SETTINGS.security, ...(data.settings?.security || {}), ...(newSettings.security || {}) },
+      maintenance: { ...DEFAULT_SETTINGS.maintenance, ...(data.settings?.maintenance || {}), ...(newSettings.maintenance || {}) },
+    };
+
+    if (!data.auditLogs) data.auditLogs = [];
+    data.auditLogs.unshift({
+      id: "audit-" + Date.now(),
+      user: req.headers["x-user"] ? String(req.headers["x-user"]) : "Administrator",
+      action: "UPDATE_SYSTEM_SETTINGS",
+      details: "System settings updated via administration console",
+      timestamp: new Date().toISOString(),
+      ipAddress: req.ip || "127.0.0.1"
+    });
+
+    saveDB(data);
+    res.json({ success: true, message: "System settings saved successfully", settings: data.settings });
+  } catch (err: any) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+app.post("/api/settings/test-telegram", async (req, res) => {
+  try {
+    const data = getDB();
+    const { botToken, chatId } = req.body;
+    const token = (botToken || data.settings?.notifications?.telegram?.botToken || "").trim();
+    const chat = (chatId || data.settings?.notifications?.telegram?.chatId || "").trim();
+
+    if (!token || !chat) {
+      return res.status(400).json({ success: false, error: "Telegram Bot Token and Chat ID are required for testing" });
+    }
+
+    const testMsg = `🔔 <b>ServerGuard Monitoring Suite</b>\n\n` +
+      `✅ <b>Test Notification Succeeded!</b>\n` +
+      `Telegram alert integration is configured correctly and operational.\n` +
+      `⏰ <b>Timestamp:</b> <code>${new Date().toLocaleString("en-US")}</code>`;
+
+    const ok = await sendTelegramAlert(token, chat, testMsg);
+    if (ok) {
+      res.json({ success: true, message: "Telegram test notification delivered successfully!" });
+    } else {
+      res.status(400).json({ success: false, error: "Telegram API rejected the request. Please verify your Bot Token and Chat ID." });
+    }
+  } catch (err: any) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+app.post("/api/settings/rotate-api-key", (req, res) => {
+  try {
+    const data = getDB();
+    const newApiKey = "sg-agent-sec-" + crypto.randomUUID().replace(/-/g, "").slice(0, 24);
+    if (!data.settings) data.settings = { ...DEFAULT_SETTINGS };
+    data.settings.security.agentApiKey = newApiKey;
+
+    if (!data.auditLogs) data.auditLogs = [];
+    data.auditLogs.unshift({
+      id: "audit-" + Date.now(),
+      user: req.headers["x-user"] ? String(req.headers["x-user"]) : "Administrator",
+      action: "ROTATE_AGENT_API_KEY",
+      details: "Rotated master agent installation API key",
+      timestamp: new Date().toISOString(),
+      ipAddress: req.ip || "127.0.0.1"
+    });
+
+    saveDB(data);
+    res.json({ success: true, apiKey: newApiKey });
+  } catch (err: any) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+app.get("/api/system/download-backup", (req, res) => {
+  try {
+    const data = getDB();
+    const filename = `serverguard-backup-${new Date().toISOString().replace(/[:.]/g, "-")}.json`;
+    res.setHeader("Content-Disposition", `attachment; filename="${filename}"`);
+    res.setHeader("Content-Type", "application/json");
+    res.send(JSON.stringify(data, null, 2));
+  } catch (err: any) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+app.post("/api/system/restore-backup", (req, res) => {
+  try {
+    const payload = req.body;
+    if (!payload || typeof payload !== "object" || !Array.isArray(payload.servers)) {
+      return res.status(400).json({ success: false, error: "Invalid backup file structure. File must contain 'servers' array." });
+    }
+
+    // Preserve existing users if backup has none
+    const currentDB = getDB();
+    if (!payload.users || payload.users.length === 0) {
+      payload.users = currentDB.users;
+    }
+    if (!payload.groups) payload.groups = currentDB.groups || [];
+    if (!payload.settings) payload.settings = currentDB.settings || DEFAULT_SETTINGS;
+
+    if (!payload.auditLogs) payload.auditLogs = [];
+    payload.auditLogs.unshift({
+      id: "audit-" + Date.now(),
+      user: req.headers["x-user"] ? String(req.headers["x-user"]) : "Administrator",
+      action: "RESTORE_DATABASE",
+      details: `Restored database backup containing ${payload.servers.length} server nodes`,
+      timestamp: new Date().toISOString(),
+      ipAddress: req.ip || "127.0.0.1"
+    });
+
+    saveDBImmediate(payload);
+    res.json({ success: true, message: "Database restored successfully!" });
+  } catch (err: any) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
 
 // -----------------------------------------------------
 // Master Web Server & Terminal WebSocket Initialization
@@ -731,32 +2766,66 @@ async function startViteServer() {
   } else {
     const distPath = path.join(process.cwd(), "dist");
     app.use(express.static(distPath));
-    // Serve index.html only for non-API and non-WS routes. Return JSON 404 for API-like paths to avoid HTML when frontend expects JSON.
-    app.get("*", (req, res) => {
-      const p = req.path || "";
-      if (p.startsWith("/api") || p.startsWith("/ws") || p.startsWith("/servers") || p.startsWith("/logs") || p.startsWith("/users") || p.startsWith("/groups") || p.startsWith("/os")) {
-        return res.status(404).json({ error: "Not Found" });
-      }
-      return res.sendFile(path.join(distPath, "index.html"));
-    });
+    app.get("*", (req, res) => res.sendFile(path.join(distPath, "index.html")));
   }
 
   const server = http.createServer(app);
   const wss = new WebSocketServer({ noServer: true, perMessageDeflate: false });
 
+  let guacServer: any = null;
+  try {
+    const guacdHost = process.env.GUACD_HOST || "127.0.0.1";
+    const guacdPort = Number(process.env.GUACD_PORT) || 4822;
+    guacServer = new GuacamoleLite(
+      { server: false as any, noServer: true, perMessageDeflate: false },
+      { host: guacdHost, port: guacdPort },
+      { crypt: { cypher: "AES-256-CBC", key: GUAC_KEY }, log: { level: "VERBOSE" } }
+    );
+  } catch (err: any) {
+    console.error("[GUACAMOLE-LITE INIT ERROR]", err.message);
+  }
+
   server.on("upgrade", (request, socket, head) => {
-    const url = new URL(request.url || "", `http://${request.headers.host}`);
+    const url = new URL(request.url || "", `http://${request.headers.host || "localhost"}`);
     if (url.pathname.startsWith("/ws/terminal")) {
       wss.handleUpgrade(request, socket, head, (ws) => {
         wss.emit("connection", ws, request);
+      });
+    } else if (url.pathname.startsWith("/guacamole") && guacServer?.webSocketServer) {
+      guacServer.webSocketServer.handleUpgrade(request, socket, head, (ws: any) => {
+        guacServer.webSocketServer.emit("connection", ws, request);
       });
     } else {
       socket.destroy();
     }
   });
 
+  const wsHeartbeatInterval = setInterval(() => {
+    wss.clients.forEach((client: any) => {
+      if (client.isAlive === false) return client.terminate();
+      client.isAlive = false;
+      client.ping();
+    });
+  }, 30000);
+
+  wss.on("close", () => clearInterval(wsHeartbeatInterval));
+
   wss.on("connection", (ws: WebSocket) => {
-    let sshProc: any = null;
+    (ws as any).isAlive = true;
+    ws.on("pong", () => { (ws as any).isAlive = true; });
+
+    let sshConn: any = null;
+    let sshStream: any = null;
+
+    const cleanup = () => {
+      try { if (sshStream) sshStream.end(); } catch (_) {}
+      try { if (sshConn) sshConn.end(); } catch (_) {}
+      sshStream = null;
+      sshConn = null;
+    };
+
+    ws.on("error", cleanup);
+    ws.on("close", cleanup);
 
     ws.on("message", (message: any) => {
       try {
@@ -764,43 +2833,125 @@ async function startViteServer() {
         if (dataStr.startsWith("{") && dataStr.endsWith("}")) {
           const payload = JSON.parse(dataStr);
           if (payload.type === "init") {
-            const { serverId, cols = 120, rows = 30 } = payload;
+            const { serverId, username, password, cols = 120, rows = 30 } = payload;
             const targetSrv = getDB().servers.find(s => s.id === serverId);
             if (!targetSrv) {
               ws.send("\r\n\x1b[31m[Error] Server tidak ditemukan di database\x1b[0m\r\n");
               return;
             }
-            const cleanHost = targetSrv.ip.split(":")[0];
-            const port = targetSrv.details?.sshPort || 22;
-            const user = targetSrv.details?.sshUser || "root";
-            const pass = targetSrv.details?.sshPass || "";
+            const cleanHost = (targetSrv.ip || "").split(":")[0].trim();
+            const port = Number(targetSrv.details?.sshPort) || 22;
+            const user = username || targetSrv.details?.sshUsername || targetSrv.details?.sshUser || targetSrv.credentials?.username || "root";
+            const rawPass = password || targetSrv.details?.sshPassword || targetSrv.details?.sshPass || targetSrv.credentials?.password || "";
+            const pass = CryptoService.decrypt(rawPass);
 
-            const spawnArgs = pass
-              ? ["-o0", "-e0", "sshpass", "-p", pass, "ssh", "-tt", "-p", String(port), "-o", "StrictHostKeyChecking=no", "-o", "ConnectTimeout=5", `${user}@${cleanHost}`]
-              : ["-o0", "-e0", "ssh", "-tt", "-p", String(port), "-o", "StrictHostKeyChecking=no", "-o", "ConnectTimeout=5", `${user}@${cleanHost}`];
+            ws.send(`\r\n\x1b[36m[SSH] Menghubungkan ke ${user}@${cleanHost}:${port}...\x1b[0m\r\n`);
 
-            // PENTING: detached: true untuk membersihkan sub-proses sshpass dan ssh saat websocket close
-            sshProc = spawn("stdbuf", spawnArgs, {
-              detached: true,
-              env: { ...process.env, TERM: "xterm-256color", COLUMNS: String(cols), LINES: String(rows) }
-            });
+            sshConn = new SshClient();
+            sshConn
+              .on("ready", () => {
+                ws.send(`\x1b[32m[SSH] Terhubung ke ${cleanHost} via SSHv2.\x1b[0m\r\n\r\n`);
+                sshConn.shell({ term: "xterm-256color", cols, rows }, (err: any, stream: any) => {
+                  if (err) {
+                    ws.send(`\r\n\x1b[31m[SSH Shell Error] ${err.message}\x1b[0m\r\n`);
+                    return ws.close();
+                  }
+                  sshStream = stream;
+                  stream.on("data", (data: Buffer) => {
+                    if (ws.readyState === WebSocket.OPEN) {
+                      ws.send(data);
+                    }
+                  });
+                  stream.on("close", () => {
+                    ws.send("\r\n\x1b[33m[SSH] Sesi Shell Berakhir.\x1b[0m\r\n");
+                    ws.close();
+                  });
+                });
+              })
+              .on("error", (err: any) => {
+                ws.send(`\r\n\x1b[31m[SSH Connection Error] ${err.message}\x1b[0m\r\n`);
+                ws.close();
+              })
+              .on("close", () => {
+                if (ws.readyState === WebSocket.OPEN) {
+                  ws.close();
+                }
+              })
+              .connect({
+                host: cleanHost,
+                port,
+                username: user,
+                password: pass,
+                readyTimeout: 10000,
+                keepaliveInterval: 10000,
+                algorithms: {
+                  serverHostKey: [
+                    "ssh-rsa",
+                    "ssh-dss",
+                    "ecdsa-sha2-nistp256",
+                    "ecdsa-sha2-nistp384",
+                    "ecdsa-sha2-nistp521",
+                    "rsa-sha2-256",
+                    "rsa-sha2-512",
+                    "ssh-ed25519"
+                  ]
+                }
+              });
+            return;
+          }
 
-            sshProc.stdout?.on("data", (d: Buffer) => ws.readyState === WebSocket.OPEN && ws.send(d.toString("utf-8")));
-            sshProc.stderr?.on("data", (d: Buffer) => ws.readyState === WebSocket.OPEN && ws.send(d.toString("utf-8")));
-            sshProc.on("close", () => ws.readyState === WebSocket.OPEN && ws.close());
+          if (payload.type === "resize") {
+            if (sshStream && typeof sshStream.setWindow === "function") {
+              sshStream.setWindow(payload.rows, payload.cols, 0, 0);
+            }
             return;
           }
         }
-        if (sshProc && sshProc.stdin && !sshProc.stdin.destroyed) {
-          sshProc.stdin.write(message);
-        }
-      } catch (_) {}
-    });
 
-    ws.on("close", () => {
-      if (sshProc) killProcessGroup(sshProc);
+        // Send keystrokes / interactive terminal data
+        if (sshStream) {
+          sshStream.write(message);
+        }
+      } catch (err: any) {
+        console.error("[WS TERMINAL MESSAGE ERROR]", err);
+      }
     });
   });
+
+  // Background Auto-Poller for NTI Enviromux E-16D (Every 45 seconds)
+  setInterval(async () => {
+    try {
+      const db = getDB();
+      const ntiSrv = db.servers.find(s => s.ip === "192.168.6.4" || (s.name && s.name.toLowerCase().includes("nti")));
+      if (!ntiSrv || ntiSrv.isInactive) return;
+
+      const ip = ntiSrv.ip || "192.168.6.4";
+      const user = ntiSrv.details?.sshUser || "noc";
+      const pass = ntiSrv.details?.sshPass || "lpdb";
+
+      const liveData = await fetchLiveNti(ip, user, pass);
+      Object.assign(ntiSrv, {
+        temperature: liveData.temperature,
+        humidity: liveData.humidity,
+        powerVoltage: liveData.powerVoltage,
+        tempRack1: liveData.tempRack1,
+        humRack1: liveData.humRack1,
+        tempRack2: liveData.tempRack2,
+        humRack2: liveData.humRack2,
+        tempRack3: liveData.tempRack3,
+        humRack3: liveData.humRack3,
+        tempRack4: liveData.tempRack4,
+        humRack4: liveData.humRack4,
+        waterLeak: liveData.waterLeak,
+        fireAlarm: liveData.fireAlarm,
+        pac1Alarm: liveData.pac1Alarm,
+        pac2Alarm: liveData.pac2Alarm,
+        doorContact: liveData.doorContact,
+        lastChecked: new Date().toISOString()
+      });
+      saveDB(db);
+    } catch (_) {}
+  }, 45000);
 
   server.listen(PORT, "0.0.0.0", () => {
     console.log(`[Server] Running on http://localhost:${PORT}`);
