@@ -303,6 +303,7 @@ import { GroupsManagementTab } from "./components/tabs/GroupsManagementTab";
 import { DowntimeHistoryTab } from "./components/tabs/DowntimeHistoryTab";
 import { BandwidthTab } from "./components/tabs/BandwidthTab";
 import { ServicesTab } from "./components/tabs/ServicesTab";
+import { DatabaseQueryMonitorTab } from "./components/tabs/DatabaseQueryMonitorTab";
 import { MonitorServiceTab } from "./components/tabs/MonitorServiceTab";
 import { ListServerTab } from "./components/tabs/ListServerTab";
 import { SystemSettingsTab } from "./components/tabs/SystemSettingsTab";
@@ -413,10 +414,10 @@ export default function App() {
   const [isLoggingIn, setIsLoggingIn] = useState(false);
 
   // Navigation
-  const [activeTab, setActiveTab] = useState<"overview" | "servers" | "nti" | "ups" | "logs" | "crons" | "downtime_history" | "sla" | "exclusions" | "audit" | "users" | "groups" | "bandwidth" | "list_server" | "monitor_service" | "services" | "guest_mode" | "settings">((): any => {
+  const [activeTab, setActiveTab] = useState<"overview" | "servers" | "nti" | "ups" | "logs" | "crons" | "downtime_history" | "sla" | "exclusions" | "audit" | "users" | "groups" | "bandwidth" | "list_server" | "monitor_service" | "services" | "db_queries" | "guest_mode" | "settings">((): any => {
     try {
       const saved = localStorage.getItem("app_active_tab");
-      const validTabs = ["overview", "servers", "nti", "ups", "logs", "crons", "downtime_history", "sla", "exclusions", "audit", "users", "groups", "bandwidth", "list_server", "monitor_service", "services", "guest_mode", "settings"];
+      const validTabs = ["overview", "servers", "nti", "ups", "logs", "crons", "downtime_history", "sla", "exclusions", "audit", "users", "groups", "bandwidth", "list_server", "monitor_service", "services", "db_queries", "guest_mode", "settings"];
       if (saved && validTabs.includes(saved)) {
         return saved as any;
       }
@@ -4212,22 +4213,22 @@ remoteapplicationmode:i:0
                   id="nav-btn-logs-crons-parent"
                   onClick={() => {
                     setIsLogsCronSubMenuOpen(!isLogsCronSubMenuOpen);
-                    if (!isLogsCronSubMenuOpen && activeTab !== "logs" && activeTab !== "crons" && activeTab !== "list_server") {
+                    if (!isLogsCronSubMenuOpen && activeTab !== "logs" && activeTab !== "crons" && activeTab !== "list_server" && activeTab !== "services" && activeTab !== "db_queries") {
                       navigateTab("logs");
                     }
                   }}
                   title="System Log"
                   className={`w-full flex items-center ${isSidebarCollapsed ? "justify-center p-3" : "justify-between p-3"} rounded-xl transition-all font-semibold text-sm text-left cursor-pointer ${
-                    activeTab === "logs" || activeTab === "crons" || activeTab === "list_server"
+                    activeTab === "logs" || activeTab === "crons" || activeTab === "list_server" || activeTab === "services" || activeTab === "db_queries"
                       ? "bg-blue-600/15 text-blue-600 dark:text-blue-400 border border-blue-500/30 shadow-sm font-bold"
                       : "text-slate-700 dark:text-slate-300 hover:text-black dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800/60 border border-transparent"
                   }`}
                 >
                   <div className="flex items-center gap-3">
-                    <Terminal className={`w-4 h-4 shrink-0 ${(activeTab === "logs" || activeTab === "crons" || activeTab === "list_server") ? "text-blue-600 dark:text-blue-400" : "text-slate-500 dark:text-slate-400"}`} />
+                    <Terminal className={`w-4 h-4 shrink-0 ${(activeTab === "logs" || activeTab === "crons" || activeTab === "list_server" || activeTab === "services" || activeTab === "db_queries") ? "text-blue-600 dark:text-blue-400" : "text-slate-500 dark:text-slate-400"}`} />
                     {!isSidebarCollapsed && <span>{t("nav_logs", "System Log")}</span>}
                   </div>
-                  {!isSidebarCollapsed && <ChevronDown className={`w-3.5 h-3.5 transition-transform duration-200 ${isLogsCronSubMenuOpen ? 'rotate-180' : ''} ${(activeTab === "logs" || activeTab === "crons" || activeTab === "list_server") ? "text-blue-600 dark:text-blue-400" : "text-slate-500 dark:text-slate-400"}`} />}
+                  {!isSidebarCollapsed && <ChevronDown className={`w-3.5 h-3.5 transition-transform duration-200 ${isLogsCronSubMenuOpen ? 'rotate-180' : ''} ${(activeTab === "logs" || activeTab === "crons" || activeTab === "list_server" || activeTab === "services" || activeTab === "db_queries") ? "text-blue-600 dark:text-blue-400" : "text-slate-500 dark:text-slate-400"}`} />}
                 </button>
 
                 {/* Sub Menu Dropdown under System Log & Cron */}
@@ -4290,6 +4291,21 @@ remoteapplicationmode:i:0
                       <div className="flex items-center gap-2">
                         <div className="w-1.5 h-1.5 rounded-full bg-blue-600 dark:bg-blue-400 shrink-0"></div>
                         <span>{t("nav_services", "Service Monitor")}</span>
+                      </div>
+                    </button>
+
+                    <button
+                      id="nav-btn-db-queries"
+                      onClick={() => navigateTab("db_queries")}
+                      className={`w-full flex items-center justify-between px-2.5 py-2 rounded-lg text-xs font-semibold transition-all text-left cursor-pointer ${
+                        activeTab === "db_queries"
+                          ? "text-blue-600 dark:text-blue-400 bg-blue-600/15 font-bold border border-blue-500/20"
+                          : "text-slate-600 dark:text-slate-300 hover:text-black dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800/30"
+                      }`}
+                    >
+                      <div className="flex items-center gap-2">
+                        <div className="w-1.5 h-1.5 rounded-full bg-blue-600 dark:bg-blue-400 shrink-0"></div>
+                        <span>{t("nav_db_queries", "Monitor Query Database")}</span>
                       </div>
                     </button>
                   </div>
@@ -6652,6 +6668,13 @@ remoteapplicationmode:i:0
                 setSelectedServiceFilterServer={setSelectedServiceFilterServer}
                 isScanningServices={isScanningServices}
                 handleScanRealServices={handleScanRealServices}
+              />
+            )}
+
+            {/* TAB CONTENT: DATABASE QUERY MONITOR */}
+            {activeTab === "db_queries" && (
+              <DatabaseQueryMonitorTab
+                servers={servers}
               />
             )}
 

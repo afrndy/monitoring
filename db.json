@@ -12,7 +12,7 @@
       "ram": 30,
       "disk": 45,
       "sla": 100,
-      "lastChecked": "2026-09-04T09:50:44.802Z",
+      "lastChecked": "2026-09-04T10:00:40.047Z",
       "details": {
         "pingPackets": 4,
         "sshUsername": "monitoring",
@@ -325,7 +325,7 @@
       "ram": 40,
       "disk": 60,
       "sla": 100,
-      "lastChecked": "2026-09-04T09:50:44.802Z",
+      "lastChecked": "2026-09-04T10:00:40.047Z",
       "details": {
         "pingPackets": 4
       },
@@ -615,7 +615,7 @@
       "ram": 25,
       "disk": 30,
       "sla": 100,
-      "lastChecked": "2026-09-04T09:50:44.802Z",
+      "lastChecked": "2026-09-04T10:00:40.047Z",
       "details": {
         "pingPackets": 4
       },
@@ -652,7 +652,7 @@
       "ram": 65.8,
       "disk": 49.2,
       "sla": 100,
-      "lastChecked": "2026-09-04T09:50:44.802Z",
+      "lastChecked": "2026-09-04T10:00:40.047Z",
       "createdAt": "2026-08-04T05:48:43.962Z",
       "details": {
         "zabbixPort": 10050,
@@ -958,12 +958,12 @@
       "group": "DATABASE SERVER",
       "monitoringType": "snmp",
       "status": "online",
-      "latency": 69,
+      "latency": 1,
       "cpu": 21.4,
       "ram": 48.2,
       "disk": 34.1,
       "sla": 100,
-      "lastChecked": "2026-09-04T09:50:44.802Z",
+      "lastChecked": "2026-09-04T10:00:40.047Z",
       "createdAt": "2026-08-04T05:49:55.695Z",
       "details": {
         "snmpCommunity": "lpdb",
@@ -1258,7 +1258,7 @@
       "ram": 54,
       "disk": 39,
       "sla": 100,
-      "lastChecked": "2026-09-04T09:50:44.802Z",
+      "lastChecked": "2026-09-04T10:00:40.047Z",
       "createdAt": "2026-08-04T05:50:54.784Z",
       "details": {
         "pingPackets": 4
@@ -1666,7 +1666,7 @@
       "ram": 58,
       "disk": 38,
       "sla": 100,
-      "lastChecked": "2026-09-04T09:50:44.802Z",
+      "lastChecked": "2026-09-04T10:00:44.831Z",
       "createdAt": "2024-07-25T10:42:55.000Z",
       "details": {
         "sshUser": "noc",
@@ -1967,14 +1967,14 @@
       "sslDaysRemaining": 1099,
       "sslIsExpired": false,
       "temperature": 22.3,
-      "humidity": 54.2,
+      "humidity": 53.6,
       "powerVoltage": 13.9,
       "doorContact": "CLOSED",
       "tempRack1": 20.7,
       "humRack1": 61.8,
       "tempRack2": 21,
       "humRack2": 54.9,
-      "tempRack3": 21.7,
+      "tempRack3": 21.8,
       "humRack3": 55.8,
       "tempRack4": 20.9,
       "humRack4": 49.2,
@@ -1990,12 +1990,12 @@
       "group": "DATABASE SERVER",
       "monitoringType": "ping",
       "status": "online",
-      "latency": 2,
+      "latency": 4,
       "cpu": 28,
       "ram": 58,
       "disk": 35,
       "sla": 100,
-      "lastChecked": "2026-09-04T09:50:44.802Z",
+      "lastChecked": "2026-09-04T10:00:40.047Z",
       "createdAt": "2026-08-05T02:42:55.318Z",
       "details": {
         "pingPackets": 4
@@ -2260,7 +2260,7 @@
         true,
         true,
         true,
-        false,
+        true,
         true,
         true,
         true,
@@ -2280,12 +2280,12 @@
       "group": "DATABASE SERVER",
       "monitoringType": "ping",
       "status": "online",
-      "latency": 10,
+      "latency": 4,
       "cpu": 13,
       "ram": 34,
       "disk": 33,
       "sla": 100,
-      "lastChecked": "2026-09-04T09:50:44.810Z",
+      "lastChecked": "2026-09-04T10:00:40.050Z",
       "createdAt": "2026-08-05T02:46:36.182Z",
       "details": {
         "pingPackets": 4
@@ -2570,12 +2570,12 @@
       "group": "DATABASE SERVER",
       "monitoringType": "ping",
       "status": "online",
-      "latency": 275,
+      "latency": 3,
       "cpu": 11,
       "ram": 47,
       "disk": 36,
       "sla": 100,
-      "lastChecked": "2026-09-04T09:50:45.094Z",
+      "lastChecked": "2026-09-04T10:00:40.064Z",
       "createdAt": "2026-08-05T02:47:36.515Z",
       "details": {
         "pingPackets": 4
@@ -2860,12 +2860,12 @@
       "group": "DATABASE SERVER",
       "monitoringType": "ping",
       "status": "online",
-      "latency": 1,
+      "latency": 4,
       "cpu": 35,
       "ram": 32,
       "disk": 31,
       "sla": 99.999,
-      "lastChecked": "2026-09-04T09:50:44.841Z",
+      "lastChecked": "2026-09-04T10:00:40.081Z",
       "createdAt": "2026-08-05T02:48:10.302Z",
       "details": {
         "pingPackets": 4
@@ -3155,7 +3155,7 @@
       "ram": 56,
       "disk": 34,
       "sla": 100,
-      "lastChecked": "2026-09-04T09:50:44.862Z",
+      "lastChecked": "2026-09-04T10:00:40.092Z",
       "createdAt": "2026-08-05T02:50:00.139Z",
       "details": {
         "pingPackets": 4
@@ -3440,12 +3440,12 @@
       "group": "DATABASE SERVER",
       "monitoringType": "ping",
       "status": "online",
-      "latency": 3,
+      "latency": 5,
       "cpu": 29,
       "ram": 44,
       "disk": 32,
       "sla": 100,
-      "lastChecked": "2026-09-04T09:50:45.329Z",
+      "lastChecked": "2026-09-04T10:00:40.272Z",
       "createdAt": "2026-08-05T02:50:23.608Z",
       "details": {
         "pingPackets": 4
@@ -3730,12 +3730,12 @@
       "group": "DATABASE SERVER",
       "monitoringType": "ping",
       "status": "online",
-      "latency": 2,
+      "latency": 4,
       "cpu": 28,
       "ram": 55,
       "disk": 38,
       "sla": 100,
-      "lastChecked": "2026-09-04T09:50:45.329Z",
+      "lastChecked": "2026-09-04T10:00:40.272Z",
       "createdAt": "2026-08-05T02:50:41.085Z",
       "details": {
         "pingPackets": 4
@@ -3996,7 +3996,7 @@
       "ping_history": [
         true,
         true,
-        false,
+        true,
         true,
         true,
         true,
@@ -4025,7 +4025,7 @@
       "ram": 22,
       "disk": 34,
       "sla": 100,
-      "lastChecked": "2026-09-04T09:50:45.329Z",
+      "lastChecked": "2026-09-04T10:00:40.272Z",
       "createdAt": "2026-08-05T02:51:21.461Z",
       "details": {
         "pingPackets": 4
@@ -4404,7 +4404,7 @@
         true,
         true,
         true,
-        false,
+        true,
         true,
         true,
         true,
@@ -4427,7 +4427,7 @@
       "ram": 35,
       "disk": 10,
       "sla": 100,
-      "lastChecked": "2026-09-04T09:50:45.329Z",
+      "lastChecked": "2026-09-04T10:00:40.272Z",
       "createdAt": "2026-08-05T02:51:56.808Z",
       "details": {
         "pingPackets": 4
@@ -4463,12 +4463,12 @@
       "group": "DATABASE SERVER",
       "monitoringType": "ping",
       "status": "online",
-      "latency": 5,
+      "latency": 4,
       "cpu": 31,
       "ram": 36,
       "disk": 12,
       "sla": 100,
-      "lastChecked": "2026-09-04T09:50:45.329Z",
+      "lastChecked": "2026-09-04T10:00:40.272Z",
       "createdAt": "2026-08-05T02:58:39.783Z",
       "details": {
         "pingPackets": 4
@@ -4752,13 +4752,13 @@
       "ip": "192.168.220.110",
       "group": "DATABASE SERVER",
       "monitoringType": "ping",
-      "status": "online",
-      "latency": 2,
+      "status": "offline",
+      "latency": 0,
       "cpu": 14,
       "ram": 49,
       "disk": 25,
       "sla": 100,
-      "lastChecked": "2026-09-04T09:50:45.329Z",
+      "lastChecked": "2026-09-04T10:00:40.321Z",
       "createdAt": "2026-08-05T03:00:05.050Z",
       "details": {
         "pingPackets": 4
@@ -5031,10 +5031,11 @@
         true,
         true,
         true,
-        true
+        false
       ],
       "operatingSystem": "Ubuntu Server",
-      "hasSsl": false
+      "hasSsl": false,
+      "downSince": "2026-09-04T10:00:40.321Z"
     },
     {
       "id": "srv-1785898869917",
@@ -5043,12 +5044,12 @@
       "group": "DATABASE SERVER",
       "monitoringType": "ping",
       "status": "online",
-      "latency": 1,
+      "latency": 4,
       "cpu": 11,
       "ram": 35,
       "disk": 21,
       "sla": 100,
-      "lastChecked": "2026-09-04T09:50:45.329Z",
+      "lastChecked": "2026-09-04T10:00:40.272Z",
       "createdAt": "2026-08-05T03:01:09.917Z",
       "details": {
         "pingPackets": 4
@@ -5315,7 +5316,7 @@
         true,
         true,
         true,
-        false,
+        true,
         true,
         true,
         true,
@@ -5338,12 +5339,12 @@
       "group": "DATABASE SERVER",
       "monitoringType": "ping",
       "status": "online",
-      "latency": 2,
+      "latency": 4,
       "cpu": 16,
       "ram": 31,
       "disk": 38,
       "sla": 100,
-      "lastChecked": "2026-09-04T09:50:45.329Z",
+      "lastChecked": "2026-09-04T10:00:40.272Z",
       "createdAt": "2026-08-05T03:01:34.213Z",
       "details": {
         "pingPackets": 4
@@ -5632,12 +5633,12 @@
       "group": "APPLICATION SERVER",
       "monitoringType": "ping",
       "status": "online",
-      "latency": 1,
+      "latency": 5,
       "cpu": 23,
       "ram": 37,
       "disk": 21,
       "sla": 99.9979,
-      "lastChecked": "2026-09-04T09:50:45.329Z",
+      "lastChecked": "2026-09-04T10:00:40.280Z",
       "createdAt": "2026-08-05T03:11:43.352Z",
       "details": {
         "pingPackets": 4
@@ -5677,12 +5678,12 @@
       "group": "APPLICATION SERVER",
       "monitoringType": "ping",
       "status": "online",
-      "latency": 2,
+      "latency": 4,
       "cpu": 34,
       "ram": 41,
       "disk": 35,
       "sla": 100,
-      "lastChecked": "2026-09-04T09:50:45.345Z",
+      "lastChecked": "2026-09-04T10:00:40.291Z",
       "createdAt": "2026-08-05T03:12:19.044Z",
       "details": {
         "pingPackets": 4
@@ -5967,12 +5968,12 @@
       "group": "APPLICATION SERVER",
       "monitoringType": "ping",
       "status": "online",
-      "latency": 2,
+      "latency": 4,
       "cpu": 15,
       "ram": 35,
       "disk": 28,
       "sla": 100,
-      "lastChecked": "2026-09-04T09:50:45.363Z",
+      "lastChecked": "2026-09-04T10:00:40.303Z",
       "createdAt": "2026-08-05T03:14:47.022Z",
       "details": {
         "pingPackets": 4
@@ -6262,12 +6263,12 @@
       "group": "APPLICATION SERVER",
       "monitoringType": "ping",
       "status": "online",
-      "latency": 1,
+      "latency": 3,
       "cpu": 27,
       "ram": 53,
       "disk": 35,
       "sla": 100,
-      "lastChecked": "2026-09-04T09:50:45.380Z",
+      "lastChecked": "2026-09-04T10:00:40.317Z",
       "createdAt": "2026-08-05T03:27:37.786Z",
       "details": {
         "pingPackets": 4
@@ -6558,12 +6559,12 @@
       "group": "DATABASE SERVER",
       "monitoringType": "ping",
       "status": "online",
-      "latency": 1,
+      "latency": 117,
       "cpu": 24,
       "ram": 48,
       "disk": 28,
       "sla": 100,
-      "lastChecked": "2026-09-04T09:50:45.625Z",
+      "lastChecked": "2026-09-04T10:00:40.505Z",
       "createdAt": "2026-08-05T03:27:57.263Z",
       "details": {
         "pingPackets": 4
@@ -6832,7 +6833,7 @@
         true,
         true,
         true,
-        true,
+        false,
         true,
         true,
         true,
@@ -6854,12 +6855,12 @@
       "group": "DATABASE SERVER",
       "monitoringType": "ping",
       "status": "online",
-      "latency": 1,
+      "latency": 134,
       "cpu": 17,
       "ram": 58,
       "disk": 27,
       "sla": 100,
-      "lastChecked": "2026-09-04T09:50:45.625Z",
+      "lastChecked": "2026-09-04T10:00:40.529Z",
       "createdAt": "2026-08-05T03:28:18.311Z",
       "details": {
         "pingPackets": 4
@@ -7128,8 +7129,8 @@
         true,
         true,
         true,
-        true,
         false,
+        true,
         true,
         true,
         true,
@@ -7451,12 +7452,12 @@
       "group": "APPLICATION SERVER",
       "monitoringType": "ping",
       "status": "online",
-      "latency": 3,
+      "latency": 92,
       "cpu": 10,
       "ram": 40,
       "disk": 26,
       "sla": 100,
-      "lastChecked": "2026-09-04T09:50:45.625Z",
+      "lastChecked": "2026-09-04T10:00:40.506Z",
       "createdAt": "2026-08-05T03:30:23.946Z",
       "details": {
         "pingPackets": 4
@@ -7725,9 +7726,9 @@
         true,
         true,
         true,
-        true,
-        true,
         false,
+        true,
+        true,
         true,
         true,
         true,
@@ -7747,12 +7748,12 @@
       "group": "APPLICATION SERVER",
       "monitoringType": "ping",
       "status": "online",
-      "latency": 5,
+      "latency": 76,
       "cpu": 33,
       "ram": 25,
       "disk": 24,
       "sla": 100,
-      "lastChecked": "2026-09-04T09:50:45.625Z",
+      "lastChecked": "2026-09-04T10:00:40.506Z",
       "createdAt": "2026-08-05T03:30:43.218Z",
       "details": {
         "pingPackets": 4
@@ -8041,12 +8042,12 @@
       "group": "WEBSITE",
       "monitoringType": "ping",
       "status": "online",
-      "latency": 2,
+      "latency": 71,
       "cpu": 30,
       "ram": 42,
       "disk": 12,
       "sla": 100,
-      "lastChecked": "2026-09-04T09:50:45.625Z",
+      "lastChecked": "2026-09-04T10:00:40.512Z",
       "createdAt": "2026-08-05T03:31:00.480Z",
       "details": {
         "pingPackets": 4
@@ -8337,12 +8338,12 @@
       "group": "APPLICATION SERVER",
       "monitoringType": "ping",
       "status": "online",
-      "latency": 2,
+      "latency": 3,
       "cpu": 38,
       "ram": 53,
       "disk": 22,
       "sla": 100,
-      "lastChecked": "2026-09-04T09:50:45.625Z",
+      "lastChecked": "2026-09-04T10:00:40.498Z",
       "createdAt": "2026-08-05T03:31:19.762Z",
       "details": {
         "pingPackets": 4
@@ -8637,7 +8638,7 @@
       "ram": 55,
       "disk": 23,
       "sla": 100,
-      "lastChecked": "2026-09-04T09:50:45.625Z",
+      "lastChecked": "2026-09-04T10:00:40.498Z",
       "createdAt": "2026-08-05T03:32:25.933Z",
       "details": {
         "pingPackets": 4
@@ -8947,12 +8948,12 @@
       "group": "DEV",
       "monitoringType": "ping",
       "status": "online",
-      "latency": 5,
+      "latency": 19,
       "cpu": 14,
       "ram": 50,
       "disk": 29,
       "sla": 100,
-      "lastChecked": "2026-09-04T09:50:45.625Z",
+      "lastChecked": "2026-09-04T10:00:40.505Z",
       "createdAt": "2026-08-05T03:33:36.363Z",
       "details": {
         "pingPackets": 4
@@ -9214,7 +9215,7 @@
       "ping_history": [
         true,
         true,
-        false,
+        true,
         true,
         true,
         true,
@@ -9241,12 +9242,12 @@
       "group": "DEV",
       "monitoringType": "ping",
       "status": "online",
-      "latency": 5,
+      "latency": 8,
       "cpu": 30,
       "ram": 25,
       "disk": 10,
       "sla": 100,
-      "lastChecked": "2026-09-04T09:50:45.625Z",
+      "lastChecked": "2026-09-04T10:00:40.506Z",
       "createdAt": "2026-08-05T03:34:01.371Z",
       "details": {
         "pingPackets": 4
@@ -9621,7 +9622,7 @@
       ],
       "ping_history": [
         true,
-        true,
+        false,
         true,
         true,
         true,
@@ -9649,12 +9650,12 @@
       "group": "WEBSITE",
       "monitoringType": "ping",
       "status": "online",
-      "latency": 4,
+      "latency": 36,
       "cpu": 18,
       "ram": 44,
       "disk": 26,
       "sla": 100,
-      "lastChecked": "2026-09-04T09:50:45.656Z",
+      "lastChecked": "2026-09-04T10:00:40.574Z",
       "createdAt": "2026-08-05T03:39:12.563Z",
       "details": {
         "pingPackets": 4
@@ -9994,7 +9995,7 @@
       "ram": 44,
       "disk": 30,
       "sla": 100,
-      "lastChecked": "2026-09-04T09:50:45.664Z",
+      "lastChecked": "2026-09-04T10:00:40.529Z",
       "createdAt": "2026-08-05T07:18:49.738Z",
       "details": {
         "sshUser": "apc",
@@ -10291,7 +10292,7 @@
       "ram": 45,
       "disk": 38,
       "sla": 100,
-      "lastChecked": "2026-09-04T09:50:45.685Z",
+      "lastChecked": "2026-09-04T10:00:40.546Z",
       "createdAt": "2026-08-05T07:19:25.172Z",
       "details": {
         "sshUser": "apc",
@@ -10583,12 +10584,12 @@
       "monitoringType": "ups",
       "status": "online",
       "isInactive": false,
-      "latency": 1,
+      "latency": 2,
       "cpu": 37,
       "ram": 39,
       "disk": 30,
       "sla": 100,
-      "lastChecked": "2026-09-04T09:50:45.945Z",
+      "lastChecked": "2026-09-04T10:00:40.764Z",
       "createdAt": "2026-08-05T07:19:36.766Z",
       "details": {
         "sshUser": "apc",
@@ -10881,12 +10882,12 @@
       "monitoringType": "ping",
       "status": "online",
       "isInactive": false,
-      "latency": 1,
+      "latency": 2,
       "cpu": 38,
       "ram": 43,
       "disk": 18,
       "sla": 100,
-      "lastChecked": "2026-09-04T09:50:45.945Z",
+      "lastChecked": "2026-09-04T10:00:40.764Z",
       "createdAt": "2026-08-06T03:08:12.650Z",
       "details": {
         "pingPackets": 4
@@ -11200,7 +11201,7 @@
         true,
         true,
         true,
-        true,
+        false,
         true
       ],
       "hasSsl": true,
@@ -11217,12 +11218,12 @@
       "monitoringType": "ping",
       "status": "online",
       "isInactive": false,
-      "latency": 1,
+      "latency": 2,
       "cpu": 11,
       "ram": 22,
       "disk": 19,
       "sla": 100,
-      "lastChecked": "2026-09-04T09:50:45.945Z",
+      "lastChecked": "2026-09-04T10:00:40.764Z",
       "createdAt": "2026-08-06T03:09:16.955Z",
       "details": {
         "pingPackets": 4
@@ -11537,7 +11538,7 @@
       "ram": 48,
       "disk": 17,
       "sla": 100,
-      "lastChecked": "2026-09-04T09:50:45.945Z",
+      "lastChecked": "2026-09-04T10:00:40.764Z",
       "createdAt": "2026-08-06T03:09:53.726Z",
       "details": {
         "pingPackets": 4
@@ -11868,12 +11869,12 @@
       "monitoringType": "ping",
       "status": "online",
       "isInactive": false,
-      "latency": 1,
+      "latency": 2,
       "cpu": 36,
       "ram": 57,
       "disk": 25,
       "sla": 100,
-      "lastChecked": "2026-09-04T09:50:45.945Z",
+      "lastChecked": "2026-09-04T10:00:40.764Z",
       "createdAt": "2026-08-06T03:11:26.846Z",
       "details": {
         "pingPackets": 4,
@@ -12286,7 +12287,7 @@
       "ram": 52,
       "disk": 26,
       "sla": 100,
-      "lastChecked": "2026-09-04T09:50:45.945Z",
+      "lastChecked": "2026-09-04T10:00:40.764Z",
       "createdAt": "2026-08-06T03:11:47.627Z",
       "details": {
         "pingPackets": 4
@@ -12577,12 +12578,12 @@
       "monitoringType": "ping",
       "status": "online",
       "isInactive": false,
-      "latency": 1,
+      "latency": 2,
       "cpu": 22,
       "ram": 39,
       "disk": 27,
       "sla": 100,
-      "lastChecked": "2026-09-04T09:50:45.945Z",
+      "lastChecked": "2026-09-04T10:00:40.764Z",
       "createdAt": "2026-08-06T03:12:51.581Z",
       "details": {
         "pingPackets": 4
@@ -12873,7 +12874,7 @@
       "ram": 48,
       "disk": 30,
       "sla": 100,
-      "lastChecked": "2026-09-04T09:50:45.945Z",
+      "lastChecked": "2026-09-04T10:00:40.764Z",
       "createdAt": "2026-08-06T03:14:16.528Z",
       "details": {
         "pingPackets": 4
@@ -13172,7 +13173,7 @@
       "ram": 58,
       "disk": 34,
       "sla": 100,
-      "lastChecked": "2026-09-04T09:50:45.946Z",
+      "lastChecked": "2026-09-04T10:00:40.765Z",
       "createdAt": "2026-08-06T03:15:30.622Z",
       "details": {
         "pingPackets": 4
@@ -13467,7 +13468,7 @@
       "ram": 28,
       "disk": 16,
       "sla": 100,
-      "lastChecked": "2026-09-04T09:50:45.965Z",
+      "lastChecked": "2026-09-04T10:00:40.781Z",
       "createdAt": "2026-08-06T06:00:22.208Z",
       "details": {
         "pingPackets": 4
@@ -13771,7 +13772,7 @@
       "ram": 30,
       "disk": 15,
       "sla": 100,
-      "lastChecked": "2026-09-04T09:50:45.987Z",
+      "lastChecked": "2026-09-04T10:00:40.794Z",
       "createdAt": "2026-08-06T06:01:44.114Z",
       "details": {
         "pingPackets": 4
@@ -14067,7 +14068,7 @@
       "ram": 36,
       "disk": 34,
       "sla": 100,
-      "lastChecked": "2026-09-04T09:50:46.021Z",
+      "lastChecked": "2026-09-04T10:00:40.810Z",
       "createdAt": "2026-08-06T06:03:14.042Z",
       "details": {
         "pingPackets": 4
@@ -14363,7 +14364,7 @@
       "ram": 29,
       "disk": 23,
       "sla": 100,
-      "lastChecked": "2026-09-04T09:50:46.264Z",
+      "lastChecked": "2026-09-04T10:00:40.995Z",
       "createdAt": "2026-08-06T06:16:54.269Z",
       "details": {
         "pingPackets": 4
@@ -14659,7 +14660,7 @@
       "ram": 33,
       "disk": 15,
       "sla": 100,
-      "lastChecked": "2026-09-04T09:50:46.264Z",
+      "lastChecked": "2026-09-04T10:00:40.995Z",
       "createdAt": "2026-08-06T06:17:46.355Z",
       "details": {
         "pingPackets": 4,
@@ -14956,7 +14957,7 @@
       "ram": 20,
       "disk": 16,
       "sla": 100,
-      "lastChecked": "2026-09-04T09:50:46.264Z",
+      "lastChecked": "2026-09-04T10:00:40.995Z",
       "createdAt": "2026-08-06T06:18:52.534Z",
       "details": {
         "pingPackets": 4,
@@ -15251,7 +15252,7 @@
       "ram": 36,
       "disk": 14,
       "sla": 100,
-      "lastChecked": "2026-09-04T09:50:46.264Z",
+      "lastChecked": "2026-09-04T10:00:40.995Z",
       "createdAt": "2026-08-07T04:19:44.252Z",
       "details": {
         "pingPackets": 4
@@ -15539,12 +15540,12 @@
       "monitoringType": "ping",
       "status": "online",
       "isInactive": false,
-      "latency": 2,
+      "latency": 3,
       "cpu": 34,
       "ram": 28,
       "disk": 26,
       "sla": 100,
-      "lastChecked": "2026-09-04T09:50:46.264Z",
+      "lastChecked": "2026-09-04T10:00:40.995Z",
       "createdAt": "2026-08-07T04:25:36.351Z",
       "details": {
         "pingPackets": 4
@@ -15840,7 +15841,7 @@
       "ram": 48,
       "disk": 13,
       "sla": 100,
-      "lastChecked": "2026-09-04T09:50:46.264Z",
+      "lastChecked": "2026-09-04T10:00:40.995Z",
       "createdAt": "2026-08-07T04:28:32.049Z",
       "details": {
         "pingPackets": 4,
@@ -16229,7 +16230,7 @@
         true,
         true,
         true,
-        true,
+        false,
         true,
         true,
         true
@@ -16250,7 +16251,7 @@
       "ram": 36,
       "disk": 31,
       "sla": 100,
-      "lastChecked": "2026-09-04T09:50:46.264Z",
+      "lastChecked": "2026-09-04T10:00:40.995Z",
       "createdAt": "2026-08-07T04:30:32.828Z",
       "details": {
         "pingPackets": 4
@@ -16546,7 +16547,7 @@
       "ram": 24,
       "disk": 32,
       "sla": 100,
-      "lastChecked": "2026-09-04T09:50:46.264Z",
+      "lastChecked": "2026-09-04T10:00:40.995Z",
       "createdAt": "2026-08-07T04:31:31.527Z",
       "details": {
         "pingPackets": 4,
@@ -16845,7 +16846,7 @@
       "ram": 33,
       "disk": 24,
       "sla": 100,
-      "lastChecked": "2026-09-04T09:50:46.264Z",
+      "lastChecked": "2026-09-04T10:00:40.996Z",
       "createdAt": "2026-08-07T04:32:37.676Z",
       "details": {
         "pingPackets": 4
@@ -17141,7 +17142,7 @@
       "ram": 38,
       "disk": 15,
       "sla": 100,
-      "lastChecked": "2026-09-04T09:50:46.284Z",
+      "lastChecked": "2026-09-04T10:00:41.011Z",
       "createdAt": "2026-08-07T04:33:03.414Z",
       "details": {
         "pingPackets": 4
@@ -17445,7 +17446,7 @@
       "ram": 33,
       "disk": 12,
       "sla": 100,
-      "lastChecked": "2026-09-04T09:50:46.304Z",
+      "lastChecked": "2026-09-04T10:00:41.024Z",
       "createdAt": "2026-08-07T04:34:39.372Z",
       "details": {
         "pingPackets": 4
@@ -17749,7 +17750,7 @@
       "ram": 22,
       "disk": 39,
       "sla": 100,
-      "lastChecked": "2026-09-04T09:50:46.321Z",
+      "lastChecked": "2026-09-04T10:00:41.037Z",
       "createdAt": "2026-08-07T04:35:36.415Z",
       "details": {
         "pingPackets": 4
@@ -18048,12 +18049,12 @@
       "monitoringType": "ping",
       "status": "online",
       "isInactive": false,
-      "latency": 1,
+      "latency": 3,
       "cpu": 23,
       "ram": 58,
       "disk": 15,
       "sla": 100,
-      "lastChecked": "2026-09-04T09:50:46.569Z",
+      "lastChecked": "2026-09-04T10:00:41.224Z",
       "createdAt": "2026-08-07T04:37:21.961Z",
       "details": {
         "pingPackets": 4
@@ -18349,7 +18350,7 @@
       "ram": 22,
       "disk": 14,
       "sla": 100,
-      "lastChecked": "2026-09-04T09:50:46.569Z",
+      "lastChecked": "2026-09-04T10:00:41.224Z",
       "createdAt": "2026-08-07T04:52:06.646Z",
       "details": {
         "pingPackets": 4
@@ -18648,7 +18649,7 @@
       "ram": 51,
       "disk": 14,
       "sla": 100,
-      "lastChecked": "2026-09-04T09:50:46.569Z",
+      "lastChecked": "2026-09-04T10:00:41.224Z",
       "createdAt": "2026-08-07T04:52:42.529Z",
       "details": {
         "pingPackets": 4
@@ -18947,7 +18948,7 @@
       "ram": 58,
       "disk": 26,
       "sla": 100,
-      "lastChecked": "2026-09-04T09:50:46.569Z",
+      "lastChecked": "2026-09-04T10:00:41.224Z",
       "createdAt": "2026-08-07T04:53:11.196Z",
       "details": {
         "pingPackets": 4
@@ -19246,7 +19247,7 @@
       "ram": 49,
       "disk": 33,
       "sla": 100,
-      "lastChecked": "2026-09-04T09:50:46.569Z",
+      "lastChecked": "2026-09-04T10:00:41.224Z",
       "createdAt": "2026-08-07T04:53:38.055Z",
       "details": {
         "pingPackets": 4
@@ -19540,12 +19541,12 @@
       "monitoringType": "ping",
       "status": "online",
       "isInactive": false,
-      "latency": 7,
+      "latency": 8,
       "cpu": 21,
       "ram": 37,
       "disk": 28,
       "sla": 100,
-      "lastChecked": "2026-09-04T09:50:46.569Z",
+      "lastChecked": "2026-09-04T10:00:41.224Z",
       "createdAt": "2026-08-07T04:54:19.281Z",
       "details": {
         "pingPackets": 4
@@ -19839,12 +19840,12 @@
       "monitoringType": "ping",
       "status": "online",
       "isInactive": false,
-      "latency": 16,
+      "latency": 17,
       "cpu": 25,
       "ram": 29,
       "disk": 24,
       "sla": 100,
-      "lastChecked": "2026-09-04T09:50:46.569Z",
+      "lastChecked": "2026-09-04T10:00:41.224Z",
       "createdAt": "2026-08-07T04:58:07.222Z",
       "details": {
         "pingPackets": 4
@@ -20138,12 +20139,12 @@
       "monitoringType": "ping",
       "status": "online",
       "isInactive": false,
-      "latency": 26,
+      "latency": 28,
       "cpu": 24,
       "ram": 34,
       "disk": 20,
       "sla": 100,
-      "lastChecked": "2026-09-04T09:50:46.570Z",
+      "lastChecked": "2026-09-04T10:00:41.237Z",
       "createdAt": "2026-08-07T04:58:39.234Z",
       "details": {
         "pingPackets": 4
@@ -20421,9 +20422,9 @@
         true,
         true,
         true,
+        true,
+        true,
         false,
-        true,
-        true,
         true
       ],
       "operatingSystem": "Mesin Absen",
@@ -20442,7 +20443,7 @@
       "ram": 37,
       "disk": 34,
       "sla": 100,
-      "lastChecked": "2026-09-04T09:50:46.600Z",
+      "lastChecked": "2026-09-04T10:00:41.261Z",
       "createdAt": "2026-08-07T04:59:05.769Z",
       "details": {
         "pingPackets": 4
@@ -20712,12 +20713,12 @@
         true,
         true,
         true,
+        true,
+        true,
+        true,
+        true,
+        true,
         false,
-        true,
-        true,
-        true,
-        true,
-        true,
         true,
         true,
         true,
@@ -20741,7 +20742,7 @@
       "ram": 43,
       "disk": 37,
       "sla": 100,
-      "lastChecked": "2026-09-04T09:50:46.588Z",
+      "lastChecked": "2026-09-04T10:00:41.238Z",
       "createdAt": "2026-08-07T04:59:31.616Z",
       "details": {
         "pingPackets": 4
@@ -21040,7 +21041,7 @@
       "ram": 29,
       "disk": 36,
       "sla": 100,
-      "lastChecked": "2026-09-04T09:50:46.606Z",
+      "lastChecked": "2026-09-04T10:00:41.253Z",
       "createdAt": "2026-08-12T10:15:35.160Z",
       "details": {
         "pingPackets": 4,
@@ -21462,7 +21463,7 @@
       "ram": 20,
       "disk": 15,
       "sla": 100,
-      "lastChecked": "2026-09-04T09:50:46.628Z",
+      "lastChecked": "2026-09-04T10:00:41.266Z",
       "details": {
         "pingPackets": 4
       },
