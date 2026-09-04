@@ -8,15 +8,17 @@ import {
   Check, 
   KeyRound, 
   ShieldCheck, 
-  Server as ServerIcon 
+  Server as ServerIcon,
+  CheckCircle2,
+  Lock
 } from "lucide-react";
 
 export interface ListServerTabProps {
   servers: Server[];
   listServerSearchQuery: string;
   setListServerSearchQuery: (q: string) => void;
-  listServerStatusFilter: "all" | "online" | "offline" | "warning";
-  setListServerStatusFilter: (status: "all" | "online" | "offline" | "warning") => void;
+  listServerStatusFilter?: "all" | "online" | "offline" | "warning";
+  setListServerStatusFilter?: (status: "all" | "online" | "offline" | "warning") => void;
   onOpenAddServer: () => void;
   onOpenEditServer?: (server: Server) => void;
   onDeleteServer?: (server: Server) => void;
@@ -28,8 +30,6 @@ export const ListServerTab: React.FC<ListServerTabProps> = ({
   servers,
   listServerSearchQuery,
   setListServerSearchQuery,
-  listServerStatusFilter,
-  setListServerStatusFilter,
   onOpenAddServer,
   onOpenSshLogin,
   onOpenTerminal
@@ -54,15 +54,10 @@ export const ListServerTab: React.FC<ListServerTabProps> = ({
     );
   };
 
-  const activeServers = servers.filter(s => !s.isInactive);
-  const connectedCount = activeServers.filter(isServerSshConnected).length;
-  const notConnectedCount = activeServers.filter(s => !isServerSshConnected(s)).length;
+  // Filter ONLY connected servers
+  const connectedServers = servers.filter(s => !s.isInactive && isServerSshConnected(s));
 
-  const listServersFiltered = activeServers.filter(s => {
-    const isConnected = isServerSshConnected(s);
-    if (listServerStatusFilter === "online" && !isConnected) return false;
-    if (listServerStatusFilter === "offline" && isConnected) return false;
-
+  const listServersFiltered = connectedServers.filter(s => {
     if (listServerSearchQuery) {
       const q = listServerSearchQuery.toLowerCase();
       const matchName = s.name.toLowerCase().includes(q);
@@ -130,7 +125,7 @@ export const ListServerTab: React.FC<ListServerTabProps> = ({
           <div className="relative flex-1 max-w-md">
             <input
               type="text"
-              placeholder="Search servers by name, IP, or cluster group..."
+              placeholder="Search connected servers by name, IP, or cluster group..."
               value={listServerSearchQuery || ""}
               onChange={(e) => setListServerSearchQuery(e.target.value)}
               className="w-full bg-slate-100 dark:bg-[#1a1a1e] border border-slate-300 dark:border-slate-700 rounded-xl pl-10 pr-4 py-2.5 text-xs text-slate-800 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:border-blue-500 font-mono transition-colors"
@@ -139,6 +134,10 @@ export const ListServerTab: React.FC<ListServerTabProps> = ({
           </div>
 
           <div className="flex items-center gap-3">
+            <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-600 dark:text-emerald-400 text-xs font-bold font-mono">
+              <CheckCircle2 className="w-4 h-4" />
+              <span>{connectedServers.length} Servers Connected</span>
+            </div>
             <button
               onClick={onOpenAddServer}
               className="bg-blue-600 hover:bg-blue-500 text-white px-4 py-2.5 rounded-xl font-bold text-xs shadow-md shadow-blue-500/20 cursor-pointer transition-all flex items-center gap-2 active:scale-95"
@@ -148,55 +147,18 @@ export const ListServerTab: React.FC<ListServerTabProps> = ({
             </button>
           </div>
         </div>
-
-        {/* Filter Pills */}
-        <div className="flex flex-wrap items-center gap-2 pt-1 border-t border-slate-100 dark:border-slate-800/80">
-          <span className="text-xs font-bold text-slate-500 dark:text-slate-400 font-mono mr-2">Status Filter:</span>
-          <button
-            onClick={() => setListServerStatusFilter("all")}
-            className={`px-3 py-1.5 rounded-xl text-xs font-bold font-mono cursor-pointer transition-all ${
-              listServerStatusFilter === "all"
-                ? "bg-blue-600 text-white shadow-sm"
-                : "bg-slate-100 dark:bg-slate-900 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 border border-slate-200 dark:border-slate-800"
-            }`}
-          >
-            All ({activeServers.length})
-          </button>
-          <button
-            onClick={() => setListServerStatusFilter("online")}
-            className={`px-3 py-1.5 rounded-xl text-xs font-bold font-mono cursor-pointer transition-all flex items-center gap-1.5 ${
-              listServerStatusFilter === "online"
-                ? "bg-emerald-600 text-white shadow-sm"
-                : "bg-slate-100 dark:bg-slate-900 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 border border-slate-200 dark:border-slate-800"
-            }`}
-          >
-            <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-            Connected ({connectedCount})
-          </button>
-          <button
-            onClick={() => setListServerStatusFilter("offline")}
-            className={`px-3 py-1.5 rounded-xl text-xs font-bold font-mono cursor-pointer transition-all flex items-center gap-1.5 ${
-              listServerStatusFilter === "offline"
-                ? "bg-slate-600 text-white shadow-sm"
-                : "bg-slate-100 dark:bg-slate-900 text-slate-500 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-800"
-            }`}
-          >
-            <span className="w-2 h-2 rounded-full bg-slate-400"></span>
-            Not Connected ({notConnectedCount})
-          </button>
-        </div>
       </div>
 
-      {/* 3. REGISTERED SERVER INVENTORY TABLE */}
+      {/* 3. REGISTERED SERVER INVENTORY TABLE (CONNECTED ONLY) */}
       <div className="bg-white dark:bg-[#141416] rounded-2xl sm:rounded-3xl border border-slate-200 dark:border-slate-800 overflow-hidden shadow-sm transition-colors">
         <div className="px-5 sm:px-6 py-4 border-b border-slate-200 dark:border-slate-800/80 bg-slate-50/70 dark:bg-slate-900/60 flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <ServerIcon className="w-4 h-4 text-blue-500" />
+            <ServerIcon className="w-4 h-4 text-emerald-500" />
             <h3 className="text-sm font-bold text-slate-900 dark:text-white uppercase font-mono tracking-wider">
-              Registered Server Inventory ({listServersFiltered.length} Nodes)
+              Connected Server Inventory ({listServersFiltered.length} Nodes)
             </h3>
           </div>
-          <span className="text-xs font-mono text-slate-500 dark:text-slate-400">Real-time Telemetry Polling</span>
+          <span className="text-xs font-mono text-slate-500 dark:text-slate-400">SSH Authenticated Telemetry Active</span>
         </div>
 
         <div className="overflow-x-auto">
@@ -207,65 +169,64 @@ export const ListServerTab: React.FC<ListServerTabProps> = ({
                 <th className="py-3.5 px-5">SERVER NAME & IP</th>
                 <th className="py-3.5 px-4">CLUSTER GROUP</th>
                 <th className="py-3.5 px-4 text-center w-40">STATUS</th>
-                <th className="py-3.5 px-5 text-right w-36">ACTIONS</th>
+                <th className="py-3.5 px-5 text-right w-36">SSH CONSOLE</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 dark:divide-slate-800/60 text-xs font-medium">
               {listServersFiltered.length === 0 ? (
                 <tr>
-                  <td colSpan={5} className="py-12 text-center text-slate-500 font-mono text-xs">
-                    No servers matching your search or filter criteria.
+                  <td colSpan={5} className="py-14 text-center text-slate-500 font-sans">
+                    <div className="flex flex-col items-center justify-center gap-2.5">
+                      <div className="w-12 h-12 rounded-2xl bg-slate-100 dark:bg-slate-800/60 flex items-center justify-center text-slate-400 dark:text-slate-500">
+                        <Lock className="w-6 h-6" />
+                      </div>
+                      <p className="text-sm font-bold text-slate-800 dark:text-slate-200">
+                        Tidak ada server berstatus Connected yang cocok.
+                      </p>
+                      <p className="text-xs text-slate-500 dark:text-slate-400 max-w-md">
+                        Jalankan script pembuatan user monitoring di atas pada server target lalu simpan kredensial SSH untuk menghubungkannya ke sistem.
+                      </p>
+                    </div>
                   </td>
                 </tr>
               ) : (
-                listServersFiltered.map((srv, idx) => {
-                  const isConnected = isServerSshConnected(srv);
-
-                  return (
-                    <tr key={srv.id} className="hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition-colors">
-                      <td className="py-3.5 px-4 text-center font-mono text-slate-400 font-bold">
-                        {idx + 1}
-                      </td>
-                      <td className="py-3.5 px-5 whitespace-nowrap">
-                        <div className="font-bold text-slate-900 dark:text-white text-sm">{srv.name}</div>
-                        <div className="text-xs font-mono text-slate-500 dark:text-slate-400">{srv.ip.split(":")[0]}</div>
-                      </td>
-                      <td className="py-3.5 px-4 whitespace-nowrap">
-                        <span className="text-[10px] font-mono font-bold uppercase px-2.5 py-0.5 rounded bg-blue-500/10 text-blue-600 dark:text-blue-300 border border-blue-500/20">
-                          {srv.group || "SERVERS"}
-                        </span>
-                      </td>
-                      <td className="py-3.5 px-4 whitespace-nowrap font-mono text-center">
-                        {isConnected ? (
-                          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-bold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
-                            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
-                            CONNECTED
-                          </span>
-                        ) : (
-                          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-bold bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 border border-slate-200 dark:border-slate-700">
-                            <span className="w-1.5 h-1.5 rounded-full bg-slate-400"></span>
-                            NOT CONNECTED
-                          </span>
-                        )}
-                      </td>
-                      <td className="py-3.5 px-5 whitespace-nowrap text-right">
-                        {(onOpenSshLogin || onOpenTerminal) && (
-                          <button
-                            onClick={() => {
-                              if (onOpenSshLogin) onOpenSshLogin(srv);
-                              else if (onOpenTerminal) onOpenTerminal(srv);
-                            }}
-                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-blue-600/10 hover:bg-blue-600 text-blue-600 hover:text-white dark:bg-blue-500/15 dark:hover:bg-blue-500 dark:text-blue-400 dark:hover:text-white border border-blue-500/30 font-bold text-xs transition-all cursor-pointer shadow-sm active:scale-95"
-                            title="Buka Form Konfigurasi & Login SSH"
-                          >
-                            <Terminal className="w-3.5 h-3.5" />
-                            <span>SSH Login</span>
-                          </button>
-                        )}
-                      </td>
-                    </tr>
-                  );
-                })
+                listServersFiltered.map((srv, idx) => (
+                  <tr key={srv.id} className="hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition-colors">
+                    <td className="py-3.5 px-4 text-center font-mono text-slate-400 font-bold">
+                      {idx + 1}
+                    </td>
+                    <td className="py-3.5 px-5 whitespace-nowrap">
+                      <div className="font-bold text-slate-900 dark:text-white text-sm">{srv.name}</div>
+                      <div className="text-xs font-mono text-slate-500 dark:text-slate-400">{srv.ip.split(":")[0]}</div>
+                    </td>
+                    <td className="py-3.5 px-4 whitespace-nowrap">
+                      <span className="text-[10px] font-mono font-bold uppercase px-2.5 py-0.5 rounded bg-blue-500/10 text-blue-600 dark:text-blue-300 border border-blue-500/20">
+                        {srv.group || "SERVERS"}
+                      </span>
+                    </td>
+                    <td className="py-3.5 px-4 whitespace-nowrap font-mono text-center">
+                      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-bold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
+                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
+                        CONNECTED
+                      </span>
+                    </td>
+                    <td className="py-3.5 px-5 whitespace-nowrap text-right">
+                      {(onOpenSshLogin || onOpenTerminal) && (
+                        <button
+                          onClick={() => {
+                            if (onOpenSshLogin) onOpenSshLogin(srv);
+                            else if (onOpenTerminal) onOpenTerminal(srv);
+                          }}
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-blue-600/10 hover:bg-blue-600 text-blue-600 hover:text-white dark:bg-blue-500/15 dark:hover:bg-blue-500 dark:text-blue-400 dark:hover:text-white border border-blue-500/30 font-bold text-xs transition-all cursor-pointer shadow-sm active:scale-95"
+                          title="Buka Form Konfigurasi & Login SSH"
+                        >
+                          <Terminal className="w-3.5 h-3.5" />
+                          <span>SSH Login</span>
+                        </button>
+                      )}
+                    </td>
+                  </tr>
+                ))
               )}
             </tbody>
           </table>
