@@ -53,28 +53,38 @@ interface DatabaseTelemetryResult {
 }
 
 export const DatabaseQueryMonitorTab: React.FC<DatabaseQueryMonitorTabProps> = ({ servers }) => {
-  const activeServers = useMemo(() => {
-    return servers.filter(s => !s.isInactive);
+  // Helper to determine if server is authenticated / connected via SSH
+  const isServerSshConnected = (s: Server): boolean => {
+    if (s.isInactive) return false;
+    return Boolean(
+      s.is_ssh_active ||
+      (s.details as any)?.is_ssh_active ||
+      (s.details?.sshUser && s.details?.sshPass && s.status === "online")
+    );
+  };
+
+  const connectedServers = useMemo(() => {
+    return servers.filter(s => isServerSshConnected(s));
   }, [servers]);
 
   const [selectedServerId, setSelectedServerId] = useState<string>(() => {
-    const dbSrv = activeServers.find(s => 
+    const dbSrv = connectedServers.find(s => 
       (s.name + " " + (s.group || "")).toLowerCase().includes("db") ||
       (s.name + " " + (s.group || "")).toLowerCase().includes("database")
     );
-    return dbSrv ? dbSrv.id : (activeServers[0]?.id || "");
+    return dbSrv ? dbSrv.id : (connectedServers[0]?.id || "");
   });
 
-  // Ensure selectedServerId syncs if activeServers loads asynchronously
+  // Ensure selectedServerId syncs if connectedServers loads asynchronously
   useEffect(() => {
-    if (!selectedServerId && activeServers.length > 0) {
-      const dbSrv = activeServers.find(s => 
+    if ((!selectedServerId || !connectedServers.some(s => s.id === selectedServerId)) && connectedServers.length > 0) {
+      const dbSrv = connectedServers.find(s => 
         (s.name + " " + (s.group || "")).toLowerCase().includes("db") ||
         (s.name + " " + (s.group || "")).toLowerCase().includes("database")
       );
-      setSelectedServerId(dbSrv ? dbSrv.id : activeServers[0].id);
+      setSelectedServerId(dbSrv ? dbSrv.id : connectedServers[0].id);
     }
-  }, [activeServers, selectedServerId]);
+  }, [connectedServers, selectedServerId]);
 
   const [telemetry, setTelemetry] = useState<DatabaseTelemetryResult | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(false);
@@ -86,8 +96,11 @@ export const DatabaseQueryMonitorTab: React.FC<DatabaseQueryMonitorTabProps> = (
   const [selectedAnalysis, setSelectedAnalysis] = useState<OptimizationAnalysis | null>(null);
 
   const fetchTelemetry = useCallback(async () => {
-    const targetId = selectedServerId || (activeServers[0]?.id || "");
-    if (!targetId && activeServers.length === 0) return;
+    const targetId = selectedServerId || (connectedServers[0]?.id || "");
+    if (!targetId || connectedServers.length === 0) {
+      setTelemetry(null);
+      return;
+    }
     setIsLoading(true);
     try {
       const res = await fetch("/api/database/queries", {
@@ -104,7 +117,7 @@ export const DatabaseQueryMonitorTab: React.FC<DatabaseQueryMonitorTabProps> = (
     } finally {
       setIsLoading(false);
     }
-  }, [selectedServerId, activeServers]);
+  }, [selectedServerId, connectedServers]);
 
   useEffect(() => {
     fetchTelemetry();
@@ -175,13 +188,18 @@ export const DatabaseQueryMonitorTab: React.FC<DatabaseQueryMonitorTabProps> = (
             <select
               value={selectedServerId}
               onChange={(e) => setSelectedServerId(e.target.value)}
+              disabled={connectedServers.length === 0}
               className="bg-transparent text-xs text-slate-800 dark:text-slate-200 font-medium focus:outline-none cursor-pointer max-w-[220px]"
             >
-              {activeServers.map((srv) => (
-                <option key={srv.id} value={srv.id} className="bg-white dark:bg-[#1a1a1e] text-slate-800 dark:text-slate-200">
-                  {srv.name} ({srv.ip.split(":")[0]})
-                </option>
-              ))}
+              {connectedServers.length === 0 ? (
+                <option value="">No Connected Servers ({connectedServers.length})</option>
+              ) : (
+                connectedServers.map((srv) => (
+                  <option key={srv.id} value={srv.id} className="bg-white dark:bg-[#1a1a1e] text-slate-800 dark:text-slate-200">
+                    {srv.name} ({srv.ip.split(":")[0]})
+                  </option>
+                ))
+              )}
             </select>
           </div>
 
@@ -225,6 +243,19 @@ export const DatabaseQueryMonitorTab: React.FC<DatabaseQueryMonitorTabProps> = (
           <button onClick={() => setActionMessage(null)} className="hover:opacity-80 font-bold text-sm">
             &times;
           </button>
+        </div>
+      )}
+
+      {/* Zero Connected State Banner */}
+      {connectedServers.length === 0 && (
+        <div className="bg-amber-500/10 border border-amber-500/30 rounded-2xl sm:rounded-3xl p-6 text-center space-y-2.5">
+          <div className="w-12 h-12 rounded-2xl bg-amber-500/20 text-amber-600 dark:text-amber-400 flex items-center justify-center mx-auto">
+            <ServerIcon className="w-6 h-6" />
+          </div>
+          <h3 className="text-sm font-bold text-slate-900 dark:text-white">Belum Ada Server yang Terhubung (Connected)</h3>
+          <p className="text-xs text-slate-500 dark:text-slate-400 max-w-lg mx-auto">
+            Database Query Monitor hanya menampilkan server dengan status <b>CONNECTED</b>. Silakan lengkapi kredensial SSH pada menu <b>Server Inventory</b> untuk mengaktifkan pemantauan query real-time.
+          </p>
         </div>
       )}
 
