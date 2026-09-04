@@ -6713,6 +6713,7 @@ remoteapplicationmode:i:0
                     triggerNotification("error", err.message);
                   }
                 }}
+                onOpenTerminal={handleOpenTerminal}
               />
             )}
 
