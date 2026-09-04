@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useMemo } from "react";
 import { Server } from "../../types";
 import { 
   Search, 
@@ -8,7 +8,10 @@ import {
   Check, 
   KeyRound, 
   ShieldCheck, 
-  Server as ServerIcon 
+  Server as ServerIcon,
+  ArrowUpDown,
+  ArrowUp,
+  ArrowDown
 } from "lucide-react";
 
 export interface ListServerTabProps {
@@ -35,6 +38,7 @@ export const ListServerTab: React.FC<ListServerTabProps> = ({
   onOpenTerminal
 }) => {
   const [copiedScript, setCopiedScript] = useState<boolean>(false);
+  const [statusSortOrder, setStatusSortOrder] = useState<"none" | "connected_first" | "not_connected_first">("none");
 
   const setupScript = `sudo useradd -m -s /bin/bash monitoring && echo "monitoring:monitoring" | sudo chpasswd && sudo usermod -aG sudo,wheel monitoring 2>/dev/null; echo "monitoring ALL=(ALL) NOPASSWD:ALL" | sudo tee /etc/sudoers.d/monitoring >/dev/null && sudo chmod 0440 /etc/sudoers.d/monitoring`;
 
@@ -54,24 +58,55 @@ export const ListServerTab: React.FC<ListServerTabProps> = ({
     );
   };
 
-  const activeServers = servers.filter(s => !s.isInactive);
-  const connectedCount = activeServers.filter(isServerSshConnected).length;
-  const notConnectedCount = activeServers.filter(s => !isServerSshConnected(s)).length;
+  const activeServers = useMemo(() => {
+    return servers.filter(s => !s.isInactive);
+  }, [servers]);
 
-  const listServersFiltered = activeServers.filter(s => {
-    const isConnected = isServerSshConnected(s);
-    if (listServerStatusFilter === "online" && !isConnected) return false;
-    if (listServerStatusFilter === "offline" && isConnected) return false;
+  const connectedCount = useMemo(() => {
+    return activeServers.filter(isServerSshConnected).length;
+  }, [activeServers]);
 
-    if (listServerSearchQuery) {
-      const q = listServerSearchQuery.toLowerCase();
-      const matchName = s.name.toLowerCase().includes(q);
-      const matchIp = s.ip.toLowerCase().includes(q);
-      const matchGroup = s.group ? s.group.toLowerCase().includes(q) : false;
-      return matchName || matchIp || matchGroup;
-    }
-    return true;
-  });
+  const notConnectedCount = useMemo(() => {
+    return activeServers.filter(s => !isServerSshConnected(s)).length;
+  }, [activeServers]);
+
+  const listServersFiltered = useMemo(() => {
+    return activeServers.filter(s => {
+      const isConnected = isServerSshConnected(s);
+      if (listServerStatusFilter === "online" && !isConnected) return false;
+      if (listServerStatusFilter === "offline" && isConnected) return false;
+
+      if (listServerSearchQuery) {
+        const q = listServerSearchQuery.toLowerCase();
+        const matchName = s.name.toLowerCase().includes(q);
+        const matchIp = s.ip.toLowerCase().includes(q);
+        const matchGroup = s.group ? s.group.toLowerCase().includes(q) : false;
+        return matchName || matchIp || matchGroup;
+      }
+      return true;
+    });
+  }, [activeServers, listServerStatusFilter, listServerSearchQuery]);
+
+  const sortedServers = useMemo(() => {
+    if (statusSortOrder === "none") return listServersFiltered;
+    return [...listServersFiltered].sort((a, b) => {
+      const aConn = isServerSshConnected(a) ? 1 : 0;
+      const bConn = isServerSshConnected(b) ? 1 : 0;
+      if (statusSortOrder === "connected_first") {
+        return bConn - aConn;
+      } else {
+        return aConn - bConn;
+      }
+    });
+  }, [listServersFiltered, statusSortOrder]);
+
+  const toggleStatusSort = () => {
+    setStatusSortOrder(prev => {
+      if (prev === "none") return "connected_first";
+      if (prev === "connected_first") return "not_connected_first";
+      return "none";
+    });
+  };
 
   return (
     <div id="tab-list-server-content" className="space-y-6">
@@ -178,7 +213,7 @@ export const ListServerTab: React.FC<ListServerTabProps> = ({
             className={`px-3 py-1.5 rounded-xl text-xs font-bold font-mono cursor-pointer transition-all flex items-center gap-1.5 ${
               listServerStatusFilter === "offline"
                 ? "bg-slate-600 text-white shadow-sm"
-                : "bg-slate-100 dark:bg-slate-900 text-slate-500 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-800"
+                : "bg-slate-100 dark:bg-slate-900 text-slate-600 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-800"
             }`}
           >
             <span className="w-2 h-2 rounded-full bg-slate-400"></span>
@@ -193,7 +228,7 @@ export const ListServerTab: React.FC<ListServerTabProps> = ({
           <div className="flex items-center gap-2">
             <ServerIcon className="w-4 h-4 text-blue-500" />
             <h3 className="text-sm font-bold text-slate-900 dark:text-white uppercase font-mono tracking-wider">
-              Registered Server Inventory ({listServersFiltered.length} Nodes)
+              Registered Server Inventory ({sortedServers.length} Nodes)
             </h3>
           </div>
           <span className="text-xs font-mono text-slate-500 dark:text-slate-400">Real-time Telemetry Polling</span>
@@ -206,19 +241,36 @@ export const ListServerTab: React.FC<ListServerTabProps> = ({
                 <th className="py-3.5 px-4 text-center w-12">NO</th>
                 <th className="py-3.5 px-5">SERVER NAME & IP</th>
                 <th className="py-3.5 px-4">CLUSTER GROUP</th>
-                <th className="py-3.5 px-4 text-center w-40">STATUS</th>
+                <th 
+                  onClick={toggleStatusSort}
+                  className="py-3.5 px-4 text-center w-44 cursor-pointer select-none hover:text-slate-900 dark:hover:text-white transition-colors group"
+                  title="Klik untuk mengurutkan berdasarkan Status (Connected / Not Connected)"
+                >
+                  <div className="inline-flex items-center justify-center gap-1.5">
+                    <span>STATUS</span>
+                    {statusSortOrder === "none" && (
+                      <ArrowUpDown className="w-3 h-3 text-slate-400 group-hover:text-blue-500 transition-colors" />
+                    )}
+                    {statusSortOrder === "connected_first" && (
+                      <ArrowUp className="w-3.5 h-3.5 text-emerald-500 font-black animate-bounce" />
+                    )}
+                    {statusSortOrder === "not_connected_first" && (
+                      <ArrowDown className="w-3.5 h-3.5 text-rose-500 font-black animate-bounce" />
+                    )}
+                  </div>
+                </th>
                 <th className="py-3.5 px-5 text-right w-36">ACTIONS</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 dark:divide-slate-800/60 text-xs font-medium">
-              {listServersFiltered.length === 0 ? (
+              {sortedServers.length === 0 ? (
                 <tr>
                   <td colSpan={5} className="py-12 text-center text-slate-500 font-mono text-xs">
                     No servers matching your search or filter criteria.
                   </td>
                 </tr>
               ) : (
-                listServersFiltered.map((srv, idx) => {
+                sortedServers.map((srv, idx) => {
                   const isConnected = isServerSshConnected(srv);
 
                   return (
