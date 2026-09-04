@@ -243,19 +243,25 @@ export const ListServerTab: React.FC<ListServerTabProps> = ({
                 <th className="py-3.5 px-4">CLUSTER GROUP</th>
                 <th 
                   onClick={toggleStatusSort}
-                  className="py-3.5 px-4 text-center w-44 cursor-pointer select-none hover:text-slate-900 dark:hover:text-white transition-colors group"
-                  title="Klik untuk mengurutkan berdasarkan Status (Connected / Not Connected)"
+                  className="py-3.5 px-4 text-center w-48 cursor-pointer select-none text-slate-600 dark:text-slate-300 hover:text-blue-600 dark:hover:text-blue-400 transition-colors group"
+                  title="Klik untuk mengurutkan: Connected First -> Not Connected First -> Default"
                 >
-                  <div className="inline-flex items-center justify-center gap-1.5">
+                  <div className="inline-flex items-center justify-center gap-1.5 px-2.5 py-1 rounded-lg group-hover:bg-slate-200/60 dark:group-hover:bg-slate-800 transition-colors">
                     <span>STATUS</span>
                     {statusSortOrder === "none" && (
-                      <ArrowUpDown className="w-3 h-3 text-slate-400 group-hover:text-blue-500 transition-colors" />
+                      <ArrowUpDown className="w-3.5 h-3.5 text-slate-400 group-hover:text-blue-500 transition-colors" />
                     )}
                     {statusSortOrder === "connected_first" && (
-                      <ArrowUp className="w-3.5 h-3.5 text-emerald-500 font-black animate-bounce" />
+                      <span className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-1.5 py-0.5 rounded">
+                        <ArrowUp className="w-3 h-3" />
+                        Connected
+                      </span>
                     )}
                     {statusSortOrder === "not_connected_first" && (
-                      <ArrowDown className="w-3.5 h-3.5 text-rose-500 font-black animate-bounce" />
+                      <span className="inline-flex items-center gap-1 text-[10px] font-bold text-slate-600 dark:text-slate-400 bg-slate-500/10 border border-slate-500/20 px-1.5 py-0.5 rounded">
+                        <ArrowDown className="w-3 h-3" />
+                        Not Connected
+                      </span>
                     )}
                   </div>
                 </th>
