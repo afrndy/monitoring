@@ -259,6 +259,17 @@ export const DatabaseQueryMonitorTab: React.FC<DatabaseQueryMonitorTabProps> = (
         </div>
       )}
 
+      {/* Real SSH Telemetry Error Notice */}
+      {telemetry && !telemetry.success && telemetry.error && (
+        <div className="p-4 bg-rose-500/10 border border-rose-500/30 text-rose-700 dark:text-rose-300 rounded-2xl text-xs font-medium flex items-center gap-3">
+          <AlertTriangle className="w-5 h-5 shrink-0 text-rose-500" />
+          <div className="space-y-0.5">
+            <div className="font-bold">Gagal Mengambil Live Processlist Database Asli</div>
+            <div className="text-rose-600/90 dark:text-rose-300/80 font-mono text-[11px]">{telemetry.error}</div>
+          </div>
+        </div>
+      )}
+
       {/* Telemetry Summary Cards */}
       {telemetry && (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
