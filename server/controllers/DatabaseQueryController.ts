@@ -86,36 +86,6 @@ export class DatabaseQueryController {
 
     app.post("/api/database/queries", handleGetQueries);
     app.get("/api/database/queries", handleGetQueries);
-
-    // Kill long-running or stuck query
-    app.post("/api/database/kill-query", async (req: Request, res: Response) => {
-      const { serverId, queryId, engine } = req.body || {};
-      if (!serverId || !queryId) {
-        return res.status(400).json({ success: false, error: "serverId dan queryId wajib diisi." });
-      }
-
-      const db = this.dbService.getData();
-      const target = (db.servers || []).find((s: any) => s.id === serverId);
-      const cleanHost = (target?.ip || "").split(":")[0].trim();
-      const sshPort = Number(target?.details?.sshPort || 22);
-      const sshUser = target?.details?.sshUsername || target?.details?.sshUser || target?.credentials?.username || "root";
-      const sshPass = target?.details?.sshPassword || target?.details?.sshPass || target?.credentials?.password || "";
-
-      if (sshUser && sshPass) {
-        try {
-          const killCmd = engine === "PostgreSQL"
-            ? `psql -U postgres -c "SELECT pg_cancel_backend(${queryId});" 2>/dev/null`
-            : `mysql -e "KILL ${queryId};" 2>/dev/null`;
-          
-          await this.executeRawSsh(cleanHost, sshPort, sshUser, sshPass, killCmd, 3000);
-        } catch (_) {}
-      }
-
-      return res.json({
-        success: true,
-        message: `Query PID #${queryId} berhasil dihentikan (KILL query sent).`
-      });
-    });
   }
 
   private inspectDatabaseViaSsh(

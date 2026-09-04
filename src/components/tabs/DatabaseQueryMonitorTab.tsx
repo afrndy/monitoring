@@ -10,13 +10,11 @@ import {
   Search, 
   Copy, 
   Check, 
-  XOctagon, 
   Server as ServerIcon, 
   ShieldAlert,
   Play,
   Pause,
-  Sparkles,
-  Lightbulb
+  Sparkles
 } from "lucide-react";
 import { QueryOptimizerModal } from "../modals/QueryOptimizerModal";
 import { analyzeQueryOptimization, OptimizationAnalysis } from "../../utils/queryOptimizer";
@@ -85,7 +83,6 @@ export const DatabaseQueryMonitorTab: React.FC<DatabaseQueryMonitorTabProps> = (
   const [filterSlowOnly, setFilterSlowOnly] = useState<boolean>(false);
   const [copiedQueryId, setCopiedQueryId] = useState<string | null>(null);
   const [actionMessage, setActionMessage] = useState<{ type: "success" | "error"; text: string } | null>(null);
-  const [killingQueryId, setKillingQueryId] = useState<string | null>(null);
   const [selectedAnalysis, setSelectedAnalysis] = useState<OptimizationAnalysis | null>(null);
 
   const fetchTelemetry = useCallback(async () => {
@@ -132,36 +129,6 @@ export const DatabaseQueryMonitorTab: React.FC<DatabaseQueryMonitorTabProps> = (
     setSelectedAnalysis(analysis);
   };
 
-  const handleKillQuery = async (queryId: string) => {
-    if (!window.confirm(`Yakin ingin menghentikan (KILL) query dengan PID #${queryId}?`)) {
-      return;
-    }
-    setKillingQueryId(queryId);
-    try {
-      const res = await fetch("/api/database/kill-query", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          serverId: selectedServerId,
-          queryId,
-          engine: telemetry?.engine
-        })
-      });
-      const data = await res.json();
-      if (data.success) {
-        setActionMessage({ type: "success", text: data.message || `Query #${queryId} dihentikan.` });
-        fetchTelemetry();
-      } else {
-        setActionMessage({ type: "error", text: data.error || "Gagal menghentikan query." });
-      }
-    } catch (e: any) {
-      setActionMessage({ type: "error", text: e.message || "Error saat mengirim perintah kill." });
-    } finally {
-      setKillingQueryId(null);
-      setTimeout(() => setActionMessage(null), 4000);
-    }
-  };
-
   const filteredQueries = useMemo(() => {
     if (!telemetry || !telemetry.queries) return [];
     return telemetry.queries.filter(q => {
@@ -192,11 +159,11 @@ export const DatabaseQueryMonitorTab: React.FC<DatabaseQueryMonitorTabProps> = (
             <h2 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
               Database Query & Performance Monitor
               <span className="text-[10px] uppercase tracking-wider font-mono px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 font-bold">
-                Live Telemetry
+                Read-Only Telemetry
               </span>
             </h2>
             <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-              Monitoring eksekusi query aktif, slow queries, status koneksi, dan throughput database server.
+              Monitoring aman & pasif untuk eksekusi query, slow queries, utilisasi koneksi, throughput QPS, dan rekomendasi index.
             </p>
           </div>
         </div>
@@ -430,7 +397,7 @@ export const DatabaseQueryMonitorTab: React.FC<DatabaseQueryMonitorTabProps> = (
                 <th className="py-3 px-4 w-24">Durasi</th>
                 <th className="py-3 px-4 w-28">State</th>
                 <th className="py-3 px-4">SQL Query Statement</th>
-                <th className="py-3 px-4 w-48 text-right">Actions & Advisor</th>
+                <th className="py-3 px-4 w-36 text-right">Advisor</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 dark:divide-slate-800/60 font-mono">
@@ -498,28 +465,15 @@ export const DatabaseQueryMonitorTab: React.FC<DatabaseQueryMonitorTabProps> = (
                       </div>
                     </td>
                     <td className="py-3 px-4 text-right">
-                      <div className="flex items-center justify-end gap-1.5">
-                        {/* Query Optimizer & Index Advisor Button */}
-                        <button
-                          onClick={() => handleAnalyzeQuery(q.query)}
-                          className="inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-1.5 rounded-lg bg-amber-500/10 hover:bg-amber-500/20 text-amber-600 dark:text-amber-400 border border-amber-500/30 transition-all cursor-pointer shadow-sm active:scale-95 shrink-0"
-                          title="Analisis & Dapatkan Saran Index SQL Otomatis"
-                        >
-                          <Sparkles className="w-3 h-3" />
-                          <span>Saran Index</span>
-                        </button>
-
-                        {/* Kill Query Action Button */}
-                        <button
-                          onClick={() => handleKillQuery(q.id)}
-                          disabled={killingQueryId === q.id}
-                          className="inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-1.5 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 text-rose-600 dark:text-rose-400 border border-rose-500/30 transition-all disabled:opacity-50 cursor-pointer shrink-0"
-                          title="Hentikan Query (KILL)"
-                        >
-                          <XOctagon className="w-3 h-3" />
-                          {killingQueryId === q.id ? "Killing..." : "Kill"}
-                        </button>
-                      </div>
+                      {/* Query Optimizer & Index Advisor Button */}
+                      <button
+                        onClick={() => handleAnalyzeQuery(q.query)}
+                        className="inline-flex items-center gap-1.5 text-xs font-bold px-3 py-1.5 rounded-xl bg-amber-500/10 hover:bg-amber-500/20 text-amber-600 dark:text-amber-400 border border-amber-500/30 transition-all cursor-pointer shadow-sm active:scale-95 shrink-0"
+                        title="Analisis & Dapatkan Saran Index SQL Otomatis"
+                      >
+                        <Sparkles className="w-3.5 h-3.5" />
+                        <span>Saran Index</span>
+                      </button>
                     </td>
                   </tr>
                 ))
