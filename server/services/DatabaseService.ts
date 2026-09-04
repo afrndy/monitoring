@@ -3,7 +3,7 @@ import path from "path";
 import { createRequire } from "module";
 import { CryptoService } from "./CryptoService";
 
-const customRequire = typeof require !== "undefined" ? require : createRequire(import.meta.url);
+const customRequire = typeof require !== "undefined" ? require : createRequire(path.resolve("server.ts"));
 
 export interface DatabaseSchema {
   servers: any[];
