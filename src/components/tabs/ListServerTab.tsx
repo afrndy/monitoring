@@ -47,7 +47,7 @@ export const ListServerTab: React.FC<ListServerTabProps> = ({
     if (s.isInactive) return false;
     return Boolean(
       s.is_ssh_active ||
-      s.details?.is_ssh_active ||
+      (s.details as any)?.is_ssh_active ||
       (s.details?.sshUser && s.details?.sshPass && s.status === "online")
     );
   };
