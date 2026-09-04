@@ -1,14 +1,14 @@
 import React, { useState } from "react";
 import { Server, CronJob } from "../../types";
-import { Server as ServerIcon, RefreshCw, Trash2, Play } from "lucide-react";
+import { Server as ServerIcon, RefreshCw } from "lucide-react";
 
 export interface CronTasksTabProps {
   servers: Server[];
   crons: CronJob[];
   isScanningCrons: boolean;
   onScanRealCrons: () => void;
-  onDeleteCronJob: (id: string, name: string) => void;
-  onTriggerCron: (id: string, name: string) => void;
+  onDeleteCronJob?: (id: string, name: string) => void;
+  onTriggerCron?: (id: string, name: string) => void;
 }
 
 export const CronTasksTab: React.FC<CronTasksTabProps> = ({
@@ -175,22 +175,6 @@ export const CronTasksTab: React.FC<CronTasksTabProps> = ({
               <div className="flex justify-between items-center pt-4 border-t border-slate-800/60 text-xs mt-2">
                 <div className="text-slate-500 font-mono">
                   Last: {cron.lastRun !== "Never" ? new Date(cron.lastRun).toLocaleTimeString() : "Never"}
-                </div>
-                <div className="flex items-center gap-2">
-                  <button 
-                    onClick={() => onDeleteCronJob(cron.id, cron.name)}
-                    className="p-1.5 bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 rounded-xl border border-rose-500/20 transition-all cursor-pointer text-[11px]"
-                    title="Delete Cron Task"
-                  >
-                    <Trash2 className="w-3.5 h-3.5" />
-                  </button>
-                  <button 
-                    onClick={() => onTriggerCron(cron.id, cron.name)}
-                    className="flex items-center gap-1.5 px-3 py-1.5 bg-[#1a1a1c] hover:bg-blue-500/10 text-slate-300 hover:text-blue-400 rounded-xl border border-slate-800 hover:border-blue-500/20 transition-all cursor-pointer text-[11px]"
-                  >
-                    <Play className="w-3 h-3 fill-current" />
-                    Simulate Run
-                  </button>
                 </div>
               </div>
             </div>
