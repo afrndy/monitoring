@@ -63,6 +63,17 @@ export const DatabaseQueryMonitorTab: React.FC<DatabaseQueryMonitorTabProps> = (
     return dbSrv ? dbSrv.id : (activeServers[0]?.id || "");
   });
 
+  // Ensure selectedServerId syncs if activeServers loads asynchronously
+  useEffect(() => {
+    if (!selectedServerId && activeServers.length > 0) {
+      const dbSrv = activeServers.find(s => 
+        (s.name + " " + (s.group || "")).toLowerCase().includes("db") ||
+        (s.name + " " + (s.group || "")).toLowerCase().includes("database")
+      );
+      setSelectedServerId(dbSrv ? dbSrv.id : activeServers[0].id);
+    }
+  }, [activeServers, selectedServerId]);
+
   const [telemetry, setTelemetry] = useState<DatabaseTelemetryResult | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const [autoRefresh, setAutoRefresh] = useState<boolean>(true);
@@ -73,13 +84,14 @@ export const DatabaseQueryMonitorTab: React.FC<DatabaseQueryMonitorTabProps> = (
   const [killingQueryId, setKillingQueryId] = useState<string | null>(null);
 
   const fetchTelemetry = useCallback(async () => {
-    if (!selectedServerId) return;
+    const targetId = selectedServerId || (activeServers[0]?.id || "");
+    if (!targetId && activeServers.length === 0) return;
     setIsLoading(true);
     try {
       const res = await fetch("/api/database/queries", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ serverId: selectedServerId })
+        body: JSON.stringify({ serverId: targetId })
       });
       if (res.ok) {
         const data: DatabaseTelemetryResult = await res.json();
@@ -90,19 +102,19 @@ export const DatabaseQueryMonitorTab: React.FC<DatabaseQueryMonitorTabProps> = (
     } finally {
       setIsLoading(false);
     }
-  }, [selectedServerId]);
+  }, [selectedServerId, activeServers]);
 
   useEffect(() => {
     fetchTelemetry();
   }, [fetchTelemetry]);
 
   useEffect(() => {
-    if (!autoRefresh || !selectedServerId) return;
+    if (!autoRefresh) return;
     const interval = setInterval(() => {
       fetchTelemetry();
     }, 4000);
     return () => clearInterval(interval);
-  }, [autoRefresh, selectedServerId, fetchTelemetry]);
+  }, [autoRefresh, fetchTelemetry]);
 
   const handleCopyQuery = (id: string, text: string) => {
     navigator.clipboard.writeText(text);

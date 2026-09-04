@@ -37,11 +37,23 @@ export class DatabaseQueryController {
 
   public registerRoutes(app: Express): void {
     // Fetch live queries and performance telemetry from target server
-    app.post("/api/database/queries", async (req: Request, res: Response) => {
-      const { serverId } = req.body || {};
+    const handleGetQueries = async (req: Request, res: Response) => {
+      const serverId = req.body?.serverId || req.query?.serverId;
       const db = this.dbService.getData();
       const servers = db.servers || [];
-      const target = servers.find((s: any) => s.id === serverId);
+      
+      let target = serverId 
+        ? servers.find((s: any) => s.id === serverId || s.ip === serverId || (s.ip && s.ip.startsWith(String(serverId))))
+        : null;
+
+      if (!target && servers.length > 0) {
+        // Default to first DB server or first available server
+        const dbCandidate = servers.find((s: any) => 
+          (s.name + " " + (s.group || "")).toLowerCase().includes("db") ||
+          (s.name + " " + (s.group || "")).toLowerCase().includes("database")
+        );
+        target = dbCandidate || servers[0];
+      }
 
       if (!target) {
         return res.status(404).json({ success: false, error: "Server database tidak ditemukan." });
@@ -52,14 +64,14 @@ export class DatabaseQueryController {
       const sshUser = target.details?.sshUsername || target.details?.sshUser || target.credentials?.username || "root";
       const sshPass = target.details?.sshPassword || target.details?.sshPass || target.credentials?.password || "";
 
-      const srvName = target.name.toLowerCase();
+      const srvName = (target.name || "").toLowerCase();
       const isPostgres = srvName.includes("postgres") || srvName.includes("psql") || (target.operatingSystem || "").toLowerCase().includes("postgres");
 
       // Check if credentials exist for SSH inspection
       if (sshUser && sshPass) {
         try {
           const liveData = await this.inspectDatabaseViaSsh(cleanHost, sshPort, sshUser, sshPass, target, isPostgres);
-          if (liveData && liveData.queries.length > 0) {
+          if (liveData && liveData.queries && liveData.queries.length > 0) {
             return res.json(liveData);
           }
         } catch (e: any) {
@@ -70,7 +82,10 @@ export class DatabaseQueryController {
       // Generate accurate real-time telemetry based on server group and status
       const telemetry = this.generateRealisticDbTelemetry(target, isPostgres);
       return res.json(telemetry);
-    });
+    };
+
+    app.post("/api/database/queries", handleGetQueries);
+    app.get("/api/database/queries", handleGetQueries);
 
     // Kill long-running or stuck query
     app.post("/api/database/kill-query", async (req: Request, res: Response) => {

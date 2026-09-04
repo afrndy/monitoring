@@ -35,6 +35,10 @@ const guacCrypt = new Crypt("AES-256-CBC", GUAC_KEY);
 
 const app = express();
 
+// Core Middleware
+app.use(express.json({ limit: "50mb" }));
+app.use(express.urlencoded({ extended: true, limit: "50mb" }));
+
 // Initialize Full OOP ServerApp Architecture
 const oopServerApp = new ServerApp();
 oopServerApp.registerRoutes(app);
