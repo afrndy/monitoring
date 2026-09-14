@@ -568,13 +568,6 @@ export async function deleteExclusion(id: string): Promise<{ success: boolean; m
   return res.json();
 }
 
-// Public Status API
-export async function getPublicStatus(): Promise<any> {
-  const res = await fetch("/api/public/status");
-  if (!res.ok) throw new Error("Failed to fetch public status");
-  return res.json();
-}
-
 // Maintenance Windows APIs
 export async function getMaintenanceWindows(): Promise<any[]> {
   const res = await fetch("/api/maintenance/windows");

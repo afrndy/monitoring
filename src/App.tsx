@@ -311,7 +311,6 @@ import { ListServerTab } from "./components/tabs/ListServerTab";
 import { SystemSettingsTab } from "./components/tabs/SystemSettingsTab";
 import { SecurityAuditTab } from "./components/tabs/SecurityAuditTab";
 import { HttpSyntheticTab } from "./components/tabs/HttpSyntheticTab";
-import { PublicStatusPage } from "./components/PublicStatusPage";
 import { MaintenanceModal } from "./components/MaintenanceModal";
 import { ServerDowntimeHistoryModal } from "./components/modals/ServerDowntimeHistoryModal";
 import { TwoFactorAuthModal } from "./components/modals/TwoFactorAuthModal";
@@ -449,13 +448,6 @@ export default function App() {
   };
 
   // Enterprise Enhancements States
-  const [showPublicStatus, setShowPublicStatus] = useState<boolean>(() => {
-    try {
-      return window.location.search.includes("view=status");
-    } catch {
-      return false;
-    }
-  });
   const [isMaintenanceModalOpen, setIsMaintenanceModalOpen] = useState<boolean>(false);
   const [anomalies, setAnomalies] = useState<any[]>([]);
 
@@ -3855,14 +3847,6 @@ remoteapplicationmode:i:0
     return activeFullSlaData.slice(start, end + 1);
   }, [activeFullSlaData, zoomLeft, zoomRight]);
 
-  if (showPublicStatus) {
-    return (
-      <PublicStatusPage
-        onBackToDashboard={currentUser ? () => setShowPublicStatus(false) : undefined}
-      />
-    );
-  }
-
   if (!currentUser) {
     return (
       <div className="min-h-screen bg-[#0a0a0b] text-slate-200 flex items-center justify-center font-sans overflow-x-hidden antialiased p-4 relative">
@@ -3871,16 +3855,8 @@ remoteapplicationmode:i:0
         <div className="absolute bottom-1/4 right-1/4 w-96 h-96 bg-emerald-600/10 rounded-full blur-[120px] pointer-events-none"></div>
 
         <div className="login-card-container w-full max-w-md bg-[#141416]/80 backdrop-blur-xl border border-slate-800/80 rounded-3xl p-8 shadow-2xl relative z-10">
-          {/* Theme Toggle & Public Status Button on Login Screen */}
+          {/* Theme Toggle on Login Screen */}
           <div className="absolute top-6 right-6 flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => setShowPublicStatus(true)}
-              className="p-2.5 bg-slate-900/80 hover:bg-slate-800 rounded-xl border border-slate-800 text-blue-400 hover:text-white transition-all cursor-pointer flex items-center justify-center shadow-sm"
-              title="View Public Status Page"
-            >
-              <Globe className="w-4 h-4" />
-            </button>
             <button
               type="button"
               onClick={toggleTheme}
@@ -4709,17 +4685,6 @@ remoteapplicationmode:i:0
         <header className="flex flex-row justify-end items-center gap-3 pb-1 border-b-0 w-full">
 
           <div className="flex flex-wrap items-center gap-2.5">
-            {/* Public Status Page Button */}
-            <button
-              type="button"
-              onClick={() => setShowPublicStatus(true)}
-              className="px-3 py-2 bg-blue-600/15 hover:bg-blue-600/25 text-blue-400 border border-blue-500/30 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer shadow-sm active:scale-95"
-              title="Buka Public Status Page"
-            >
-              <Globe className="w-3.5 h-3.5 text-blue-400" />
-              <span className="hidden sm:inline">Status Publik</span>
-            </button>
-
             {/* Maintenance Windows Button */}
             <button
               type="button"
