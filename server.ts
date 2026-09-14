@@ -24,6 +24,7 @@ import { fetchLiveApcUps } from "./src/lib/upsPoller";
 
 import { CryptoService } from "./server/services/CryptoService";
 import { BackupService } from "./server/services/BackupService";
+import { SslScannerService } from "./server/services/SslScannerService";
 
 const customRequire = typeof require !== "undefined" ? require : createRequire(path.resolve("server.ts"));
 const GuacamoleLite = customRequire("guacamole-lite");
@@ -44,9 +45,17 @@ const oopServerApp = new ServerApp();
 oopServerApp.registerRoutes(app);
 
 const PORT = 3000;
-const DB_FILE = path.join(process.cwd(), "db.json");
+
+// Setup Isolated Runtime Data Storage in data/ Directory (Ignored by Git)
+const DATA_DIR = path.join(process.cwd(), "data");
+if (!fs.existsSync(DATA_DIR)) {
+  try { fs.mkdirSync(DATA_DIR, { recursive: true }); } catch (_) {}
+}
+const SEED_DB_FILE = path.join(process.cwd(), "db.json");
+const DB_FILE = process.env.DB_PATH || path.join(DATA_DIR, "runtime_db.json");
 
 const backupService = new BackupService();
+const sslScannerService = new SslScannerService();
 
 // API Configuration for Agent Installation
 const API_ID = process.env.API_ID || "serverguard-agent";
@@ -61,6 +70,50 @@ setInterval(() => {
     console.error("[AUTO BACKUP ERROR]", e);
   }
 }, 24 * 60 * 60 * 1000);
+
+// Automated Background SSL Certificate Expiration Scanner & Telegram Alerting
+async function runAutomatedSslAudit() {
+  try {
+    const data = getDB();
+    const sslServers = (data.servers || []).filter((s: Server) => !s.isInactive && (s.hasSsl || s.sslExpiryDate || (s.activeServices && s.activeServices.some((svc: string) => svc.includes("443") || svc.includes("HTTPS")))));
+    let updated = false;
+
+    for (const srv of sslServers) {
+      const cleanHost = (srv.ip || "").split(":")[0].trim();
+      if (!cleanHost || cleanHost === "127.0.0.1" || cleanHost === "localhost") continue;
+
+      const certInfo = await sslScannerService.probeCertificate(cleanHost, 443, 7000);
+      if (certInfo.validTo) {
+        srv.sslExpiryDate = certInfo.validTo;
+        srv.sslDaysRemaining = certInfo.daysRemaining;
+        srv.sslIsExpired = certInfo.isExpired;
+        srv.hasSsl = true;
+        (srv as any).sslIssuer = certInfo.issuer;
+        updated = true;
+
+        if (certInfo.isWarning || certInfo.isCritical || certInfo.isExpired) {
+          oopServerApp.getNotificationService().sendSslExpiryAlert(
+            srv.name,
+            cleanHost,
+            certInfo.daysRemaining ?? 0,
+            certInfo.validTo,
+            certInfo.issuer
+          ).catch(() => {});
+        }
+      }
+    }
+
+    if (updated) {
+      saveDB(data);
+    }
+  } catch (err) {
+    console.warn("[SSL Audit Error]", err);
+  }
+}
+
+// Run first SSL audit 45 seconds after startup, then every 12 hours
+setTimeout(runAutomatedSslAudit, 45000);
+setInterval(runAutomatedSslAudit, 12 * 60 * 60 * 1000);
 
 // -----------------------------------------------------
 // Security Helpers: Password Hashing & Signed Tokens
@@ -453,8 +506,9 @@ function pruneLogsPerServer(logs: ServerLog[], maxPerServer: number = 100, maxTo
 function getDB(): DBState {
   if (memoryDB) return memoryDB;
   try {
-    if (fs.existsSync(DB_FILE)) {
-      const content = fs.readFileSync(DB_FILE, "utf-8");
+    const targetFile = fs.existsSync(DB_FILE) ? DB_FILE : (fs.existsSync(SEED_DB_FILE) ? SEED_DB_FILE : null);
+    if (targetFile) {
+      const content = fs.readFileSync(targetFile, "utf-8");
       const parsed = JSON.parse(content);
       if (!parsed.exclusionRequests) parsed.exclusionRequests = [];
       if (!parsed.auditLogs) parsed.auditLogs = [];
@@ -516,7 +570,7 @@ function getDB(): DBState {
         }
       }
 
-      if (needsSave) {
+      if (needsSave || !fs.existsSync(DB_FILE)) {
         saveDBImmediate(parsed);
       }
 
@@ -569,13 +623,22 @@ function saveDBImmediate(data: DBState) {
   if (data.downtimeHistories && data.downtimeHistories.length > 600) {
     data.downtimeHistories = data.downtimeHistories.slice(-500);
   }
+
+  // Synchronize to SQLite in data/ directory
+  try {
+    oopServerApp.getDatabaseService().saveData(data as any);
+  } catch (err) {
+    console.error("[SQLite OOP Save Error]", err);
+  }
+
+  // Atomic write to data/runtime_db.json
   const tempFile = `${DB_FILE}.tmp.${Date.now()}`;
   try {
     const jsonString = JSON.stringify(data, null, 2);
     fs.writeFileSync(tempFile, jsonString, "utf-8");
     fs.renameSync(tempFile, DB_FILE);
   } catch (err) {
-    console.error("Error writing database file", err);
+    console.error("Error writing runtime database file", err);
     try { if (fs.existsSync(tempFile)) fs.unlinkSync(tempFile); } catch (_) {}
   }
 }

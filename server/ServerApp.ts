@@ -9,6 +9,7 @@ import { AuthController } from "./controllers/AuthController";
 import { SlaController } from "./controllers/SlaController";
 import { NotificationController } from "./controllers/NotificationController";
 import { DatabaseQueryController } from "./controllers/DatabaseQueryController";
+import { SslController } from "./controllers/SslController";
 
 export class ServerApp {
   private app: Express;
@@ -23,6 +24,7 @@ export class ServerApp {
   private slaController: SlaController;
   private notificationController: NotificationController;
   private databaseQueryController: DatabaseQueryController;
+  private sslController: SslController;
 
   constructor() {
     this.app = express();
@@ -38,6 +40,7 @@ export class ServerApp {
     this.slaController = new SlaController(this.dbService);
     this.notificationController = new NotificationController(this.notificationService, this.dbService);
     this.databaseQueryController = new DatabaseQueryController(this.dbService, this.sshService);
+    this.sslController = new SslController(this.dbService, this.notificationService);
   }
 
   public registerRoutes(expressApp?: Express): void {
@@ -49,6 +52,7 @@ export class ServerApp {
     this.slaController.registerRoutes(targetApp);
     this.notificationController.registerRoutes(targetApp);
     this.databaseQueryController.registerRoutes(targetApp);
+    this.sslController.registerRoutes(targetApp);
   }
 
   public getExpressApp(): Express {

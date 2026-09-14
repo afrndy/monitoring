@@ -21,13 +21,19 @@ export interface DatabaseSchema {
 export class DatabaseService {
   private static instance: DatabaseService;
   private dbPath: string;
+  private seedPath: string;
   private sqliteDb: any = null;
   private isSqlite: boolean = false;
   private memoryCache: DatabaseSchema | null = null;
   private isWriting: boolean = false;
 
   constructor(customPath?: string) {
-    this.dbPath = customPath || path.join(process.cwd(), "db.json");
+    const dataDir = path.join(process.cwd(), "data");
+    if (!fs.existsSync(dataDir)) {
+      try { fs.mkdirSync(dataDir, { recursive: true }); } catch (_) {}
+    }
+    this.seedPath = path.join(process.cwd(), "db.json");
+    this.dbPath = customPath || process.env.DB_PATH || path.join(dataDir, "runtime_db.json");
     this.initDatabase();
   }
 
@@ -42,7 +48,7 @@ export class DatabaseService {
     // Attempt to load better-sqlite3 if available
     try {
       const Database = customRequire("better-sqlite3");
-      const sqlitePath = process.env.SQLITE_PATH || path.join(process.cwd(), "serverguard.sqlite");
+      const sqlitePath = process.env.SQLITE_PATH || path.join(process.cwd(), "data", "serverguard.sqlite");
       const parentDir = path.dirname(sqlitePath);
       if (!fs.existsSync(parentDir)) {
         fs.mkdirSync(parentDir, { recursive: true });
@@ -61,7 +67,7 @@ export class DatabaseService {
       `);
 
       this.isSqlite = true;
-      console.log("[DB] Initialized SQLite WAL storage successfully.");
+      console.log("[DB] Initialized SQLite WAL storage in data/ directory successfully.");
       this.migrateFromJsonIfNeeded();
     } catch (err: any) {
       this.isSqlite = false;
@@ -74,12 +80,16 @@ export class DatabaseService {
     if (!this.sqliteDb) return;
     try {
       const row = this.sqliteDb.prepare("SELECT value FROM kv_store WHERE key = 'app_data'").get();
-      if (!row && fs.existsSync(this.dbPath)) {
-        console.log("[DB] Migrating existing db.json to SQLite database...");
-        const rawJson = fs.readFileSync(this.dbPath, "utf8");
-        const parsed = JSON.parse(rawJson);
-        this.sqliteDb.prepare("INSERT INTO kv_store (key, value) VALUES ('app_data', ?)").run(JSON.stringify(parsed));
-        console.log("[DB] Migration to SQLite completed successfully!");
+      if (!row) {
+        // First check existing runtime_db.json, then fallback to root seed db.json
+        const sourcePath = fs.existsSync(this.dbPath) ? this.dbPath : (fs.existsSync(this.seedPath) ? this.seedPath : null);
+        if (sourcePath) {
+          console.log(`[DB] Migrating initial data from ${sourcePath} to SQLite...`);
+          const rawJson = fs.readFileSync(sourcePath, "utf8");
+          const parsed = JSON.parse(rawJson);
+          this.sqliteDb.prepare("INSERT INTO kv_store (key, value) VALUES ('app_data', ?)").run(JSON.stringify(parsed));
+          console.log("[DB] Migration to SQLite completed successfully!");
+        }
       }
     } catch (e) {
       console.error("[DB Migration Error]", e);
@@ -88,6 +98,12 @@ export class DatabaseService {
 
   private ensureJsonExists(): void {
     if (!fs.existsSync(this.dbPath)) {
+      if (fs.existsSync(this.seedPath)) {
+        try {
+          fs.copyFileSync(this.seedPath, this.dbPath);
+          return;
+        } catch (_) {}
+      }
       const initial: DatabaseSchema = {
         servers: [],
         users: [],
@@ -118,6 +134,9 @@ export class DatabaseService {
     try {
       if (fs.existsSync(this.dbPath)) {
         const content = fs.readFileSync(this.dbPath, "utf8");
+        return JSON.parse(content);
+      } else if (fs.existsSync(this.seedPath)) {
+        const content = fs.readFileSync(this.seedPath, "utf8");
         return JSON.parse(content);
       }
     } catch (e) {
@@ -158,8 +177,8 @@ export class DatabaseService {
         }
       }
 
-      // Also keep db.json synchronized as backup snapshot
-      const tempPath = `${this.dbPath}.tmp`;
+      // Also keep runtime_db.json in data/ synchronized
+      const tempPath = `${this.dbPath}.tmp.${Date.now()}`;
       fs.writeFileSync(tempPath, jsonStr, "utf8");
       fs.renameSync(tempPath, this.dbPath);
 

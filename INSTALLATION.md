@@ -155,7 +155,11 @@ npm run pm2:restart
 # Stop aplikasi
 npm run pm2:stop
 
-# Update aplikasi setelah pull update kode terbaru
+# Update aplikasi secara otomatis (Rekomendasi 1-Perintah):
+chmod +x update.sh
+./update.sh
+
+# Atau update manual:
 git pull origin main
 npm install
 npm run build

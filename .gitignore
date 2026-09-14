@@ -8,5 +8,6 @@ coverage/
 !.env.example
 data/
 *.sqlite*
+*.tmp*
 backups/*
 !backups/.gitkeep

@@ -326,4 +326,71 @@ export class NotificationService {
       return { success: false, error: err.message || "Gagal mengirim email alert" };
     }
   }
+
+  /**
+   * Send early warning alert when an SSL/TLS certificate is approaching expiration.
+   */
+  public async sendSslExpiryAlert(
+    serverName: string,
+    serverHost: string,
+    daysRemaining: number,
+    expiryDate: string,
+    issuer?: string
+  ): Promise<{ success: boolean; error?: string }> {
+    const config = this.settings.telegram;
+    if (!config.botToken || !config.chatId) {
+      return { success: false, error: "Telegram botToken atau chatId belum dikonfigurasi" };
+    }
+
+    const isExpired = daysRemaining <= 0;
+    const isCrit = daysRemaining <= 7;
+    const emoji = isExpired ? "🚨" : isCrit ? "⚠️" : "ℹ️";
+    const statusLabel = isExpired ? "EXPIRED" : isCrit ? "CRITICAL EXPIRY" : "EXPIRY WARNING";
+
+    const text = `${emoji} *ServerGuard SSL Alert: ${statusLabel}*\n\n` +
+      `🌐 *Host / Domain:* \`${serverHost}\`\n` +
+      `🖥 *Server:* \`${serverName}\`\n` +
+      `⏳ *Sisa Waktu:* ${isExpired ? "*SUDAH KADALUARSA!*" : `*${daysRemaining} hari lagi*`}\n` +
+      `📅 *Tanggal Expired:* \`${new Date(expiryDate).toLocaleDateString("id-ID", { dateStyle: "full" })}\`\n` +
+      (issuer ? `🏢 *Issuer:* \`${issuer}\`\n` : "") +
+      `🕒 *Waktu Pengecekan:* ${new Date().toISOString()}`;
+
+    const postData = JSON.stringify({
+      chat_id: config.chatId,
+      text: text,
+      parse_mode: "Markdown"
+    });
+
+    return new Promise((resolve) => {
+      const req = https.request(
+        `https://api.telegram.org/bot${config.botToken}/sendMessage`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "Content-Length": Buffer.byteLength(postData)
+          },
+          timeout: 8000
+        },
+        (res) => {
+          let body = "";
+          res.on("data", (chunk) => (body += chunk));
+          res.on("end", () => {
+            if (res.statusCode && res.statusCode >= 200 && res.statusCode < 300) {
+              resolve({ success: true });
+            } else {
+              resolve({ success: false, error: `Telegram API error (${res.statusCode}): ${body}` });
+            }
+          });
+        }
+      );
+      req.on("error", (err) => resolve({ success: false, error: err.message }));
+      req.on("timeout", () => {
+        req.destroy();
+        resolve({ success: false, error: "Request timeout to Telegram API" });
+      });
+      req.write(postData);
+      req.end();
+    });
+  }
 }
