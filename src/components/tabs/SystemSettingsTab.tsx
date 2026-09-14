@@ -834,16 +834,16 @@ export const SystemSettingsTab: React.FC<SystemSettingsTabProps> = ({
               <div className="border-b border-slate-200 dark:border-slate-800 pb-4">
                 <h2 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
                   <Activity className="w-5 h-5 text-indigo-600 dark:text-indigo-400" />
-                  Monitoring Engine & Sensitivity Tuning
+                  {t("st_monitoring_title", "Monitoring Engine & Sensitivity Tuning")}
                 </h2>
                 <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-                  Adjust network polling frequencies, latency warning thresholds, and ICMP timeout limits.
+                  {t("st_monitoring_desc", "Adjust network polling frequencies, latency warning thresholds, and ICMP timeout limits.")}
                 </p>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
                 <div className="space-y-1">
-                  <label className={labelClass}>Background Polling Interval</label>
+                  <label className={labelClass}>{t("st_polling_interval", "Background Polling Interval")}</label>
                   <select
                     value={settings.monitoring.pollingIntervalSeconds}
                     onChange={(e) => setSettings({
@@ -852,16 +852,16 @@ export const SystemSettingsTab: React.FC<SystemSettingsTabProps> = ({
                     })}
                     className={`${inputClass} font-semibold`}
                   >
-                    <option value="15">15 Seconds (Real-time High Sensitivity)</option>
-                    <option value="30">30 Seconds (Recommended Standard)</option>
-                    <option value="60">60 Seconds (Low Network Overhead)</option>
-                    <option value="120">120 Seconds (Periodic Check Only)</option>
+                    <option value="15">{t("st_polling_15s", "15 Seconds (Real-time High Sensitivity)")}</option>
+                    <option value="30">{t("st_polling_30s", "30 Seconds (Recommended Standard)")}</option>
+                    <option value="60">{t("st_polling_60s", "60 Seconds (Low Network Overhead)")}</option>
+                    <option value="120">{t("st_polling_120s", "120 Seconds (Periodic Check Only)")}</option>
                   </select>
-                  <span className={hintClass}>Frequency of background host availability checks</span>
+                  <span className={hintClass}>{t("st_polling_interval_hint", "Frequency of background host availability checks")}</span>
                 </div>
 
                 <div className="space-y-1">
-                  <label className={labelClass}>Default Ping Packet Count</label>
+                  <label className={labelClass}>{t("st_ping_packets", "Default Ping Packet Count")}</label>
                   <input
                     type="number"
                     min={1}
@@ -873,11 +873,11 @@ export const SystemSettingsTab: React.FC<SystemSettingsTabProps> = ({
                     })}
                     className={`${inputClass} font-mono`}
                   />
-                  <span className={hintClass}>Number of ICMP ECHO packets dispatched per probe (default: 4)</span>
+                  <span className={hintClass}>{t("st_ping_packets_hint", "Number of ICMP ECHO packets dispatched per probe (default: 4)")}</span>
                 </div>
 
                 <div className="space-y-1">
-                  <label className={labelClass}>Warning Latency Threshold (ms)</label>
+                  <label className={labelClass}>{t("st_warning_latency", "Warning Latency Threshold (ms)")}</label>
                   <div className="relative">
                     <input
                       type="number"
@@ -892,11 +892,11 @@ export const SystemSettingsTab: React.FC<SystemSettingsTabProps> = ({
                     />
                     <span className="absolute right-3.5 top-1/2 -translate-y-1/2 text-xs text-slate-400 font-mono">ms</span>
                   </div>
-                  <span className={hintClass}>Responses exceeding this latency will turn amber (Warning status)</span>
+                  <span className={hintClass}>{t("st_warning_latency_hint", "Responses exceeding this latency will turn amber (Warning status)")}</span>
                 </div>
 
                 <div className="space-y-1">
-                  <label className={labelClass}>Critical Latency Threshold (ms)</label>
+                  <label className={labelClass}>{t("st_critical_latency", "Critical Latency Threshold (ms)")}</label>
                   <div className="relative">
                     <input
                       type="number"
@@ -911,11 +911,11 @@ export const SystemSettingsTab: React.FC<SystemSettingsTabProps> = ({
                     />
                     <span className="absolute right-3.5 top-1/2 -translate-y-1/2 text-xs text-slate-400 font-mono">ms</span>
                   </div>
-                  <span className={hintClass}>Responses exceeding this latency trigger high congestion alert</span>
+                  <span className={hintClass}>{t("st_critical_latency_hint", "Responses exceeding this latency trigger high congestion alert")}</span>
                 </div>
 
                 <div className="space-y-1">
-                  <label className={labelClass}>Probe Timeout Limit (Seconds)</label>
+                  <label className={labelClass}>{t("st_ping_timeout", "Probe Timeout Limit (Seconds)")}</label>
                   <div className="relative">
                     <input
                       type="number"
@@ -930,7 +930,7 @@ export const SystemSettingsTab: React.FC<SystemSettingsTabProps> = ({
                     />
                     <span className="absolute right-3.5 top-1/2 -translate-y-1/2 text-xs text-slate-400 font-mono">sec</span>
                   </div>
-                  <span className={hintClass}>Time to wait before designating node as unreachable</span>
+                  <span className={hintClass}>{t("st_ping_timeout_hint", "Time to wait before designating node as unreachable")}</span>
                 </div>
               </div>
             </div>
@@ -942,10 +942,10 @@ export const SystemSettingsTab: React.FC<SystemSettingsTabProps> = ({
               <div className="border-b border-slate-200 dark:border-slate-800 pb-4">
                 <h2 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
                   <Bell className="w-5 h-5 text-indigo-600 dark:text-indigo-400" />
-                  Incident Alerting & Telegram Notifications
+                  {t("st_notif_section_title", "Incident Alerting & Telegram Notifications")}
                 </h2>
                 <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-                  Connect Telegram bots or external Webhooks to automatically push notifications when nodes experience outages.
+                  {t("st_notif_section_desc", "Connect Telegram bots or external Webhooks to automatically push notifications when nodes experience outages.")}
                 </p>
               </div>
 
@@ -957,13 +957,13 @@ export const SystemSettingsTab: React.FC<SystemSettingsTabProps> = ({
                       TG
                     </div>
                     <div>
-                      <h3 className="text-xs font-bold text-slate-900 dark:text-white">Telegram Bot Real-time Dispatcher</h3>
-                      <span className="text-[10px] text-slate-500 dark:text-slate-400 block">Instant push notifications to your NOC / Telegram channel</span>
+                      <h3 className="text-xs font-bold text-slate-900 dark:text-white">{t("st_telegram_title", "Telegram Bot Real-time Dispatcher")}</h3>
+                      <span className="text-[10px] text-slate-500 dark:text-slate-400 block">{t("st_telegram_sub", "Instant push notifications to your NOC / Telegram channel")}</span>
                     </div>
                   </div>
 
                   <label className="flex items-center gap-2 cursor-pointer select-none text-xs font-bold text-slate-700 dark:text-slate-300">
-                    <span>Enable Telegram Alerts</span>
+                    <span>{t("st_telegram_enable", "Enable Telegram Alerts")}</span>
                     <input
                       type="checkbox"
                       checked={settings.notifications.telegram.enabled}
@@ -981,7 +981,7 @@ export const SystemSettingsTab: React.FC<SystemSettingsTabProps> = ({
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div className="space-y-1">
-                    <label className={labelClass}>Telegram Bot Token</label>
+                    <label className={labelClass}>{t("st_telegram_token", "Telegram Bot Token")}</label>
                     <input
                       type="password"
                       value={settings.notifications.telegram.botToken}
@@ -995,11 +995,11 @@ export const SystemSettingsTab: React.FC<SystemSettingsTabProps> = ({
                       className={`${inputClass} font-mono`}
                       placeholder="e.g. 123456789:AAFg8Y7z9..."
                     />
-                    <span className={hintClass}>Obtained from Telegram @BotFather</span>
+                    <span className={hintClass}>{t("st_telegram_token_hint", "Obtained from Telegram @BotFather")}</span>
                   </div>
 
                   <div className="space-y-1">
-                    <label className={labelClass}>Telegram Target Chat / Channel ID</label>
+                    <label className={labelClass}>{t("st_telegram_chat_id", "Telegram Target Chat / Channel ID")}</label>
                     <input
                       type="text"
                       value={settings.notifications.telegram.chatId}
@@ -1013,7 +1013,7 @@ export const SystemSettingsTab: React.FC<SystemSettingsTabProps> = ({
                       className={`${inputClass} font-mono`}
                       placeholder="e.g. -1001234567890 or @channel"
                     />
-                    <span className={hintClass}>Target group ID or channel username</span>
+                    <span className={hintClass}>{t("st_telegram_chat_id_hint", "Target group ID or channel username (e.g. -1001234567890)")}</span>
                   </div>
                 </div>
 
@@ -1032,7 +1032,7 @@ export const SystemSettingsTab: React.FC<SystemSettingsTabProps> = ({
                         })}
                         className="rounded border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-indigo-600"
                       />
-                      <span>Alert on Server Down</span>
+                      <span>{t("st_telegram_notify_down", "Alert on Server Down")}</span>
                     </label>
 
                     <label className="flex items-center gap-2 cursor-pointer font-medium">
@@ -1048,7 +1048,7 @@ export const SystemSettingsTab: React.FC<SystemSettingsTabProps> = ({
                         })}
                         className="rounded border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-indigo-600"
                       />
-                      <span>Alert on Server Recovery</span>
+                      <span>{t("st_telegram_notify_recovery", "Alert on Server Recovery")}</span>
                     </label>
                   </div>
 
@@ -1059,7 +1059,7 @@ export const SystemSettingsTab: React.FC<SystemSettingsTabProps> = ({
                     className="flex items-center gap-1.5 px-3.5 py-1.5 bg-sky-600 hover:bg-sky-500 text-white rounded-xl text-xs font-bold transition-all cursor-pointer disabled:opacity-40 active:scale-95 shadow-sm"
                   >
                     <Send className={`w-3.5 h-3.5 ${testingTg ? "animate-spin" : ""}`} />
-                    <span>{testingTg ? "Sending..." : "Test Telegram Notification"}</span>
+                    <span>{testingTg ? t("st_telegram_testing", "Sending...") : t("st_telegram_test_btn", "Test Telegram Notification")}</span>
                   </button>
                 </div>
               </div>
@@ -1072,13 +1072,13 @@ export const SystemSettingsTab: React.FC<SystemSettingsTabProps> = ({
                       WH
                     </div>
                     <div>
-                      <h3 className="text-xs font-bold text-slate-900 dark:text-white">Custom Webhook Integration</h3>
-                      <span className="text-[10px] text-slate-500 dark:text-slate-400 block">Post generic JSON alert payloads to Discord, Slack, or ticketing APIs</span>
+                      <h3 className="text-xs font-bold text-slate-900 dark:text-white">{t("st_webhook_title", "Custom Webhook Integration")}</h3>
+                      <span className="text-[10px] text-slate-500 dark:text-slate-400 block">{t("st_webhook_sub", "Post generic JSON alert payloads to Discord, Slack, or ticketing APIs")}</span>
                     </div>
                   </div>
 
                   <label className="flex items-center gap-2 cursor-pointer select-none text-xs font-bold text-slate-700 dark:text-slate-300">
-                    <span>Enable Webhook</span>
+                    <span>{t("st_webhook_enable", "Enable Webhook")}</span>
                     <input
                       type="checkbox"
                       checked={settings.notifications.webhook.enabled}
@@ -1095,7 +1095,7 @@ export const SystemSettingsTab: React.FC<SystemSettingsTabProps> = ({
                 </div>
 
                 <div className="space-y-1">
-                  <label className={labelClass}>Webhook Target Endpoint URL</label>
+                  <label className={labelClass}>{t("st_webhook_url", "Webhook Target Endpoint URL")}</label>
                   <input
                     type="url"
                     value={settings.notifications.webhook.webhookUrl}
@@ -1109,7 +1109,7 @@ export const SystemSettingsTab: React.FC<SystemSettingsTabProps> = ({
                     className={`${inputClass} font-mono`}
                     placeholder="https://discord.com/api/webhooks/... or https://hooks.slack.com/services/..."
                   />
-                  <span className={hintClass}>HTTP POST with JSON payload containing node metadata on incident state change</span>
+                  <span className={hintClass}>{t("st_webhook_url_hint", "HTTP POST with JSON payload containing node metadata on incident state change")}</span>
                 </div>
               </div>
             </div>
@@ -1121,16 +1121,16 @@ export const SystemSettingsTab: React.FC<SystemSettingsTabProps> = ({
               <div className="border-b border-slate-200 dark:border-slate-800 pb-4">
                 <h2 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
                   <Thermometer className="w-5 h-5 text-indigo-600 dark:text-indigo-400" />
-                  Environmental Sensors & UPS Power Thresholds
+                  {t("st_telemetry_section_title", "Environmental Sensors & UPS Power Thresholds")}
                 </h2>
                 <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-                  Define safe operational ranges for NTI Enviromux temperature/humidity units and UPS battery levels.
+                  {t("st_telemetry_section_desc", "Define safe operational ranges for NTI Enviromux temperature/humidity units and UPS battery levels.")}
                 </p>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
                 <div className="space-y-1">
-                  <label className={labelClass}>NTI Max Warning Temperature (°C)</label>
+                  <label className={labelClass}>{t("st_nti_temp_warn", "NTI Max Warning Temperature (°C)")}</label>
                   <div className="relative">
                     <input
                       type="number"
@@ -1145,11 +1145,11 @@ export const SystemSettingsTab: React.FC<SystemSettingsTabProps> = ({
                     />
                     <span className="absolute right-3.5 top-1/2 -translate-y-1/2 text-xs text-slate-400 font-mono">°C</span>
                   </div>
-                  <span className={hintClass}>Ambient rack temperatures exceeding this will trigger Warning status</span>
+                  <span className={hintClass}>{t("st_nti_temp_warn_hint", "Ambient rack temperatures exceeding this will trigger Warning status")}</span>
                 </div>
 
                 <div className="space-y-1">
-                  <label className={labelClass}>NTI Max Critical Temperature (°C)</label>
+                  <label className={labelClass}>{t("st_nti_temp_crit", "NTI Max Critical Temperature (°C)")}</label>
                   <div className="relative">
                     <input
                       type="number"
@@ -1164,11 +1164,11 @@ export const SystemSettingsTab: React.FC<SystemSettingsTabProps> = ({
                     />
                     <span className="absolute right-3.5 top-1/2 -translate-y-1/2 text-xs text-slate-400 font-mono">°C</span>
                   </div>
-                  <span className={hintClass}>Immediate thermal danger threshold for server room hardware</span>
+                  <span className={hintClass}>{t("st_nti_temp_crit_hint", "Immediate thermal danger threshold for server room hardware")}</span>
                 </div>
 
                 <div className="space-y-1">
-                  <label className={labelClass}>NTI Max Humidity Warning (%)</label>
+                  <label className={labelClass}>{t("st_nti_hum_warn", "NTI Max Humidity Warning (%)")}</label>
                   <div className="relative">
                     <input
                       type="number"
@@ -1183,11 +1183,11 @@ export const SystemSettingsTab: React.FC<SystemSettingsTabProps> = ({
                     />
                     <span className="absolute right-3.5 top-1/2 -translate-y-1/2 text-xs text-slate-400 font-mono">%</span>
                   </div>
-                  <span className={hintClass}>Condensation risk limit for data center air cooling units</span>
+                  <span className={hintClass}>{t("st_nti_hum_warn_hint", "Condensation risk limit for data center air cooling units")}</span>
                 </div>
 
                 <div className="space-y-1">
-                  <label className={labelClass}>UPS Battery Minimum Warning (%)</label>
+                  <label className={labelClass}>{t("st_ups_battery_min", "UPS Battery Minimum Warning (%)")}</label>
                   <div className="relative">
                     <input
                       type="number"
@@ -1202,7 +1202,7 @@ export const SystemSettingsTab: React.FC<SystemSettingsTabProps> = ({
                     />
                     <span className="absolute right-3.5 top-1/2 -translate-y-1/2 text-xs text-slate-400 font-mono">%</span>
                   </div>
-                  <span className={hintClass}>Triggers low-battery power warning if utility mains supply fails</span>
+                  <span className={hintClass}>{t("st_ups_battery_min_hint", "Triggers low-battery power warning if utility mains supply fails")}</span>
                 </div>
               </div>
             </div>
@@ -1214,10 +1214,10 @@ export const SystemSettingsTab: React.FC<SystemSettingsTabProps> = ({
               <div className="border-b border-slate-200 dark:border-slate-800 pb-4">
                 <h2 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
                   <Database className="w-5 h-5 text-indigo-600 dark:text-indigo-400" />
-                  Database Snapshots & Retention Maintenance
+                  {t("st_maint_section_title", "Database Snapshots & Retention Maintenance")}
                 </h2>
                 <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-                  Export backups, restore previous database images, and configure automated log pruning.
+                  {t("st_maint_section_desc", "Export backups, restore previous database images, and configure automated log pruning.")}
                 </p>
               </div>
 
@@ -1227,10 +1227,10 @@ export const SystemSettingsTab: React.FC<SystemSettingsTabProps> = ({
                   <div>
                     <h3 className="text-xs font-bold text-slate-900 dark:text-white flex items-center gap-2">
                       <Download className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
-                      Download Database Snapshot
+                      {t("st_dl_backup_title", "Download Database Snapshot")}
                     </h3>
                     <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1 leading-relaxed">
-                      Download a complete JSON backup archive containing all server nodes, cluster definitions, cron tasks, users, and SLA logs.
+                      {t("st_dl_backup_desc", "Download a complete JSON backup archive containing all server nodes, cluster definitions, cron tasks, users, and SLA logs.")}
                     </p>
                   </div>
                   <button
@@ -1239,7 +1239,7 @@ export const SystemSettingsTab: React.FC<SystemSettingsTabProps> = ({
                     className="flex items-center justify-center gap-2 py-2.5 px-4 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-xs font-bold transition-all shadow-md shadow-emerald-600/20 cursor-pointer"
                   >
                     <Download className="w-3.5 h-3.5" />
-                    <span>Download Backup File (.json)</span>
+                    <span>{t("st_dl_backup_btn", "Download Backup File (.json)")}</span>
                   </button>
                 </div>
 
@@ -1248,10 +1248,10 @@ export const SystemSettingsTab: React.FC<SystemSettingsTabProps> = ({
                   <div>
                     <h3 className="text-xs font-bold text-slate-900 dark:text-white flex items-center gap-2">
                       <Upload className="w-4 h-4 text-amber-600 dark:text-amber-400" />
-                      Restore Database Backup
+                      {t("st_restore_backup_title", "Restore Database Backup")}
                     </h3>
                     <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1 leading-relaxed">
-                      Upload and restore a previously exported JSON backup file.
+                      {t("st_restore_backup_desc", "Upload and restore a previously exported JSON backup file.")}
                     </p>
                   </div>
                   <div className="space-y-2">
@@ -1267,7 +1267,7 @@ export const SystemSettingsTab: React.FC<SystemSettingsTabProps> = ({
                       className="w-full flex items-center justify-center gap-2 py-2.5 px-4 bg-amber-600 hover:bg-amber-500 disabled:opacity-50 text-white rounded-xl text-xs font-bold transition-all shadow-md shadow-amber-600/20 cursor-pointer"
                     >
                       <Upload className={`w-3.5 h-3.5 ${restoring ? "animate-spin" : ""}`} />
-                      <span>{restoring ? "Restoring Database..." : "Upload & Restore"}</span>
+                      <span>{restoring ? t("st_restoring_btn", "Restoring Database...") : t("st_restore_backup_btn", "Upload & Restore")}</span>
                     </button>
                   </div>
                 </form>
@@ -1276,11 +1276,11 @@ export const SystemSettingsTab: React.FC<SystemSettingsTabProps> = ({
               <div className={`${subcardClass} space-y-4`}>
                 <h3 className="text-xs font-bold text-slate-900 dark:text-white flex items-center gap-2">
                   <Clock className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
-                  Automated Data Retention Policy
+                  {t("st_retention_title", "Automated Data Retention Policy")}
                 </h3>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div className="space-y-1">
-                    <label className={labelClass}>Prune Logs Older Than</label>
+                    <label className={labelClass}>{t("st_prune_logs", "Prune Logs Older Than")}</label>
                     <select
                       value={settings.maintenance.autoPruneLogsDays}
                       onChange={(e) => setSettings({
@@ -1289,17 +1289,17 @@ export const SystemSettingsTab: React.FC<SystemSettingsTabProps> = ({
                       })}
                       className={`${inputClass} font-semibold`}
                     >
-                      <option value="30">30 Days</option>
-                      <option value="60">60 Days</option>
-                      <option value="90">90 Days (Recommended)</option>
-                      <option value="180">180 Days (Half Year)</option>
-                      <option value="365">365 Days (1 Year)</option>
+                      <option value="30">{t("st_retention_30d", "30 Days")}</option>
+                      <option value="60">{t("st_retention_60d", "60 Days")}</option>
+                      <option value="90">{t("st_retention_90d", "90 Days (Recommended)")}</option>
+                      <option value="180">{t("st_retention_180d", "180 Days (Half Year)")}</option>
+                      <option value="365">{t("st_retention_365d", "365 Days (1 Year)")}</option>
                     </select>
-                    <span className={hintClass}>Stale ping latency probes and audit events will be purged periodically</span>
+                    <span className={hintClass}>{t("st_prune_logs_hint", "Stale ping latency probes and audit events will be purged periodically")}</span>
                   </div>
 
                   <div className="space-y-1">
-                    <label className={labelClass}>Maximum Auto-Backups to Retain</label>
+                    <label className={labelClass}>{t("st_backup_max", "Maximum Auto-Backups to Retain")}</label>
                     <input
                       type="number"
                       min={5}
@@ -1311,7 +1311,7 @@ export const SystemSettingsTab: React.FC<SystemSettingsTabProps> = ({
                       })}
                       className={`${inputClass} font-mono`}
                     />
-                    <span className={hintClass}>Oldest snapshot files in backups directory will be cleaned up</span>
+                    <span className={hintClass}>{t("st_backup_max_hint", "Oldest snapshot files in backups directory will be cleaned up")}</span>
                   </div>
                 </div>
               </div>
@@ -1321,7 +1321,7 @@ export const SystemSettingsTab: React.FC<SystemSettingsTabProps> = ({
           {/* Bottom Save Bar */}
           <div className="mt-8 pt-5 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between">
             <span className="text-xs text-slate-500 dark:text-slate-400">
-              Settings are persisted to local database storage immediately upon saving.
+              {t("st_footer_notice", "Settings are persisted to local database storage immediately upon saving.")}
             </span>
             <button
               type="button"
