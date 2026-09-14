@@ -7,6 +7,10 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <!-- Dynamic App Favicon & Icons -->
+    <link rel="icon" type="image/svg+xml" id="app-favicon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><defs><linearGradient id='g' x1='0%' y1='0%' x2='100%' y2='100%'><stop offset='0%' stop-color='%232563eb'/><stop offset='50%' stop-color='%234f46e5'/><stop offset='100%' stop-color='%237c3aed'/></linearGradient></defs><rect width='32' height='32' rx='8' fill='url(%23g)'/><path d='M16 6 L24 9.5 V15.5 C24 20.5 20.5 24.5 16 26 C11.5 24.5 8 20.5 8 15.5 V9.5 Z' fill='none' stroke='%23ffffff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/><path d='M12.5 16 L15 18.5 L20 13.5' fill='none' stroke='%23ffffff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/></svg>" />
+    <link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><defs><linearGradient id='g' x1='0%' y1='0%' x2='100%' y2='100%'><stop offset='0%' stop-color='%232563eb'/><stop offset='50%' stop-color='%234f46e5'/><stop offset='100%' stop-color='%237c3aed'/></linearGradient></defs><rect width='32' height='32' rx='8' fill='url(%23g)'/><path d='M16 6 L24 9.5 V15.5 C24 20.5 20.5 24.5 16 26 C11.5 24.5 8 20.5 8 15.5 V9.5 Z' fill='none' stroke='%23ffffff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/><path d='M12.5 16 L15 18.5 L20 13.5' fill='none' stroke='%23ffffff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/></svg>" />
+
     <script>
       (function() {
         try {
@@ -39,7 +43,7 @@
         }
       }, true);
 
-      // Early theme & accent initialization before first paint
+      // Early theme, accent, and favicon initialization before first paint
       (function() {
         try {
           var savedAccent = localStorage.getItem("app_accent") || "indigo";
@@ -47,6 +51,11 @@
           var savedTheme = localStorage.getItem("theme");
           if (savedTheme === "light") {
             document.documentElement.classList.add("light");
+          }
+          var savedFavicon = localStorage.getItem("app_favicon");
+          if (savedFavicon) {
+            var f = document.getElementById("app-favicon");
+            if (f) f.href = savedFavicon;
           }
         } catch(e) {}
       })();

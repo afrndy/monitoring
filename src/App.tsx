@@ -312,6 +312,7 @@ import { SshLoginModal } from "./components/modals/SshLoginModal";
 import { SftpFileManagerModal } from "./components/modals/SftpFileManagerModal";
 import { RdpCredentialModal } from "./components/modals/RdpCredentialModal";
 import { AddCronModal } from "./components/modals/AddCronModal";
+import { setAppFavicon } from "./utils/favicon";
 
 function formatDowntimeDuration(downSince?: string, fallbackTime?: string): string {
   const targetIso = downSince || fallbackTime;
@@ -469,6 +470,8 @@ export default function App() {
           // Apply language
           const lang = data.settings.general?.language || "en";
           document.documentElement.setAttribute("lang", lang === "id" ? "id" : "en");
+          // Apply favicon
+          setAppFavicon(data.settings.general?.logoUrl);
         }
       })
       .catch(() => {});
@@ -1866,12 +1869,13 @@ export default function App() {
     }
   }, [systemSettings]);
 
-  // Sync document title with systemName setting
+  // Sync document title and favicon with system settings
   useEffect(() => {
     if (systemSettings?.general?.systemName) {
       document.title = systemSettings.general.systemName;
     }
-  }, [systemSettings?.general?.systemName]);
+    setAppFavicon(systemSettings?.general?.logoUrl);
+  }, [systemSettings?.general?.systemName, systemSettings?.general?.logoUrl]);
 
   const addSystemNotification = useCallback((
     type: 'info' | 'warning' | 'error' | 'success',
