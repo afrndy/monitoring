@@ -254,6 +254,53 @@ export interface InterfaceStat {
   txSpeedKbps: number;
 }
 
+export interface MaintenanceWindow {
+  id: string;
+  title: string;
+  description?: string;
+  serverIds: string[];
+  startTime: string; // ISO string
+  endTime: string;   // ISO string
+  status: 'scheduled' | 'active' | 'completed' | 'cancelled';
+  createdBy?: string;
+  createdAt: string;
+}
+
+export interface AnomalyReport {
+  serverId: string;
+  serverName: string;
+  type: 'memory_leak' | 'cpu_spike' | 'disk_growth' | 'flapping';
+  severity: 'low' | 'medium' | 'high' | 'critical';
+  title: string;
+  description: string;
+  recommendation: string;
+  detectedAt: string;
+  metrics?: {
+    currentVal?: number;
+    baselineVal?: number;
+    projectedDaysToFull?: number;
+    confidenceScore?: number;
+  };
+}
+
+export interface DiscordNotificationConfig {
+  enabled: boolean;
+  webhookUrl: string;
+}
+
+export interface SlackNotificationConfig {
+  enabled: boolean;
+  webhookUrl: string;
+  channel?: string;
+}
+
+export interface WhatsAppNotificationConfig {
+  enabled: boolean;
+  gatewayUrl: string; // e.g., https://api.fonnte.com/send or Waha endpoint
+  apiKey: string;
+  targetNumber: string; // e.g., 6281234567890
+}
+
 export interface SystemSettings {
   general: {
     systemName: string;
@@ -315,6 +362,9 @@ export interface SystemSettings {
       notifyOnDown: boolean;
       notifyOnRecovery: boolean;
     };
+    discord?: DiscordNotificationConfig;
+    slack?: SlackNotificationConfig;
+    whatsapp?: WhatsAppNotificationConfig;
     webhook: {
       enabled: boolean;
       webhookUrl: string;
@@ -336,3 +386,4 @@ export interface SystemSettings {
     autoPruneBackupsMax: number;
   };
 }
+

@@ -10,6 +10,9 @@ import { SlaController } from "./controllers/SlaController";
 import { NotificationController } from "./controllers/NotificationController";
 import { DatabaseQueryController } from "./controllers/DatabaseQueryController";
 import { SslController } from "./controllers/SslController";
+import { PublicStatusController } from "./controllers/PublicStatusController";
+import { MaintenanceController } from "./controllers/MaintenanceController";
+import { AnomalyController } from "./controllers/AnomalyController";
 
 export class ServerApp {
   private app: Express;
@@ -25,6 +28,9 @@ export class ServerApp {
   private notificationController: NotificationController;
   private databaseQueryController: DatabaseQueryController;
   private sslController: SslController;
+  private publicStatusController: PublicStatusController;
+  private maintenanceController: MaintenanceController;
+  private anomalyController: AnomalyController;
 
   constructor() {
     this.app = express();
@@ -41,6 +47,9 @@ export class ServerApp {
     this.notificationController = new NotificationController(this.notificationService, this.dbService);
     this.databaseQueryController = new DatabaseQueryController(this.dbService, this.sshService);
     this.sslController = new SslController(this.dbService, this.notificationService);
+    this.publicStatusController = new PublicStatusController(() => this.dbService.getData());
+    this.maintenanceController = new MaintenanceController(() => this.dbService.getData(), (d) => this.dbService.saveData(d));
+    this.anomalyController = new AnomalyController(() => this.dbService.getData());
   }
 
   public registerRoutes(expressApp?: Express): void {
@@ -53,7 +62,21 @@ export class ServerApp {
     this.notificationController.registerRoutes(targetApp);
     this.databaseQueryController.registerRoutes(targetApp);
     this.sslController.registerRoutes(targetApp);
+
+    // Register Public Status Page route
+    targetApp.get("/api/public/status", this.publicStatusController.getPublicStatus);
+
+    // Register Maintenance routes
+    targetApp.get("/api/maintenance/windows", this.maintenanceController.getWindows);
+    targetApp.post("/api/maintenance/windows", this.maintenanceController.createWindow);
+    targetApp.put("/api/maintenance/windows/:id", this.maintenanceController.updateWindow);
+    targetApp.delete("/api/maintenance/windows/:id", this.maintenanceController.deleteWindow);
+
+    // Register Anomaly Detection routes
+    targetApp.get("/api/anomalies", this.anomalyController.getAllAnomalies);
+    targetApp.get("/api/anomalies/:serverId", this.anomalyController.getServerAnomalies);
   }
+
 
   public getExpressApp(): Express {
     return this.app;

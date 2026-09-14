@@ -127,8 +127,10 @@ import {
   getBandwidthInterfaces,
   getBandwidthHistory,
   runInternetSpeedtest,
-  runLocalSpeedtest
+  runLocalSpeedtest,
+  getAnomalies
 } from "./lib/api";
+
 
 import { 
   LiveDowntimeTimer, 
@@ -307,7 +309,10 @@ import { DatabaseQueryMonitorTab } from "./components/tabs/DatabaseQueryMonitorT
 import { MonitorServiceTab } from "./components/tabs/MonitorServiceTab";
 import { ListServerTab } from "./components/tabs/ListServerTab";
 import { SystemSettingsTab } from "./components/tabs/SystemSettingsTab";
+import { PublicStatusPage } from "./components/PublicStatusPage";
+import { MaintenanceModal } from "./components/MaintenanceModal";
 import { ServerDowntimeHistoryModal } from "./components/modals/ServerDowntimeHistoryModal";
+
 import { SshLoginModal } from "./components/modals/SshLoginModal";
 import { SftpFileManagerModal } from "./components/modals/SftpFileManagerModal";
 import { RdpCredentialModal } from "./components/modals/RdpCredentialModal";
@@ -437,9 +442,34 @@ export default function App() {
     setActiveTab(tab);
   };
 
+  // Enterprise Enhancements States
+  const [showPublicStatus, setShowPublicStatus] = useState<boolean>(() => {
+    try {
+      return window.location.search.includes("view=status");
+    } catch {
+      return false;
+    }
+  });
+  const [isMaintenanceModalOpen, setIsMaintenanceModalOpen] = useState<boolean>(false);
+  const [anomalies, setAnomalies] = useState<any[]>([]);
+
+  // Periodic Anomaly Detection Poller
+  useEffect(() => {
+    const fetchAnomalies = async () => {
+      try {
+        const res = await getAnomalies();
+        setAnomalies(res || []);
+      } catch (_) {}
+    };
+    fetchAnomalies();
+    const timer = setInterval(fetchAnomalies, 45000);
+    return () => clearInterval(timer);
+  }, []);
+
   // State Management
   const [servers, setServers] = useState<Server[]>([]);
   const serversRef = useRef(servers);
+
   const prevServerStatusMapRef = useRef<Map<string, string>>(new Map());
   const isInitialServerLoadRef = useRef<boolean>(true);
   useEffect(() => {
@@ -3801,6 +3831,14 @@ remoteapplicationmode:i:0
     return activeFullSlaData.slice(start, end + 1);
   }, [activeFullSlaData, zoomLeft, zoomRight]);
 
+  if (showPublicStatus) {
+    return (
+      <PublicStatusPage
+        onBackToDashboard={currentUser ? () => setShowPublicStatus(false) : undefined}
+      />
+    );
+  }
+
   if (!currentUser) {
     return (
       <div className="min-h-screen bg-[#0a0a0b] text-slate-200 flex items-center justify-center font-sans overflow-x-hidden antialiased p-4 relative">
@@ -3809,19 +3847,30 @@ remoteapplicationmode:i:0
         <div className="absolute bottom-1/4 right-1/4 w-96 h-96 bg-emerald-600/10 rounded-full blur-[120px] pointer-events-none"></div>
 
         <div className="login-card-container w-full max-w-md bg-[#141416]/80 backdrop-blur-xl border border-slate-800/80 rounded-3xl p-8 shadow-2xl relative z-10">
-          {/* Theme Toggle Button on Login Screen */}
-          <button
-            type="button"
-            onClick={toggleTheme}
-            className="login-theme-toggle absolute top-6 right-6 p-2.5 bg-slate-900/80 hover:bg-slate-800 rounded-xl border border-slate-800 text-slate-300 hover:text-white transition-all cursor-pointer flex items-center justify-center shadow-sm"
-            title={theme === "light" ? "Switch to Dark Mode" : "Switch to Light Mode"}
-          >
-            {theme === "light" ? (
-              <Moon className="w-4 h-4 text-indigo-400" />
-            ) : (
-              <Sun className="w-4 h-4 text-amber-400" />
-            )}
-          </button>
+          {/* Theme Toggle & Public Status Button on Login Screen */}
+          <div className="absolute top-6 right-6 flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setShowPublicStatus(true)}
+              className="p-2.5 bg-slate-900/80 hover:bg-slate-800 rounded-xl border border-slate-800 text-blue-400 hover:text-white transition-all cursor-pointer flex items-center justify-center shadow-sm"
+              title="View Public Status Page"
+            >
+              <Globe className="w-4 h-4" />
+            </button>
+            <button
+              type="button"
+              onClick={toggleTheme}
+              className="login-theme-toggle p-2.5 bg-slate-900/80 hover:bg-slate-800 rounded-xl border border-slate-800 text-slate-300 hover:text-white transition-all cursor-pointer flex items-center justify-center shadow-sm"
+              title={theme === "light" ? "Switch to Dark Mode" : "Switch to Light Mode"}
+            >
+              {theme === "light" ? (
+                <Moon className="w-4 h-4 text-indigo-400" />
+              ) : (
+                <Sun className="w-4 h-4 text-amber-400" />
+              )}
+            </button>
+          </div>
+
 
           <div className="flex flex-col items-center text-center mb-8">
             <div className={`w-28 h-28 sm:w-32 sm:h-32 rounded-3xl flex items-center justify-center mb-4 overflow-hidden ${
@@ -4545,7 +4594,29 @@ remoteapplicationmode:i:0
         {/* HEADER AREA */}
         <header className="flex flex-row justify-end items-center gap-3 pb-1 border-b-0 w-full">
 
-          <div className="flex flex-wrap items-center gap-3">
+          <div className="flex flex-wrap items-center gap-2.5">
+            {/* Public Status Page Button */}
+            <button
+              type="button"
+              onClick={() => setShowPublicStatus(true)}
+              className="px-3 py-2 bg-blue-600/15 hover:bg-blue-600/25 text-blue-400 border border-blue-500/30 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer shadow-sm active:scale-95"
+              title="Buka Public Status Page"
+            >
+              <Globe className="w-3.5 h-3.5 text-blue-400" />
+              <span className="hidden sm:inline">Status Publik</span>
+            </button>
+
+            {/* Maintenance Windows Button */}
+            <button
+              type="button"
+              onClick={() => setIsMaintenanceModalOpen(true)}
+              className="px-3 py-2 bg-slate-900/80 hover:bg-slate-800 text-slate-300 hover:text-white border border-slate-800 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer shadow-sm active:scale-95"
+              title="Jadwal Pemeliharaan (Maintenance Windows)"
+            >
+              <Calendar className="w-3.5 h-3.5 text-amber-400" />
+              <span className="hidden sm:inline">Maintenance</span>
+            </button>
+
             {/* Theme Toggle Button (Dark / Light Mode) */}
             <button
               type="button"
@@ -4560,6 +4631,7 @@ remoteapplicationmode:i:0
                 <Sun className="w-4 h-4 text-amber-400" />
               )}
             </button>
+
 
             {/* Notification Bell Center */}
             <div className="relative no-print" ref={notifRef}>
@@ -4715,6 +4787,30 @@ remoteapplicationmode:i:0
           </div>
         </header>
 
+        {/* ANOMALY DETECTION ALERT BANNER */}
+        {anomalies.length > 0 && (
+          <div className="p-4 rounded-2xl bg-purple-950/30 border border-purple-500/40 text-purple-200 text-xs flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 shadow-lg shadow-purple-950/40">
+            <div className="flex items-center gap-3">
+              <div className="w-8 h-8 rounded-xl bg-purple-500/20 border border-purple-500/30 flex items-center justify-center text-purple-400 shrink-0">
+                <Zap className="w-4 h-4" />
+              </div>
+              <div>
+                <span className="font-bold text-white block text-sm">
+                  🧠 Heuristic Anomaly Warning: {anomalies[0]?.title}
+                </span>
+                <span className="text-purple-300/80 text-xs">
+                  Node <strong className="text-white">{anomalies[0]?.serverName}</strong>: {anomalies[0]?.description} (Rekomendasi: {anomalies[0]?.recommendation})
+                </span>
+              </div>
+            </div>
+            <div className="flex items-center gap-2 self-end sm:self-center">
+              <span className="px-2.5 py-1 rounded-lg text-[10px] font-bold uppercase bg-purple-500/20 text-purple-300 border border-purple-500/30">
+                {anomalies[0]?.severity || "Warning"}
+              </span>
+            </div>
+          </div>
+        )}
+
         {/* BANNERS FOR ERROR OR SUCCESS MESSAGE */}
         {errorMsg && (
           <div id="error-banner" className="bg-rose-500/10 border border-rose-500/20 text-rose-400 p-4 rounded-xl flex items-center gap-3">
@@ -4722,6 +4818,7 @@ remoteapplicationmode:i:0
             <p className="text-sm">{errorMsg}</p>
           </div>
         )}
+
 
         {successMsg && (
           <div id="success-banner" className="bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 p-4 rounded-xl flex items-center gap-3">
@@ -8611,6 +8708,17 @@ remoteapplicationmode:i:0
         </div>
       )}
 
+      {/* ========================================= */}
+      {/* MODAL JADWAL PEMELIHARAAN (MAINTENANCE)   */}
+      {/* ========================================= */}
+      <MaintenanceModal
+        isOpen={isMaintenanceModalOpen}
+        onClose={() => setIsMaintenanceModalOpen(false)}
+        servers={servers}
+      />
+
+
     </div>
   );
 }
+

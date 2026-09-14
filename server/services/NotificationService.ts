@@ -1,6 +1,7 @@
 import http from "http";
 import https from "https";
 import nodemailer from "nodemailer";
+import { AnomalyReport } from "../../src/types";
 
 export interface TelegramConfig {
   enabled: boolean;
@@ -11,6 +12,19 @@ export interface TelegramConfig {
 export interface DiscordConfig {
   enabled: boolean;
   webhookUrl: string;
+}
+
+export interface SlackConfig {
+  enabled: boolean;
+  webhookUrl: string;
+  channel?: string;
+}
+
+export interface WhatsAppConfig {
+  enabled: boolean;
+  gatewayUrl: string; // e.g., https://api.fonnte.com/send or Waha endpoint
+  apiKey: string;
+  targetNumber: string; // e.g., 6281234567890
 }
 
 export interface WebhookConfig {
@@ -33,6 +47,8 @@ export interface EmailConfig {
 export interface NotificationSettings {
   telegram: TelegramConfig;
   discord: DiscordConfig;
+  slack?: SlackConfig;
+  whatsapp?: WhatsAppConfig;
   webhook: WebhookConfig;
   email: EmailConfig;
 }
@@ -40,7 +56,7 @@ export interface NotificationSettings {
 export interface AlertPayload {
   serverName: string;
   serverIp: string;
-  status: "UP" | "DOWN" | "WARNING";
+  status: "UP" | "DOWN" | "WARNING" | "ANOMALY";
   latency?: number;
   message: string;
   timestamp: string;
@@ -51,13 +67,15 @@ export class NotificationService {
   private settings: NotificationSettings = {
     telegram: { enabled: false, botToken: "", chatId: "" },
     discord: { enabled: false, webhookUrl: "" },
+    slack: { enabled: false, webhookUrl: "" },
+    whatsapp: { enabled: false, gatewayUrl: "https://api.fonnte.com/send", apiKey: "", targetNumber: "" },
     webhook: { enabled: false, url: "" },
     email: { enabled: false, host: "", port: 587, secure: false, user: "", pass: "", from: "", to: "" }
   };
 
   constructor(initialSettings?: NotificationSettings) {
     if (initialSettings) {
-      this.settings = initialSettings;
+      this.settings = { ...this.settings, ...initialSettings };
     }
   }
 
@@ -81,6 +99,12 @@ export class NotificationService {
     if (this.settings.discord?.enabled) {
       results.discord = await this.sendDiscordAlert(alert);
     }
+    if (this.settings.slack?.enabled) {
+      results.slack = await this.sendSlackAlert(alert);
+    }
+    if (this.settings.whatsapp?.enabled) {
+      results.whatsapp = await this.sendWhatsAppAlert(alert);
+    }
     if (this.settings.webhook?.enabled) {
       results.webhook = await this.sendGenericWebhook(alert);
     }
@@ -100,10 +124,10 @@ export class NotificationService {
       return { success: false, error: "Telegram botToken atau chatId belum diisi" };
     }
 
-    const emoji = alert.status === "UP" ? "🟢" : alert.status === "DOWN" ? "🔴" : "⚠️";
+    const emoji = alert.status === "UP" ? "🟢" : alert.status === "DOWN" ? "🔴" : alert.status === "ANOMALY" ? "🧠" : "⚠️";
     const text = `${emoji} *ServerGuard Alert: ${alert.status}*\n\n` +
       `🖥 *Server:* \`${alert.serverName}\`\n` +
-      `🌐 *IP:* \`${alert.serverIp}\`\n` +
+      `🌐 *IP / Host:* \`${alert.serverIp}\`\n` +
       `⏱ *Latency:* ${alert.latency !== undefined ? `${alert.latency} ms` : "N/A"}\n` +
       `📝 *Pesan:* ${alert.message}\n` +
       `🕒 *Waktu:* ${alert.timestamp}`;
@@ -154,11 +178,11 @@ export class NotificationService {
    */
   public async sendDiscordAlert(alert: AlertPayload, overrideConfig?: DiscordConfig): Promise<{ success: boolean; error?: string }> {
     const config = overrideConfig || this.settings.discord;
-    if (!config.webhookUrl) {
+    if (!config?.webhookUrl) {
       return { success: false, error: "Discord webhookUrl belum diisi" };
     }
 
-    const color = alert.status === "UP" ? 0x22c55e : alert.status === "DOWN" ? 0xef4444 : 0xf59e0b;
+    const color = alert.status === "UP" ? 0x22c55e : alert.status === "DOWN" ? 0xef4444 : alert.status === "ANOMALY" ? 0xa855f7 : 0xf59e0b;
     const postData = JSON.stringify({
       username: "ServerGuard Monitor",
       avatar_url: "https://raw.githubusercontent.com/lucide-icons/lucide/main/icons/shield-check.png",
@@ -168,7 +192,7 @@ export class NotificationService {
           color: color,
           fields: [
             { name: "Server Name", value: alert.serverName, inline: true },
-            { name: "IP Address", value: alert.serverIp, inline: true },
+            { name: "IP / Host", value: alert.serverIp, inline: true },
             { name: "Latency", value: alert.latency !== undefined ? `${alert.latency} ms` : "N/A", inline: true },
             { name: "Message", value: alert.message, inline: false },
             { name: "Timestamp", value: alert.timestamp, inline: false }
@@ -178,42 +202,125 @@ export class NotificationService {
       ]
     });
 
-    return new Promise((resolve) => {
-      const url = new URL(config.webhookUrl);
-      const isHttps = url.protocol === "https:";
-      const client = isHttps ? https : http;
+    return this.postJson(config.webhookUrl, postData, "Discord Webhook");
+  }
 
-      const req = client.request(
-        config.webhookUrl,
+  /**
+   * Send alert via Slack Webhook
+   */
+  public async sendSlackAlert(alert: AlertPayload, overrideConfig?: SlackConfig): Promise<{ success: boolean; error?: string }> {
+    const config = overrideConfig || this.settings.slack;
+    if (!config?.webhookUrl) {
+      return { success: false, error: "Slack webhookUrl belum diisi" };
+    }
+
+    const emoji = alert.status === "UP" ? ":large_green_circle:" : alert.status === "DOWN" ? ":red_circle:" : alert.status === "ANOMALY" ? ":brain:" : ":warning:";
+    const color = alert.status === "UP" ? "#22c55e" : alert.status === "DOWN" ? "#ef4444" : alert.status === "ANOMALY" ? "#a855f7" : "#f59e0b";
+
+    const postData = JSON.stringify({
+      text: `${emoji} *ServerGuard Alert: ${alert.status}* - ${alert.serverName}`,
+      attachments: [
         {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            "Content-Length": Buffer.byteLength(postData)
-          },
-          timeout: 8000
-        },
-        (res) => {
-          let body = "";
-          res.on("data", (c) => (body += c));
-          res.on("end", () => {
-            if (res.statusCode && res.statusCode >= 200 && res.statusCode < 300) {
-              resolve({ success: true });
-            } else {
-              resolve({ success: false, error: `Discord Webhook error (${res.statusCode}): ${body}` });
+          color: color,
+          blocks: [
+            {
+              type: "section",
+              fields: [
+                { type: "mrkdwn", text: `*Server:*\n${alert.serverName}` },
+                { type: "mrkdwn", text: `*IP/Host:*\n${alert.serverIp}` },
+                { type: "mrkdwn", text: `*Status:*\n${alert.status}` },
+                { type: "mrkdwn", text: `*Latency:*\n${alert.latency !== undefined ? `${alert.latency} ms` : "N/A"}` }
+              ]
+            },
+            {
+              type: "section",
+              text: { type: "mrkdwn", text: `*Pesan:*\n${alert.message}` }
+            },
+            {
+              type: "context",
+              elements: [{ type: "mrkdwn", text: `🕒 ${alert.timestamp} | ServerGuard Monitor` }]
             }
-          });
+          ]
         }
-      );
+      ]
+    });
 
-      req.on("error", (err) => resolve({ success: false, error: err.message }));
-      req.on("timeout", () => {
-        req.destroy();
-        resolve({ success: false, error: "Timeout sending to Discord Webhook" });
-      });
+    return this.postJson(config.webhookUrl, postData, "Slack Webhook");
+  }
 
-      req.write(postData);
-      req.end();
+  /**
+   * Send alert via WhatsApp Gateway (Fonnte / Waha REST API format)
+   */
+  public async sendWhatsAppAlert(alert: AlertPayload, overrideConfig?: WhatsAppConfig): Promise<{ success: boolean; error?: string }> {
+    const config = overrideConfig || this.settings.whatsapp;
+    if (!config?.gatewayUrl || !config?.targetNumber) {
+      return { success: false, error: "WhatsApp Gateway URL atau target number belum diisi" };
+    }
+
+    const emoji = alert.status === "UP" ? "🟢" : alert.status === "DOWN" ? "🔴" : alert.status === "ANOMALY" ? "🧠" : "⚠️";
+    const message = `${emoji} *SERVERGUARD NOTIFIKASI*\n` +
+      `━━━━━━━━━━━━━━━━━━\n` +
+      `*Status:* ${alert.status}\n` +
+      `*Server:* ${alert.serverName}\n` +
+      `*IP/Host:* ${alert.serverIp}\n` +
+      `*Latency:* ${alert.latency !== undefined ? `${alert.latency} ms` : "N/A"}\n` +
+      `*Pesan:* ${alert.message}\n` +
+      `*Waktu:* ${alert.timestamp}\n` +
+      `━━━━━━━━━━━━━━━━━━\n` +
+      `_ServerGuard Enterprise Monitoring_`;
+
+    const postData = JSON.stringify({
+      target: config.targetNumber,
+      message: message,
+      // For Waha API compatibility
+      chatId: `${config.targetNumber.replace(/\+/g, "")}@c.us`,
+      text: message
+    });
+
+    const headers: Record<string, string | number> = {
+      "Content-Type": "application/json",
+      "Content-Length": Buffer.byteLength(postData)
+    };
+    if (config.apiKey) {
+      headers["Authorization"] = config.apiKey;
+    }
+
+    return new Promise((resolve) => {
+      try {
+        const url = new URL(config.gatewayUrl);
+        const client = url.protocol === "https:" ? https : http;
+
+        const req = client.request(
+          config.gatewayUrl,
+          {
+            method: "POST",
+            headers: headers,
+            timeout: 8000
+          },
+          (res) => {
+            let body = "";
+            res.on("data", (c) => (body += c));
+            res.on("end", () => {
+              if (res.statusCode && res.statusCode >= 200 && res.statusCode < 300) {
+                resolve({ success: true });
+              } else {
+                resolve({ success: false, error: `WhatsApp Gateway returned status ${res.statusCode}: ${body}` });
+              }
+            });
+          }
+        );
+
+        req.on("error", (err) => resolve({ success: false, error: err.message }));
+        req.on("timeout", () => {
+          req.destroy();
+          resolve({ success: false, error: "Timeout WhatsApp Gateway request" });
+        });
+
+        req.write(postData);
+        req.end();
+      } catch (err: any) {
+        resolve({ success: false, error: err.message || "Invalid Gateway URL" });
+      }
     });
   }
 
@@ -231,44 +338,55 @@ export class NotificationService {
       ...alert
     });
 
+    return this.postJson(config.url, postData, "Generic Webhook", config.secretKey ? { "X-ServerGuard-Secret": config.secretKey } : undefined);
+  }
+
+  /**
+   * Helper function for HTTP/HTTPS POST
+   */
+  private postJson(targetUrl: string, postData: string, serviceName: string, extraHeaders?: Record<string, string>): Promise<{ success: boolean; error?: string }> {
     return new Promise((resolve) => {
-      const url = new URL(config.url);
-      const isHttps = url.protocol === "https:";
-      const client = isHttps ? https : http;
+      try {
+        const url = new URL(targetUrl);
+        const client = url.protocol === "https:" ? https : http;
 
-      const headers: Record<string, string | number> = {
-        "Content-Type": "application/json",
-        "Content-Length": Buffer.byteLength(postData)
-      };
-      if (config.secretKey) {
-        headers["X-ServerGuard-Secret"] = config.secretKey;
-      }
+        const headers: Record<string, string | number> = {
+          "Content-Type": "application/json",
+          "Content-Length": Buffer.byteLength(postData),
+          ...(extraHeaders || {})
+        };
 
-      const req = client.request(
-        config.url,
-        {
-          method: "POST",
-          headers: headers,
-          timeout: 8000
-        },
-        (res) => {
-          res.resume();
-          if (res.statusCode && res.statusCode >= 200 && res.statusCode < 300) {
-            resolve({ success: true });
-          } else {
-            resolve({ success: false, error: `Webhook returned status ${res.statusCode}` });
+        const req = client.request(
+          targetUrl,
+          {
+            method: "POST",
+            headers: headers,
+            timeout: 8000
+          },
+          (res) => {
+            let body = "";
+            res.on("data", (c) => (body += c));
+            res.on("end", () => {
+              if (res.statusCode && res.statusCode >= 200 && res.statusCode < 300) {
+                resolve({ success: true });
+              } else {
+                resolve({ success: false, error: `${serviceName} error (${res.statusCode}): ${body}` });
+              }
+            });
           }
-        }
-      );
+        );
 
-      req.on("error", (err) => resolve({ success: false, error: err.message }));
-      req.on("timeout", () => {
-        req.destroy();
-        resolve({ success: false, error: "Timeout sending to webhook" });
-      });
+        req.on("error", (err) => resolve({ success: false, error: err.message }));
+        req.on("timeout", () => {
+          req.destroy();
+          resolve({ success: false, error: `Timeout sending to ${serviceName}` });
+        });
 
-      req.write(postData);
-      req.end();
+        req.write(postData);
+        req.end();
+      } catch (err: any) {
+        resolve({ success: false, error: err.message || `Invalid ${serviceName} URL` });
+      }
     });
   }
 
@@ -337,11 +455,6 @@ export class NotificationService {
     expiryDate: string,
     issuer?: string
   ): Promise<{ success: boolean; error?: string }> {
-    const config = this.settings.telegram;
-    if (!config.botToken || !config.chatId) {
-      return { success: false, error: "Telegram botToken atau chatId belum dikonfigurasi" };
-    }
-
     const isExpired = daysRemaining <= 0;
     const isCrit = daysRemaining <= 7;
     const emoji = isExpired ? "🚨" : isCrit ? "⚠️" : "ℹ️";
@@ -355,42 +468,63 @@ export class NotificationService {
       (issuer ? `🏢 *Issuer:* \`${issuer}\`\n` : "") +
       `🕒 *Waktu Pengecekan:* ${new Date().toISOString()}`;
 
-    const postData = JSON.stringify({
-      chat_id: config.chatId,
-      text: text,
-      parse_mode: "Markdown"
-    });
-
-    return new Promise((resolve) => {
-      const req = https.request(
-        `https://api.telegram.org/bot${config.botToken}/sendMessage`,
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            "Content-Length": Buffer.byteLength(postData)
-          },
-          timeout: 8000
-        },
-        (res) => {
-          let body = "";
-          res.on("data", (chunk) => (body += chunk));
-          res.on("end", () => {
-            if (res.statusCode && res.statusCode >= 200 && res.statusCode < 300) {
-              resolve({ success: true });
-            } else {
-              resolve({ success: false, error: `Telegram API error (${res.statusCode}): ${body}` });
-            }
-          });
-        }
-      );
-      req.on("error", (err) => resolve({ success: false, error: err.message }));
-      req.on("timeout", () => {
-        req.destroy();
-        resolve({ success: false, error: "Request timeout to Telegram API" });
+    // Dispatch to Telegram
+    if (this.settings.telegram?.enabled && this.settings.telegram.botToken && this.settings.telegram.chatId) {
+      const postData = JSON.stringify({
+        chat_id: this.settings.telegram.chatId,
+        text: text,
+        parse_mode: "Markdown"
       });
-      req.write(postData);
-      req.end();
+
+      try {
+        await new Promise((resolve) => {
+          const req = https.request(
+            `https://api.telegram.org/bot${this.settings.telegram.botToken}/sendMessage`,
+            {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+                "Content-Length": Buffer.byteLength(postData)
+              },
+              timeout: 8000
+            },
+            (res) => {
+              res.resume();
+              resolve(true);
+            }
+          );
+          req.on("error", () => resolve(false));
+          req.on("timeout", () => { req.destroy(); resolve(false); });
+          req.write(postData);
+          req.end();
+        });
+      } catch (_) {}
+    }
+
+    // Also dispatch to Discord if enabled
+    if (this.settings.discord?.enabled) {
+      await this.sendDiscordAlert({
+        serverName: serverName,
+        serverIp: serverHost,
+        status: isExpired ? "DOWN" : "WARNING",
+        message: `Sertifikat SSL ${isExpired ? "telah kadaluarsa!" : `tersisa ${daysRemaining} hari lagi (Expired: ${expiryDate})`}`,
+        timestamp: new Date().toISOString()
+      });
+    }
+
+    return { success: true };
+  }
+
+  /**
+   * Dispatch Anomaly & Memory Leak Alerts across active notification channels
+   */
+  public async sendAnomalyAlert(anomaly: AnomalyReport): Promise<{ [key: string]: { success: boolean; error?: string } }> {
+    return this.dispatchAlert({
+      serverName: anomaly.serverName,
+      serverIp: anomaly.serverId,
+      status: "ANOMALY",
+      message: `[${anomaly.severity.toUpperCase()}] ${anomaly.title}: ${anomaly.description} Rekomendasi: ${anomaly.recommendation}`,
+      timestamp: anomaly.detectedAt
     });
   }
 }

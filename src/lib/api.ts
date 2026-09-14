@@ -564,5 +564,107 @@ export async function deleteExclusion(id: string): Promise<{ success: boolean; m
   return res.json();
 }
 
+// Public Status API
+export async function getPublicStatus(): Promise<any> {
+  const res = await fetch("/api/public/status");
+  if (!res.ok) throw new Error("Failed to fetch public status");
+  return res.json();
+}
+
+// Maintenance Windows APIs
+export async function getMaintenanceWindows(): Promise<any[]> {
+  const res = await fetch("/api/maintenance/windows");
+  if (!res.ok) throw new Error("Failed to fetch maintenance windows");
+  const data = await res.json();
+  return data.windows || [];
+}
+
+export async function createMaintenanceWindow(windowData: {
+  title: string;
+  description?: string;
+  serverIds: string[];
+  startTime: string;
+  endTime: string;
+}): Promise<any> {
+  const res = await fetch("/api/maintenance/windows", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(windowData)
+  });
+  if (!res.ok) {
+    const err = await res.json();
+    throw new Error(err.error || "Failed to create maintenance window");
+  }
+  return res.json();
+}
+
+export async function updateMaintenanceWindow(id: string, windowData: any): Promise<any> {
+  const res = await fetch(`/api/maintenance/windows/${id}`, {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(windowData)
+  });
+  if (!res.ok) {
+    const err = await res.json();
+    throw new Error(err.error || "Failed to update maintenance window");
+  }
+  return res.json();
+}
+
+export async function deleteMaintenanceWindow(id: string): Promise<any> {
+  const res = await fetch(`/api/maintenance/windows/${id}`, {
+    method: "DELETE"
+  });
+  if (!res.ok) {
+    const err = await res.json();
+    throw new Error(err.error || "Failed to delete maintenance window");
+  }
+  return res.json();
+}
+
+// Heuristic Anomaly APIs
+export async function getAnomalies(): Promise<any[]> {
+  const res = await fetch("/api/anomalies");
+  if (!res.ok) throw new Error("Failed to fetch anomalies");
+  const data = await res.json();
+  return data.anomalies || [];
+}
+
+export async function getServerAnomalies(serverId: string): Promise<any[]> {
+  const res = await fetch(`/api/anomalies/${serverId}`);
+  if (!res.ok) throw new Error("Failed to fetch server anomalies");
+  const data = await res.json();
+  return data.anomalies || [];
+}
+
+// Multi-Channel Test Notifications
+export async function testDiscordNotification(webhookUrl: string): Promise<{ success: boolean; message?: string; error?: string }> {
+  const res = await fetch("/api/settings/test-discord", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ webhookUrl })
+  });
+  return res.json();
+}
+
+export async function testSlackNotification(webhookUrl: string, channel?: string): Promise<{ success: boolean; message?: string; error?: string }> {
+  const res = await fetch("/api/settings/test-slack", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ webhookUrl, channel })
+  });
+  return res.json();
+}
+
+export async function testWhatsAppNotification(gatewayUrl: string, apiKey: string, targetNumber: string): Promise<{ success: boolean; message?: string; error?: string }> {
+  const res = await fetch("/api/settings/test-whatsapp", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ gatewayUrl, apiKey, targetNumber })
+  });
+  return res.json();
+}
+
+
 
 

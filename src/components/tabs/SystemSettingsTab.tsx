@@ -50,9 +50,13 @@ export const SystemSettingsTab: React.FC<SystemSettingsTabProps> = ({
   const [loading, setLoading] = useState<boolean>(true);
   const [saving, setSaving] = useState<boolean>(false);
   const [testingTg, setTestingTg] = useState<boolean>(false);
+  const [testingDiscord, setTestingDiscord] = useState<boolean>(false);
+  const [testingSlack, setTestingSlack] = useState<boolean>(false);
+  const [testingWhatsapp, setTestingWhatsapp] = useState<boolean>(false);
   const [settings, setSettings] = useState<SystemSettings | null>(null);
   const [restoreFile, setRestoreFile] = useState<File | null>(null);
   const [restoring, setRestoring] = useState<boolean>(false);
+
 
   // Active language helper
   const currentLang: Language = (settings?.general?.language as Language) || "en";
@@ -158,6 +162,89 @@ export const SystemSettingsTab: React.FC<SystemSettingsTabProps> = ({
       setTestingTg(false);
     }
   };
+
+  const handleTestDiscord = async () => {
+    if (!settings?.notifications?.discord?.webhookUrl) {
+      if (onSaveNotification) onSaveNotification("error", "Harap isi Discord Webhook URL terlebih dahulu.");
+      return;
+    }
+    try {
+      setTestingDiscord(true);
+      const res = await fetch("/api/settings/test-discord", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ webhookUrl: settings.notifications.discord.webhookUrl })
+      });
+      const data = await res.json();
+      if (data.success) {
+        if (onSaveNotification) onSaveNotification("success", "Discord test alert berhasil dikirim! Periksa channel Discord Anda.");
+      } else {
+        if (onSaveNotification) onSaveNotification("error", data.error || "Discord test failed");
+      }
+    } catch (err: any) {
+      if (onSaveNotification) onSaveNotification("error", err.message);
+    } finally {
+      setTestingDiscord(false);
+    }
+  };
+
+  const handleTestSlack = async () => {
+    if (!settings?.notifications?.slack?.webhookUrl) {
+      if (onSaveNotification) onSaveNotification("error", "Harap isi Slack Webhook URL terlebih dahulu.");
+      return;
+    }
+    try {
+      setTestingSlack(true);
+      const res = await fetch("/api/settings/test-slack", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          webhookUrl: settings.notifications.slack.webhookUrl,
+          channel: settings.notifications.slack.channel
+        })
+      });
+      const data = await res.json();
+      if (data.success) {
+        if (onSaveNotification) onSaveNotification("success", "Slack test alert berhasil dikirim! Periksa channel Slack Anda.");
+      } else {
+        if (onSaveNotification) onSaveNotification("error", data.error || "Slack test failed");
+      }
+    } catch (err: any) {
+      if (onSaveNotification) onSaveNotification("error", err.message);
+    } finally {
+      setTestingSlack(false);
+    }
+  };
+
+  const handleTestWhatsapp = async () => {
+    if (!settings?.notifications?.whatsapp?.gatewayUrl || !settings?.notifications?.whatsapp?.targetNumber) {
+      if (onSaveNotification) onSaveNotification("error", "Harap isi WhatsApp Gateway URL dan Target Number terlebih dahulu.");
+      return;
+    }
+    try {
+      setTestingWhatsapp(true);
+      const res = await fetch("/api/settings/test-whatsapp", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          gatewayUrl: settings.notifications.whatsapp.gatewayUrl,
+          apiKey: settings.notifications.whatsapp.apiKey,
+          targetNumber: settings.notifications.whatsapp.targetNumber
+        })
+      });
+      const data = await res.json();
+      if (data.success) {
+        if (onSaveNotification) onSaveNotification("success", "WhatsApp test message berhasil dikirim! Periksa WhatsApp target.");
+      } else {
+        if (onSaveNotification) onSaveNotification("error", data.error || "WhatsApp test failed");
+      }
+    } catch (err: any) {
+      if (onSaveNotification) onSaveNotification("error", err.message);
+    } finally {
+      setTestingWhatsapp(false);
+    }
+  };
+
 
   const handleDownloadBackup = () => {
     window.open("/api/system/download-backup", "_blank");
@@ -1107,13 +1194,293 @@ export const SystemSettingsTab: React.FC<SystemSettingsTabProps> = ({
                       }
                     })}
                     className={`${inputClass} font-mono`}
-                    placeholder="https://discord.com/api/webhooks/... or https://hooks.slack.com/services/..."
+                    placeholder="https://your-domain.com/api/webhook-alerts"
                   />
                   <span className={hintClass}>{t("st_webhook_url_hint", "HTTP POST with JSON payload containing node metadata on incident state change")}</span>
                 </div>
               </div>
+
+              {/* Discord Webhook Card */}
+              <div className={`${subcardClass} space-y-4`}>
+                <div className="flex items-center justify-between pb-3 border-b border-slate-200 dark:border-slate-800">
+                  <div className="flex items-center gap-2.5">
+                    <div className="w-9 h-9 rounded-xl bg-indigo-500/15 border border-indigo-500/30 text-indigo-600 dark:text-indigo-400 flex items-center justify-center font-bold text-xs">
+                      DC
+                    </div>
+                    <div>
+                      <h3 className="text-xs font-bold text-slate-900 dark:text-white">Discord Webhook Channel Alert</h3>
+                      <span className="text-[10px] text-slate-500 dark:text-slate-400 block">Kirim notifikasi Rich Embed warna-warni langsung ke server Discord tim</span>
+                    </div>
+                  </div>
+
+                  <label className="flex items-center gap-2 cursor-pointer select-none text-xs font-bold text-slate-700 dark:text-slate-300">
+                    <span>Aktifkan Discord</span>
+                    <input
+                      type="checkbox"
+                      checked={settings.notifications.discord?.enabled || false}
+                      onChange={(e) => setSettings({
+                        ...settings,
+                        notifications: {
+                          ...settings.notifications,
+                          discord: {
+                            webhookUrl: settings.notifications.discord?.webhookUrl || "",
+                            enabled: e.target.checked
+                          }
+                        }
+                      })}
+                      className="w-4.5 h-4.5 rounded border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-indigo-600 focus:ring-indigo-500 cursor-pointer"
+                    />
+                  </label>
+                </div>
+
+                <div className="space-y-1">
+                  <label className={labelClass}>Discord Webhook URL</label>
+                  <input
+                    type="url"
+                    value={settings.notifications.discord?.webhookUrl || ""}
+                    onChange={(e) => setSettings({
+                      ...settings,
+                      notifications: {
+                        ...settings.notifications,
+                        discord: {
+                          enabled: settings.notifications.discord?.enabled || false,
+                          webhookUrl: e.target.value
+                        }
+                      }
+                    })}
+                    className={`${inputClass} font-mono`}
+                    placeholder="https://discord.com/api/webhooks/123456789/abcdef..."
+                  />
+                  <span className={hintClass}>Didapatkan dari Discord Channel Settings &rarr; Integrations &rarr; Webhooks</span>
+                </div>
+
+                <div className="flex justify-end pt-1">
+                  <button
+                    type="button"
+                    onClick={handleTestDiscord}
+                    disabled={testingDiscord || !settings.notifications.discord?.webhookUrl}
+                    className="flex items-center gap-1.5 px-3.5 py-1.5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-xs font-bold transition-all cursor-pointer disabled:opacity-40 active:scale-95 shadow-sm"
+                  >
+                    <Send className={`w-3.5 h-3.5 ${testingDiscord ? "animate-spin" : ""}`} />
+                    <span>{testingDiscord ? "Mengirim..." : "Test Discord Alert"}</span>
+                  </button>
+                </div>
+              </div>
+
+              {/* Slack Webhook Card */}
+              <div className={`${subcardClass} space-y-4`}>
+                <div className="flex items-center justify-between pb-3 border-b border-slate-200 dark:border-slate-800">
+                  <div className="flex items-center gap-2.5">
+                    <div className="w-9 h-9 rounded-xl bg-amber-500/15 border border-amber-500/30 text-amber-600 dark:text-amber-400 flex items-center justify-center font-bold text-xs">
+                      SL
+                    </div>
+                    <div>
+                      <h3 className="text-xs font-bold text-slate-900 dark:text-white">Slack Incoming Webhook Integration</h3>
+                      <span className="text-[10px] text-slate-500 dark:text-slate-400 block">Notifikasi insiden dan anomali dalam format Slack Block Kit</span>
+                    </div>
+                  </div>
+
+                  <label className="flex items-center gap-2 cursor-pointer select-none text-xs font-bold text-slate-700 dark:text-slate-300">
+                    <span>Aktifkan Slack</span>
+                    <input
+                      type="checkbox"
+                      checked={settings.notifications.slack?.enabled || false}
+                      onChange={(e) => setSettings({
+                        ...settings,
+                        notifications: {
+                          ...settings.notifications,
+                          slack: {
+                            webhookUrl: settings.notifications.slack?.webhookUrl || "",
+                            channel: settings.notifications.slack?.channel || "",
+                            enabled: e.target.checked
+                          }
+                        }
+                      })}
+                      className="w-4.5 h-4.5 rounded border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-indigo-600 focus:ring-indigo-500 cursor-pointer"
+                    />
+                  </label>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div className="space-y-1">
+                    <label className={labelClass}>Slack Webhook URL</label>
+                    <input
+                      type="url"
+                      value={settings.notifications.slack?.webhookUrl || ""}
+                      onChange={(e) => setSettings({
+                        ...settings,
+                        notifications: {
+                          ...settings.notifications,
+                          slack: {
+                            enabled: settings.notifications.slack?.enabled || false,
+                            channel: settings.notifications.slack?.channel || "",
+                            webhookUrl: e.target.value
+                          }
+                        }
+                      })}
+                      className={`${inputClass} font-mono`}
+                      placeholder="https://hooks.slack.com/services/T00/B00/XXXX"
+                    />
+                    <span className={hintClass}>Slack App Incoming Webhooks URL</span>
+                  </div>
+
+                  <div className="space-y-1">
+                    <label className={labelClass}>Target Channel (Opsional)</label>
+                    <input
+                      type="text"
+                      value={settings.notifications.slack?.channel || ""}
+                      onChange={(e) => setSettings({
+                        ...settings,
+                        notifications: {
+                          ...settings.notifications,
+                          slack: {
+                            enabled: settings.notifications.slack?.enabled || false,
+                            webhookUrl: settings.notifications.slack?.webhookUrl || "",
+                            channel: e.target.value
+                          }
+                        }
+                      })}
+                      className={`${inputClass} font-mono`}
+                      placeholder="#alerts-infra"
+                    />
+                    <span className={hintClass}>Nama channel Slack default (misal: #server-alerts)</span>
+                  </div>
+                </div>
+
+                <div className="flex justify-end pt-1">
+                  <button
+                    type="button"
+                    onClick={handleTestSlack}
+                    disabled={testingSlack || !settings.notifications.slack?.webhookUrl}
+                    className="flex items-center gap-1.5 px-3.5 py-1.5 bg-amber-600 hover:bg-amber-500 text-white rounded-xl text-xs font-bold transition-all cursor-pointer disabled:opacity-40 active:scale-95 shadow-sm"
+                  >
+                    <Send className={`w-3.5 h-3.5 ${testingSlack ? "animate-spin" : ""}`} />
+                    <span>{testingSlack ? "Mengirim..." : "Test Slack Alert"}</span>
+                  </button>
+                </div>
+              </div>
+
+              {/* WhatsApp Gateway Card */}
+              <div className={`${subcardClass} space-y-4`}>
+                <div className="flex items-center justify-between pb-3 border-b border-slate-200 dark:border-slate-800">
+                  <div className="flex items-center gap-2.5">
+                    <div className="w-9 h-9 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-600 dark:text-emerald-400 flex items-center justify-center font-bold text-xs">
+                      WA
+                    </div>
+                    <div>
+                      <h3 className="text-xs font-bold text-slate-900 dark:text-white">WhatsApp Gateway Dispatcher (Fonnte / Waha API)</h3>
+                      <span className="text-[10px] text-slate-500 dark:text-slate-400 block">Kirim pesan WhatsApp instan ke nomor darurat on-call engineer</span>
+                    </div>
+                  </div>
+
+                  <label className="flex items-center gap-2 cursor-pointer select-none text-xs font-bold text-slate-700 dark:text-slate-300">
+                    <span>Aktifkan WhatsApp</span>
+                    <input
+                      type="checkbox"
+                      checked={settings.notifications.whatsapp?.enabled || false}
+                      onChange={(e) => setSettings({
+                        ...settings,
+                        notifications: {
+                          ...settings.notifications,
+                          whatsapp: {
+                            gatewayUrl: settings.notifications.whatsapp?.gatewayUrl || "https://api.fonnte.com/send",
+                            apiKey: settings.notifications.whatsapp?.apiKey || "",
+                            targetNumber: settings.notifications.whatsapp?.targetNumber || "",
+                            enabled: e.target.checked
+                          }
+                        }
+                      })}
+                      className="w-4.5 h-4.5 rounded border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-indigo-600 focus:ring-indigo-500 cursor-pointer"
+                    />
+                  </label>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                  <div className="space-y-1">
+                    <label className={labelClass}>Gateway URL</label>
+                    <input
+                      type="url"
+                      value={settings.notifications.whatsapp?.gatewayUrl || "https://api.fonnte.com/send"}
+                      onChange={(e) => setSettings({
+                        ...settings,
+                        notifications: {
+                          ...settings.notifications,
+                          whatsapp: {
+                            enabled: settings.notifications.whatsapp?.enabled || false,
+                            apiKey: settings.notifications.whatsapp?.apiKey || "",
+                            targetNumber: settings.notifications.whatsapp?.targetNumber || "",
+                            gatewayUrl: e.target.value
+                          }
+                        }
+                      })}
+                      className={`${inputClass} font-mono`}
+                      placeholder="https://api.fonnte.com/send"
+                    />
+                    <span className={hintClass}>Endpoint API Gateway WhatsApp</span>
+                  </div>
+
+                  <div className="space-y-1">
+                    <label className={labelClass}>API Key / Token</label>
+                    <input
+                      type="password"
+                      value={settings.notifications.whatsapp?.apiKey || ""}
+                      onChange={(e) => setSettings({
+                        ...settings,
+                        notifications: {
+                          ...settings.notifications,
+                          whatsapp: {
+                            enabled: settings.notifications.whatsapp?.enabled || false,
+                            gatewayUrl: settings.notifications.whatsapp?.gatewayUrl || "https://api.fonnte.com/send",
+                            targetNumber: settings.notifications.whatsapp?.targetNumber || "",
+                            apiKey: e.target.value
+                          }
+                        }
+                      })}
+                      className={`${inputClass} font-mono`}
+                      placeholder="Token otorisasi API Gateway"
+                    />
+                    <span className={hintClass}>Authorization Bearer / API token</span>
+                  </div>
+
+                  <div className="space-y-1">
+                    <label className={labelClass}>Target Phone / Group</label>
+                    <input
+                      type="text"
+                      value={settings.notifications.whatsapp?.targetNumber || ""}
+                      onChange={(e) => setSettings({
+                        ...settings,
+                        notifications: {
+                          ...settings.notifications,
+                          whatsapp: {
+                            enabled: settings.notifications.whatsapp?.enabled || false,
+                            gatewayUrl: settings.notifications.whatsapp?.gatewayUrl || "https://api.fonnte.com/send",
+                            apiKey: settings.notifications.whatsapp?.apiKey || "",
+                            targetNumber: e.target.value
+                          }
+                        }
+                      })}
+                      className={`${inputClass} font-mono`}
+                      placeholder="6281234567890"
+                    />
+                    <span className={hintClass}>Nomor HP dengan kode negara (cth: 62812...)</span>
+                  </div>
+                </div>
+
+                <div className="flex justify-end pt-1">
+                  <button
+                    type="button"
+                    onClick={handleTestWhatsapp}
+                    disabled={testingWhatsapp || !settings.notifications.whatsapp?.gatewayUrl || !settings.notifications.whatsapp?.targetNumber}
+                    className="flex items-center gap-1.5 px-3.5 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-xs font-bold transition-all cursor-pointer disabled:opacity-40 active:scale-95 shadow-sm"
+                  >
+                    <Send className={`w-3.5 h-3.5 ${testingWhatsapp ? "animate-spin" : ""}`} />
+                    <span>{testingWhatsapp ? "Mengirim..." : "Test WhatsApp Alert"}</span>
+                  </button>
+                </div>
+              </div>
             </div>
           )}
+
 
           {/* SECTION 4: SENSORS & TELEMETRY */}
           {activeSection === "telemetry" && (

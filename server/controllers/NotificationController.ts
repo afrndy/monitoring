@@ -117,5 +117,56 @@ export class NotificationController {
       }
       return res.status(400).json({ success: false, error: result.error || "Failed to send email alert" });
     });
+
+    // Test Slack Webhook notification
+    app.post("/api/settings/test-slack", async (req: Request, res: Response) => {
+      const { webhookUrl, channel } = req.body || {};
+      if (!webhookUrl) {
+        return res.status(400).json({ success: false, error: "Slack webhookUrl is required" });
+      }
+
+      const result = await this.notificationService.sendSlackAlert(
+        {
+          serverName: "Test Node 01 (Demo)",
+          serverIp: "192.168.1.100",
+          status: "UP",
+          latency: 4.2,
+          message: "Ini adalah uji coba notifikasi Slack Webhook dari ServerGuard.",
+          timestamp: new Date().toLocaleString("id-ID")
+        },
+        { enabled: true, webhookUrl, channel }
+      );
+
+      if (result.success) {
+        return res.json({ success: true, message: "Slack test alert sent successfully!" });
+      }
+      return res.status(400).json({ success: false, error: result.error || "Failed to send Slack test message" });
+    });
+
+    // Test WhatsApp Gateway notification
+    app.post("/api/settings/test-whatsapp", async (req: Request, res: Response) => {
+      const { gatewayUrl, apiKey, targetNumber } = req.body || {};
+      if (!gatewayUrl || !targetNumber) {
+        return res.status(400).json({ success: false, error: "WhatsApp gatewayUrl and targetNumber are required" });
+      }
+
+      const result = await this.notificationService.sendWhatsAppAlert(
+        {
+          serverName: "Test Node 01 (Demo)",
+          serverIp: "192.168.1.100",
+          status: "UP",
+          latency: 4.2,
+          message: "Ini adalah pesan uji coba WhatsApp Gateway dari ServerGuard Enterprise Monitoring.",
+          timestamp: new Date().toLocaleString("id-ID")
+        },
+        { enabled: true, gatewayUrl, apiKey: apiKey || "", targetNumber }
+      );
+
+      if (result.success) {
+        return res.json({ success: true, message: "WhatsApp test notification sent successfully!" });
+      }
+      return res.status(400).json({ success: false, error: result.error || "Failed to send WhatsApp test message" });
+    });
   }
 }
+
