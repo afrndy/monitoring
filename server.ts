@@ -25,6 +25,8 @@ import { fetchLiveApcUps } from "./src/lib/upsPoller";
 import { CryptoService } from "./server/services/CryptoService";
 import { BackupService } from "./server/services/BackupService";
 import { SslScannerService } from "./server/services/SslScannerService";
+import { TelegramBotService } from "./server/services/TelegramBotService";
+import { ReportDigestService } from "./server/services/ReportDigestService";
 
 const customRequire = typeof require !== "undefined" ? require : createRequire(path.resolve("server.ts"));
 const GuacamoleLite = customRequire("guacamole-lite");
@@ -114,6 +116,36 @@ async function runAutomatedSslAudit() {
 // Run first SSL audit 45 seconds after startup, then every 12 hours
 setTimeout(runAutomatedSslAudit, 45000);
 setInterval(runAutomatedSslAudit, 12 * 60 * 60 * 1000);
+
+// Initialize & Start Interactive Two-Way Telegram ChatOps Bot (Long-Polling)
+try {
+  const telegramBot = TelegramBotService.getInstance(getDB, saveDB);
+  telegramBot.startPolling();
+  console.log("[TELEGRAM CHATOPS] Bot service initialized and polling active.");
+} catch (tgErr) {
+  console.warn("[TELEGRAM CHATOPS INIT ERROR]", tgErr);
+}
+
+// Scheduled Weekly SLA Digest to Telegram & Email (Runs every Monday at 08:00 AM, checks hourly)
+let lastDigestSentWeek = -1;
+setInterval(async () => {
+  try {
+    const now = new Date();
+    // Check if Monday morning 08:00 - 08:59
+    if (now.getDay() === 1 && now.getHours() === 8) {
+      const currentWeekNumber = Math.floor(now.getTime() / (7 * 24 * 60 * 60 * 1000));
+      if (lastDigestSentWeek !== currentWeekNumber) {
+        lastDigestSentWeek = currentWeekNumber;
+        const data = getDB();
+        const digestService = ReportDigestService.getInstance(oopServerApp.getNotificationService());
+        console.log("[SCHEDULED SLA DIGEST] Generating and sending weekly SLA report...");
+        await digestService.generateAndSendDigest(data.servers || [], data.downtimeHistory || [], "weekly");
+      }
+    }
+  } catch (err) {
+    console.error("[SCHEDULED SLA DIGEST ERROR]", err);
+  }
+}, 60 * 60 * 1000);
 
 // -----------------------------------------------------
 // Security Helpers: Password Hashing & Signed Tokens

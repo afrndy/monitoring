@@ -2,6 +2,8 @@ import { Express, Request, Response } from "express";
 import crypto from "crypto";
 import { DatabaseService } from "../services/DatabaseService";
 import { authRateLimiter } from "../middlewares/rateLimiter";
+import { TotpService } from "../services/TotpService";
+import { SecurityShieldService } from "../services/SecurityShieldService";
 
 const JWT_SECRET = process.env.JWT_SECRET || "serverguard-super-secret-key-lpdb-2026-secure";
 
@@ -48,36 +50,88 @@ export class AuthController {
   }
 
   public registerRoutes(app: Express): void {
-    // Login route protected by authRateLimiter
+    // Login route protected by authRateLimiter, SecurityShield brute-force jail, and 2FA
     app.post("/api/auth/login", authRateLimiter, (req: Request, res: Response) => {
-      const { username, password } = req.body || {};
-      if (!username || !password) {
-        return res.status(400).json({ success: false, error: "Username and password are required" });
+      const ip = (req.ip || (req.headers["x-forwarded-for"] as string) || req.socket.remoteAddress || "127.0.0.1").replace(/^.*:/, "");
+      const userAgent = (req.headers["user-agent"] as string) || "";
+      const securityShield = SecurityShieldService.getInstance();
+
+      // Check Fail2Ban IP Jail
+      const jail = securityShield.isIpBanned(ip);
+      if (jail.banned) {
+        return res.status(403).json({
+          success: false,
+          error: `IP Anda (${ip}) diblokir sementara karena terlalu banyak percobaan login gagal (${jail.reason || "Brute-force"}). Silakan coba lagi dalam ${jail.remainingMinutes} menit.`
+        });
+      }
+
+      const { username, password, twoFactorToken } = req.body || {};
+      if (!username) {
+        return res.status(400).json({ success: false, error: "Username wajib diisi" });
       }
 
       const db = this.dbService.getData();
       const users = db.users || [];
-      const user = users.find((u: any) => u.username && u.username.toLowerCase() === username.toLowerCase());
+      const user = users.find((u: any) => u.username && u.username.toLowerCase() === username.toLowerCase().trim());
 
       if (!user) {
+        securityShield.recordLoginAttempt(ip, username, "failed", userAgent, "User not found");
         return res.status(401).json({ success: false, error: "Username atau password salah" });
       }
 
       if (user.status === "inactive") {
+        securityShield.recordLoginAttempt(ip, username, "failed", userAgent, "Account inactive");
         return res.status(403).json({ success: false, error: "Akun ini telah dinonaktifkan. Hubungi Administrator." });
       }
 
-      const isValid = AuthController.verifyPassword(password, user.password);
-      if (!isValid) {
-        return res.status(401).json({ success: false, error: "Username atau password salah" });
+      // If user has a password configured, verify it
+      if (user.password) {
+        if (!password) {
+          return res.status(400).json({ success: false, error: "Password wajib diisi" });
+        }
+        const isValid = AuthController.verifyPassword(password, user.password);
+        if (!isValid) {
+          const jailResult = securityShield.recordLoginAttempt(ip, username, "failed", userAgent, "Password salah");
+          if (jailResult.banned) {
+            return res.status(403).json({
+              success: false,
+              error: `Terlalu banyak percobaan login gagal! IP Anda (${ip}) telah diblokir selama 30 menit.`
+            });
+          }
+          return res.status(401).json({ success: false, error: "Username atau password salah" });
+        }
       }
+
+      // Check Two-Factor Authentication (2FA / Google Authenticator)
+      if (user.twoFactorEnabled && user.twoFactorSecret) {
+        if (!twoFactorToken) {
+          // Instruct client to prompt for 2FA OTP
+          return res.json({
+            success: true,
+            require2fa: true,
+            message: "Verifikasi Two-Factor Authentication (2FA) diperlukan."
+          });
+        }
+
+        const isOtpValid = TotpService.getInstance().verifyToken(twoFactorToken, user.twoFactorSecret);
+        if (!isOtpValid) {
+          securityShield.recordLoginAttempt(ip, username, "failed", userAgent, "Invalid 2FA OTP");
+          return res.status(401).json({
+            success: false,
+            error: "Kode OTP 2FA salah atau telah kedaluwarsa. Silakan masukkan 6 digit angka dari aplikasi Google Authenticator."
+          });
+        }
+      }
+
+      // Login Successful: record audit and clear failures
+      securityShield.recordLoginAttempt(ip, username, "success", userAgent);
 
       // Update last active
       user.lastActive = new Date().toISOString();
       this.dbService.saveData(db);
 
       const token = AuthController.createSessionToken(user);
-      const { password: _, ...userWithoutPassword } = user;
+      const { password: _, twoFactorSecret: __, ...userWithoutPassword } = user;
 
       return res.json({
         success: true,

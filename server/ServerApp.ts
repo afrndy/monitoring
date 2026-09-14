@@ -13,6 +13,7 @@ import { SslController } from "./controllers/SslController";
 import { PublicStatusController } from "./controllers/PublicStatusController";
 import { MaintenanceController } from "./controllers/MaintenanceController";
 import { AnomalyController } from "./controllers/AnomalyController";
+import { SecurityShieldController } from "./controllers/SecurityShieldController";
 
 export class ServerApp {
   private app: Express;
@@ -31,6 +32,7 @@ export class ServerApp {
   private publicStatusController: PublicStatusController;
   private maintenanceController: MaintenanceController;
   private anomalyController: AnomalyController;
+  private securityShieldController: SecurityShieldController;
 
   constructor() {
     this.app = express();
@@ -50,6 +52,7 @@ export class ServerApp {
     this.publicStatusController = new PublicStatusController(() => this.dbService.getData());
     this.maintenanceController = new MaintenanceController(() => this.dbService.getData(), (d) => this.dbService.saveData(d));
     this.anomalyController = new AnomalyController(() => this.dbService.getData());
+    this.securityShieldController = new SecurityShieldController(() => this.dbService.getData(), (d) => this.dbService.saveData(d));
   }
 
   public registerRoutes(expressApp?: Express): void {
@@ -75,7 +78,17 @@ export class ServerApp {
     // Register Anomaly Detection routes
     targetApp.get("/api/anomalies", this.anomalyController.getAllAnomalies);
     targetApp.get("/api/anomalies/:serverId", this.anomalyController.getServerAnomalies);
+
+    // Register 2FA & Security Shield routes
+    targetApp.post("/api/auth/2fa/generate", this.securityShieldController.generate2faSecret);
+    targetApp.post("/api/auth/2fa/verify", this.securityShieldController.verifyAndEnable2fa);
+    targetApp.post("/api/auth/2fa/disable", this.securityShieldController.disable2fa);
+    targetApp.get("/api/security/login-audit", this.securityShieldController.getSecurityAudit);
+    targetApp.post("/api/security/unban-ip", this.securityShieldController.unbanIp);
+    targetApp.post("/api/security/ban-ip", this.securityShieldController.banIp);
+    targetApp.post("/api/reports/send-digest", this.securityShieldController.sendReportDigest);
   }
+
 
 
   public getExpressApp(): Express {

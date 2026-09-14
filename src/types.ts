@@ -213,7 +213,29 @@ export interface AppUser {
   role: 'super_admin' | 'admin' | 'user' | 'guest';
   jabatan: 'staf' | 'kasub';
   password?: string;
+  twoFactorEnabled?: boolean;
+  twoFactorSecret?: string;
+  status?: 'active' | 'inactive';
+  lastActive?: string;
   createdAt: string;
+}
+
+export interface LoginAuditRecord {
+  id: string;
+  ip: string;
+  username: string;
+  status: 'success' | 'failed' | 'blocked';
+  reason?: string;
+  userAgent?: string;
+  timestamp: string;
+}
+
+export interface BannedIpRecord {
+  ip: string;
+  bannedAt: string;
+  expiresAt: string;
+  reason: string;
+  failedCount: number;
 }
 
 export interface CustomGroup {

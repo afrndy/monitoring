@@ -274,17 +274,21 @@ export async function deleteAppUser(id: string): Promise<{ success: boolean; del
   return res.json();
 }
 
-export async function loginUser(username: string, password?: string): Promise<{ user: AppUser; token: string; success: boolean }> {
+export async function loginUser(
+  username: string,
+  password?: string,
+  twoFactorToken?: string
+): Promise<{ user?: AppUser; token?: string; success: boolean; require2fa?: boolean; message?: string }> {
   const res = await fetch("/api/auth/login", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ username, password }),
+    body: JSON.stringify({ username, password, twoFactorToken }),
   });
+  const data = await res.json();
   if (!res.ok) {
-    const err = await res.json();
-    throw new Error(err.error || "Gagal masuk ke sistem.");
+    throw new Error(data.error || "Gagal masuk ke sistem.");
   }
-  return res.json();
+  return data;
 }
 
 export async function getGroups(): Promise<CustomGroup[]> {
@@ -663,6 +667,81 @@ export async function testWhatsAppNotification(gatewayUrl: string, apiKey: strin
     body: JSON.stringify({ gatewayUrl, apiKey, targetNumber })
   });
   return res.json();
+}
+
+// 2FA TOTP APIs
+export async function generate2faSecret(userId: string): Promise<{ success: boolean; secret: string; otpauthUrl: string; error?: string }> {
+  const res = await fetch("/api/auth/2fa/generate", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ userId }),
+  });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error || "Gagal generate 2FA secret");
+  return data;
+}
+
+export async function verifyAndEnable2fa(userId: string, token: string): Promise<{ success: boolean; message?: string; error?: string }> {
+  const res = await fetch("/api/auth/2fa/verify", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ userId, token }),
+  });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error || "Gagal verifikasi 2FA code");
+  return data;
+}
+
+export async function disable2fa(userId: string, password?: string): Promise<{ success: boolean; message?: string; error?: string }> {
+  const res = await fetch("/api/auth/2fa/disable", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ userId, password }),
+  });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error || "Gagal menonaktifkan 2FA");
+  return data;
+}
+
+// Security Shield & Brute-Force Jailed IPs APIs
+export async function getSecurityAudit(): Promise<{ success: boolean; auditLogs: any[]; bannedIps: any[] }> {
+  const res = await fetch("/api/security/login-audit");
+  if (!res.ok) throw new Error("Gagal memuat audit log keamanan");
+  return res.json();
+}
+
+export async function unbanIp(ip: string): Promise<{ success: boolean; message?: string }> {
+  const res = await fetch("/api/security/unban-ip", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ ip }),
+  });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error || "Gagal membuka blokir IP");
+  return data;
+}
+
+export async function banIp(ip: string, reason?: string, durationMinutes?: number): Promise<{ success: boolean; message?: string }> {
+  const res = await fetch("/api/security/ban-ip", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ ip, reason, durationMinutes }),
+  });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error || "Gagal memblokir IP");
+  return data;
+}
+
+// Scheduled / On-Demand Report Digest API
+export async function sendReportDigest(periodType: "weekly" | "monthly" | "on_demand" = "on_demand", emailTo?: string): Promise<{ success: boolean; message?: string; telegramResult?: any; emailResult?: any }> {
+  const res = await fetch("/api/reports/send-digest", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ periodType, emailTo }),
+  });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error || "Gagal mengirimkan report digest");
+  return data;
 }
 
 
