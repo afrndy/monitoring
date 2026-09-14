@@ -7110,7 +7110,7 @@ remoteapplicationmode:i:0
         {/* VIEW 16: SYNTHETIC HTTP & PROMETHEUS METRICS EXPORTER     */}
         {/* ========================================================= */}
         {activeTab === "synthetic_http" && (
-          <HttpSyntheticTab onNotify={(msg, type) => triggerNotification(type || "info", msg)} />
+          <HttpSyntheticTab onNotify={(msg, type) => triggerNotification(type === "error" ? "error" : "success", msg)} />
         )}
         </>
     )}

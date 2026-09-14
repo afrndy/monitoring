@@ -190,7 +190,7 @@ export class TelegramBotService {
     const servers: Server[] = (db.servers || []).filter((s: Server) => !s.isInactive);
 
     const online = servers.filter((s) => s.status === "online");
-    const offline = servers.filter((s) => s.status === "offline" || s.status === "down");
+    const offline = servers.filter((s) => s.status === "offline" || (s.status as any) === "down");
     const warning = servers.filter((s) => s.status === "warning");
 
     const avgLatency = servers.length > 0

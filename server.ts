@@ -140,7 +140,7 @@ setInterval(async () => {
         const data = getDB();
         const digestService = ReportDigestService.getInstance(oopServerApp.getNotificationService());
         console.log("[SCHEDULED SLA DIGEST] Generating and sending weekly SLA report...");
-        await digestService.generateAndSendDigest(data.servers || [], data.downtimeHistory || [], "weekly");
+        await digestService.generateAndSendDigest(data.servers || [], data.downtimeHistories || (data as any).downtimeHistory || [], "weekly");
       }
     }
   } catch (err) {

@@ -76,7 +76,9 @@ export class SslScannerService {
 
               let issuerStr: string | undefined = undefined;
               if (cert.issuer) {
-                issuerStr = cert.issuer.O || cert.issuer.CN || JSON.stringify(cert.issuer);
+                const issuerO = Array.isArray(cert.issuer.O) ? cert.issuer.O.join(", ") : cert.issuer.O;
+                const issuerCN = Array.isArray(cert.issuer.CN) ? cert.issuer.CN.join(", ") : cert.issuer.CN;
+                issuerStr = issuerO || issuerCN || JSON.stringify(cert.issuer);
               }
 
               socket.destroy();

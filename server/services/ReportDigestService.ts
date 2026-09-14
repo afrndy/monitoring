@@ -38,7 +38,7 @@ export class ReportDigestService {
 
     const onlineCount = activeServers.filter((s) => s.status === "online").length;
     const degradedCount = activeServers.filter((s) => s.status === "warning").length;
-    const offlineCount = activeServers.filter((s) => s.status === "offline" || s.status === "down").length;
+    const offlineCount = activeServers.filter((s) => s.status === "offline" || (s.status as any) === "down").length;
 
     const periodLabel = periodType === "weekly" ? "Mingguan (Weekly Digest)" : periodType === "monthly" ? "Bulanan (Monthly SLA Digest)" : "Ringkasan Ketersediaan (On-Demand)";
 

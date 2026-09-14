@@ -191,7 +191,7 @@ export class HttpSyntheticService {
   /**
    * Start the background synthetic polling loop
    */
-  public startPoller(): void {
+  public startPoller(intervalMs: number = 30000): void {
     if (this.isRunning) return;
     this.isRunning = true;
     this.runPollerLoop();

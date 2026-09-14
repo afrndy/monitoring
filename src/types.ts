@@ -78,6 +78,9 @@ export interface Server {
   hasSsl?: boolean;
   sslExpiryDate?: string;
   sslDaysRemaining?: number;
+  upsBattery?: number;
+  upsLoad?: number;
+  batteryCapacity?: number;
   sslIsExpired?: boolean;
   activeServices?: string[];
   detectedServices?: {
@@ -87,7 +90,7 @@ export interface Server {
     latency: number;
     status: 'active' | 'inactive';
   }[];
-  details: {
+  details?: {
     zabbixPort?: number;
     zabbixVersion?: string;
     snmpCommunity?: string;
@@ -103,6 +106,11 @@ export interface Server {
     sslExpiryDate?: string;
     rdpPort?: number;
     notes?: string;
+    temp?: number;
+    humidity?: number;
+    battery?: number;
+    load?: number;
+    [key: string]: any;
   };
 }
 
@@ -282,18 +290,31 @@ export interface HttpMonitorTarget {
   status: 'up' | 'down' | 'degraded' | 'paused';
   lastChecked?: string;
   responseTimeMs?: number;
+  lastResponseTimeMs?: number;
   dnsTimeMs?: number;
+  lastDnsTimeMs?: number;
   tlsTimeMs?: number;
+  lastTlsTimeMs?: number;
   ttfbMs?: number;
+  lastTtfbMs?: number;
   httpStatusCode?: number;
+  lastStatusCode?: number;
   uptimePercent?: number;
   errorMessage?: string;
+  lastError?: string;
+  isPaused?: boolean;
+  alertOnFailure?: boolean;
+  notifyTelegram?: boolean;
+  notifyDiscord?: boolean;
+  notifySlack?: boolean;
+  notifyEmail?: boolean;
   createdAt: string;
   history?: Array<{
     timestamp: string;
     responseTimeMs: number;
     statusCode: number;
     success: boolean;
+    status?: string;
   }>;
 }
 

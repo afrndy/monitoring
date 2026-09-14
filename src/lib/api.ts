@@ -45,7 +45,7 @@ export async function addServer(serverData: {
   ip: string;
   group: string;
   monitoringType: string;
-  details: any;
+  details?: any;
   crons?: { name: string; schedule: string }[];
   operatingSystem?: string;
   hasSsl?: boolean;
@@ -73,15 +73,16 @@ export async function deleteServer(id: string): Promise<{ success: boolean; dele
 }
 
 export async function updateServer(id: string, serverData: {
-  name: string;
-  ip: string;
-  group: string;
-  monitoringType: string;
-  details: any;
+  name?: string;
+  ip?: string;
+  group?: string;
+  monitoringType?: string;
+  details?: any;
   operatingSystem?: string;
   hasSsl?: boolean;
   sslExpiryDate?: string;
   isInactive?: boolean;
+  [key: string]: any;
 }): Promise<Server> {
   const res = await fetch(`/api/servers/${id}`, {
     method: "PUT",
