@@ -8,7 +8,7 @@
 
 **Real-Time Multi-Protocol Server Health, Environmental Telemetry & Infrastructure Management System**
 
-[Fitur Utama](#-fitur-utama) • [Prasyarat](#-prasyarat-sistem) • [Panduan Instalasi Lokal](#-panduan-instalasi-lokal-development) • [Panduan Deploy Production](#-panduan-deployment-ke-server-production) • [Konfigurasi Nginx](#-konfigurasi-nginx-reverse-proxy--ssl) • [Struktur Proyek](#-struktur-proyek)
+[Fitur Utama](#-fitur-utama) • [Prasyarat](#-prasyarat-sistem) • [Panduan Docker](#-panduan-deployment-menggunakan-docker--docker-compose) • [Panduan Instalasi Lokal](#-panduan-instalasi-lokal-development) • [Panduan Deploy Production (PM2)](#-panduan-deployment-ke-server-production-pm2) • [Konfigurasi Nginx](#-konfigurasi-nginx-reverse-proxy--ssl) • [Struktur Proyek](#-struktur-proyek)
 
 </div>
 
@@ -47,8 +47,69 @@ Sebelum melakukan instalasi, pastikan server atau komputer Anda telah terpasang:
 - **Node.js**: Versi `20.x LTS` atau `22.x LTS` ([Download Node.js](https://nodejs.org/))
 - **npm**: Versi `10.x` atau lebih baru
 - **Git**
-- **PM2** *(Untuk Production)*: `npm install -g pm2`
+- **Docker & Docker Compose** *(Jika memilih deployment via Docker)*
+- **PM2** *(Untuk Production Non-Docker)*: `npm install -g pm2`
 - **Nginx** *(Opsional, sangat disarankan untuk Production)*
+
+---
+
+## 🐳 Panduan Deployment Menggunakan Docker & Docker Compose (Direkomendasikan)
+
+Deployment dengan Docker adalah cara paling cepat, terisolasi, dan sudah termasuk service **Apache Guacamole (`guacd`)** untuk fitur Web RDP in-browser.
+
+### 1. Clone Repositori
+```bash
+git clone <URL_REPOSITORI_ANDA>
+cd server-monitoring-and-db-sync
+```
+
+### 2. Siapkan File `.env`
+Salin template atau buat file `.env`:
+```bash
+cp .env.example .env 2>/dev/null || :
+```
+Atau buat file `.env` dengan konfigurasi dasar berikut:
+```ini
+PORT=3000
+NODE_ENV=production
+JWT_SECRET=serverguard-super-secret-key-change-this-in-production
+GUAC_KEY=12345678901234567890123456789012
+API_ID=serverguard-agent
+API_KEY=your-secure-api-key-here
+MONITORING_SERVER_IP=192.168.6.91
+```
+
+### 3. Jalankan Docker Compose
+Jalankan container di background dengan perintah:
+```bash
+docker compose up -d --build
+```
+> **Catatan:** Docker Compose akan otomatis mem-build image Node.js yang dioptimalkan (multi-stage build) dan menjalankan container `serverguard-app` beserta `guacd` (Apache Guacamole proxy).
+
+Aplikasi siap diakses di: **`http://localhost:3000`** atau **`http://<IP_SERVER>:3000`**.
+
+### 4. Manajemen Kontainer Docker
+
+| Perintah | Deskripsi |
+| :--- | :--- |
+| `docker compose ps` | Melihat status kontainer dan healthcheck |
+| `docker compose logs -f` | Melihat log output aplikasi secara live |
+| `docker compose restart` | Me-restart seluruh kontainer |
+| `docker compose stop` | Menghentikan sementara kontainer |
+| `docker compose down` | Mematikan dan melepas kontainer |
+| `docker compose exec serverguard-app sh` | Masuk ke terminal shell di dalam kontainer aplikasi |
+
+### 5. Prosedur Update Versi Terbaru (Docker):
+```bash
+git pull origin main
+docker compose up -d --build
+```
+
+### 6. Persistensi Data (Volumes)
+Data Anda tetap aman saat kontainer di-rebuild/restart berkat volume mounting di `docker-compose.yml`:
+- `./db.json`: Database server, konfigurasi, dan riwayat alert.
+- `./backups/`: Direktori snapshot otomatis backup rolling harian.
+- `./data/`: File penyimpanan SQLite & session internal.
 
 ---
 
@@ -92,7 +153,7 @@ Buka browser dan akses: **`http://localhost:3000`**
 
 ---
 
-## 🏭 Panduan Deployment ke Server Production
+## 🏭 Panduan Deployment ke Server Production (PM2)
 
 ### 1. Upload Source Code ke Server
 Upload source code ke direktori server production (misalnya: `/var/www/server-monitoring`):
