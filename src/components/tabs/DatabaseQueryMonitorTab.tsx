@@ -53,14 +53,12 @@ interface DatabaseTelemetryResult {
 }
 
 export const DatabaseQueryMonitorTab: React.FC<DatabaseQueryMonitorTabProps> = ({ servers }) => {
-  // Helper to determine if server is authenticated / connected via SSH
+  // Helper to determine if server is authenticated & ready for database queries
   const isServerSshConnected = (s: Server): boolean => {
     if (s.isInactive) return false;
-    return Boolean(
-      s.is_ssh_active ||
-      (s.details as any)?.is_ssh_active ||
-      (s.details?.sshUser && s.details?.sshPass && s.status === "online")
-    );
+    const hasUser = Boolean(s.details?.sshUsername || s.details?.sshUser || s.credentials?.username);
+    const hasPass = Boolean(s.details?.sshPassword || s.details?.sshPass || s.credentials?.password);
+    return hasUser && hasPass;
   };
 
   const connectedServers = useMemo(() => {
