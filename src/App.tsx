@@ -396,6 +396,13 @@ export default function App() {
     return "en";
   });
 
+  useEffect(() => {
+    try {
+      localStorage.setItem("app_language", currentLanguage);
+      document.documentElement.setAttribute("lang", currentLanguage);
+    } catch (e) {}
+  }, [currentLanguage]);
+
   const t = useCallback((key: TranslationKey, fallback?: string): string => {
     return translate(currentLanguage, key, fallback);
   }, [currentLanguage]);
@@ -496,8 +503,12 @@ export default function App() {
           accentClasses.forEach(c => document.documentElement.classList.remove(c));
           document.documentElement.classList.add(`accent-${accent}`);
           // Apply language
-          const lang = data.settings.general?.language || "en";
-          document.documentElement.setAttribute("lang", lang === "id" ? "id" : "en");
+          const lang = (data.settings.general?.language as Language) || "en";
+          setCurrentLanguage(lang);
+          try {
+            localStorage.setItem("app_language", lang);
+            document.documentElement.setAttribute("lang", lang);
+          } catch (_) {}
           // Apply favicon
           setAppFavicon(data.settings.general?.logoUrl);
         }
@@ -4205,7 +4216,7 @@ remoteapplicationmode:i:0
 
           {/* CATEGORY 3: SENSORS & POWER INFRASTRUCTURE */}
           <div>
-            {!isSidebarCollapsed && <div className="text-[11px] font-bold text-slate-400 dark:text-slate-400 uppercase tracking-widest mb-3 pl-3">NTI & UPS</div>}
+            {!isSidebarCollapsed && <div className="text-[11px] font-bold text-slate-400 dark:text-slate-400 uppercase tracking-widest mb-3 pl-3">{t("nav_cat_sensors", "NTI & UPS")}</div>}
             <div className="space-y-1">
               <div>
                 <button
@@ -4225,7 +4236,7 @@ remoteapplicationmode:i:0
                 >
                   <div className="flex items-center gap-3">
                     <Thermometer className={`w-4 h-4 shrink-0 ${(activeTab === "nti" || activeTab === "ups") ? "text-blue-600 dark:text-blue-400" : "text-slate-500 dark:text-slate-400"}`} />
-                    {!isSidebarCollapsed && <span>NTI & UPS</span>}
+                    {!isSidebarCollapsed && <span>{t("nav_cat_sensors", "NTI & UPS")}</span>}
                   </div>
                   {!isSidebarCollapsed && <ChevronDown className={`w-3.5 h-3.5 transition-transform duration-200 ${isNtiUpsSubMenuOpen ? 'rotate-180' : ''} ${(activeTab === "nti" || activeTab === "ups") ? "text-blue-600 dark:text-blue-400" : "text-slate-500 dark:text-slate-400"}`} />}
                 </button>
@@ -4273,7 +4284,7 @@ remoteapplicationmode:i:0
 
           {/* CATEGORY 4: NETWORK & BANDWIDTH */}
           <div>
-            {!isSidebarCollapsed && <div className="text-[11px] font-bold text-slate-400 dark:text-slate-400 uppercase tracking-widest mb-3 pl-3">{t("nav_bandwidth", "Bandwidth & Speedtest")}</div>}
+            {!isSidebarCollapsed && <div className="text-[11px] font-bold text-slate-400 dark:text-slate-400 uppercase tracking-widest mb-3 pl-3">{t("nav_cat_network", "Bandwidth & Speedtest")}</div>}
             <div className="space-y-1">
               <button 
                 id="nav-btn-bandwidth"
@@ -4300,7 +4311,7 @@ remoteapplicationmode:i:0
 
           {/* CATEGORY 5: INFRASTRUCTURE & LOGS */}
           <div>
-            {!isSidebarCollapsed && <div className="text-[11px] font-bold text-slate-400 dark:text-slate-400 uppercase tracking-widest mb-3 pl-3">{t("nav_logs", "Logs & Crons")}</div>}
+            {!isSidebarCollapsed && <div className="text-[11px] font-bold text-slate-400 dark:text-slate-400 uppercase tracking-widest mb-3 pl-3">{t("nav_cat_logs", "Logs & Crons")}</div>}
             <div className="space-y-1">
               <div>
                 <button
@@ -4320,7 +4331,7 @@ remoteapplicationmode:i:0
                 >
                   <div className="flex items-center gap-3">
                     <Terminal className={`w-4 h-4 shrink-0 ${(activeTab === "logs" || activeTab === "crons" || activeTab === "list_server" || activeTab === "services" || activeTab === "db_queries" || activeTab === "synthetic_http") ? "text-blue-600 dark:text-blue-400" : "text-slate-500 dark:text-slate-400"}`} />
-                    {!isSidebarCollapsed && <span>{t("nav_logs", "System Log & Services")}</span>}
+                    {!isSidebarCollapsed && <span>{t("nav_cat_logs", "System Log & Services")}</span>}
                   </div>
                   {!isSidebarCollapsed && <ChevronDown className={`w-3.5 h-3.5 transition-transform duration-200 ${isLogsCronSubMenuOpen ? 'rotate-180' : ''} ${(activeTab === "logs" || activeTab === "crons" || activeTab === "list_server" || activeTab === "services" || activeTab === "db_queries" || activeTab === "synthetic_http") ? "text-blue-600 dark:text-blue-400" : "text-slate-500 dark:text-slate-400"}`} />}
                 </button>
@@ -4339,7 +4350,7 @@ remoteapplicationmode:i:0
                     >
                       <div className="flex items-center gap-2">
                         <div className="w-1.5 h-1.5 rounded-full bg-blue-600 dark:bg-blue-400 shrink-0"></div>
-                        <span>Server Inventory</span>
+                        <span>{t("nav_inventory", "Server Inventory")}</span>
                       </div>
                     </button>
 
@@ -4399,7 +4410,7 @@ remoteapplicationmode:i:0
                     >
                       <div className="flex items-center gap-2">
                         <div className="w-1.5 h-1.5 rounded-full bg-indigo-500 shrink-0"></div>
-                        <span>Synthetic HTTP Probe</span>
+                        <span>{t("nav_synthetic_http", "Synthetic HTTP Probe")}</span>
                       </div>
                       <span className="text-[9px] px-1 py-0.2 rounded bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 font-mono">
                         API
@@ -4428,7 +4439,7 @@ remoteapplicationmode:i:0
 
           {/* CATEGORY 6: GOVERNANCE & AUDITING */}
           <div>
-            {!isSidebarCollapsed && <div className="text-[11px] font-bold text-slate-400 dark:text-slate-400 uppercase tracking-widest mb-3 pl-3">SLA & Governance</div>}
+            {!isSidebarCollapsed && <div className="text-[11px] font-bold text-slate-400 dark:text-slate-400 uppercase tracking-widest mb-3 pl-3">{t("nav_cat_governance", "SLA & Governance")}</div>}
             <div className="space-y-1">
               <div>
                 <button
@@ -4467,7 +4478,7 @@ remoteapplicationmode:i:0
                     >
                       <div className="flex items-center gap-2">
                         <FileText className={`w-3.5 h-3.5 shrink-0 ${activeTab === "sla" ? "text-blue-600 dark:text-blue-400" : "text-slate-500 dark:text-slate-400"}`} />
-                        <span>{t("nav_sla", "SLA Group Report")}</span>
+                        <span>{t("nav_sla_group", "SLA Group Report")}</span>
                       </div>
                     </button>
 
@@ -4515,7 +4526,7 @@ remoteapplicationmode:i:0
                       >
                         <div className="flex items-center gap-2">
                           <Shield className={`w-3.5 h-3.5 shrink-0 ${activeTab === "security_audit" ? "text-blue-600 dark:text-blue-400" : "text-slate-500 dark:text-slate-400"}`} />
-                          <span>Security Shield & 2FA</span>
+                          <span>{t("nav_security_shield", "Security Shield & 2FA")}</span>
                         </div>
                       </button>
                     )}
@@ -4690,10 +4701,10 @@ remoteapplicationmode:i:0
               type="button"
               onClick={() => setIsMaintenanceModalOpen(true)}
               className="px-3 py-2 bg-slate-900/80 hover:bg-slate-800 text-slate-300 hover:text-white border border-slate-800 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer shadow-sm active:scale-95"
-              title="Jadwal Pemeliharaan (Maintenance Windows)"
+              title={t("nav_maintenance", "Maintenance Windows")}
             >
               <Calendar className="w-3.5 h-3.5 text-amber-400" />
-              <span className="hidden sm:inline">Maintenance</span>
+              <span className="hidden sm:inline">{t("nav_maintenance", "Maintenance")}</span>
             </button>
 
             {/* Theme Toggle Button (Dark / Light Mode) */}
