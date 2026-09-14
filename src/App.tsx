@@ -310,6 +310,7 @@ import { MonitorServiceTab } from "./components/tabs/MonitorServiceTab";
 import { ListServerTab } from "./components/tabs/ListServerTab";
 import { SystemSettingsTab } from "./components/tabs/SystemSettingsTab";
 import { SecurityAuditTab } from "./components/tabs/SecurityAuditTab";
+import { HttpSyntheticTab } from "./components/tabs/HttpSyntheticTab";
 import { PublicStatusPage } from "./components/PublicStatusPage";
 import { MaintenanceModal } from "./components/MaintenanceModal";
 import { ServerDowntimeHistoryModal } from "./components/modals/ServerDowntimeHistoryModal";
@@ -425,10 +426,10 @@ export default function App() {
   const [isLoggingIn, setIsLoggingIn] = useState(false);
 
   // Navigation
-  const [activeTab, setActiveTab] = useState<"overview" | "servers" | "nti" | "ups" | "logs" | "crons" | "downtime_history" | "sla" | "exclusions" | "audit" | "security_audit" | "users" | "groups" | "bandwidth" | "list_server" | "monitor_service" | "services" | "db_queries" | "guest_mode" | "settings">((): any => {
+  const [activeTab, setActiveTab] = useState<"overview" | "servers" | "nti" | "ups" | "logs" | "crons" | "downtime_history" | "sla" | "exclusions" | "audit" | "security_audit" | "synthetic_http" | "users" | "groups" | "bandwidth" | "list_server" | "monitor_service" | "services" | "db_queries" | "guest_mode" | "settings">((): any => {
     try {
       const saved = localStorage.getItem("app_active_tab");
-      const validTabs = ["overview", "servers", "nti", "ups", "logs", "crons", "downtime_history", "sla", "exclusions", "audit", "security_audit", "users", "groups", "bandwidth", "list_server", "monitor_service", "services", "db_queries", "guest_mode", "settings"];
+      const validTabs = ["overview", "servers", "nti", "ups", "logs", "crons", "downtime_history", "sla", "exclusions", "audit", "security_audit", "synthetic_http", "users", "groups", "bandwidth", "list_server", "monitor_service", "services", "db_queries", "guest_mode", "settings"];
       if (saved && validTabs.includes(saved)) {
         return saved as any;
       }
@@ -4330,22 +4331,22 @@ remoteapplicationmode:i:0
                   id="nav-btn-logs-crons-parent"
                   onClick={() => {
                     setIsLogsCronSubMenuOpen(!isLogsCronSubMenuOpen);
-                    if (!isLogsCronSubMenuOpen && activeTab !== "logs" && activeTab !== "crons" && activeTab !== "list_server" && activeTab !== "services" && activeTab !== "db_queries") {
+                    if (!isLogsCronSubMenuOpen && activeTab !== "logs" && activeTab !== "crons" && activeTab !== "list_server" && activeTab !== "services" && activeTab !== "db_queries" && activeTab !== "synthetic_http") {
                       navigateTab("logs");
                     }
                   }}
                   title="System Log"
                   className={`w-full flex items-center ${isSidebarCollapsed ? "justify-center p-3" : "justify-between p-3"} rounded-xl transition-all font-semibold text-sm text-left cursor-pointer ${
-                    activeTab === "logs" || activeTab === "crons" || activeTab === "list_server" || activeTab === "services" || activeTab === "db_queries"
+                    activeTab === "logs" || activeTab === "crons" || activeTab === "list_server" || activeTab === "services" || activeTab === "db_queries" || activeTab === "synthetic_http"
                       ? "bg-blue-600/15 text-blue-600 dark:text-blue-400 border border-blue-500/30 shadow-sm font-bold"
                       : "text-slate-700 dark:text-slate-300 hover:text-black dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800/60 border border-transparent"
                   }`}
                 >
                   <div className="flex items-center gap-3">
-                    <Terminal className={`w-4 h-4 shrink-0 ${(activeTab === "logs" || activeTab === "crons" || activeTab === "list_server" || activeTab === "services" || activeTab === "db_queries") ? "text-blue-600 dark:text-blue-400" : "text-slate-500 dark:text-slate-400"}`} />
-                    {!isSidebarCollapsed && <span>{t("nav_logs", "System Log")}</span>}
+                    <Terminal className={`w-4 h-4 shrink-0 ${(activeTab === "logs" || activeTab === "crons" || activeTab === "list_server" || activeTab === "services" || activeTab === "db_queries" || activeTab === "synthetic_http") ? "text-blue-600 dark:text-blue-400" : "text-slate-500 dark:text-slate-400"}`} />
+                    {!isSidebarCollapsed && <span>{t("nav_logs", "System Log & Services")}</span>}
                   </div>
-                  {!isSidebarCollapsed && <ChevronDown className={`w-3.5 h-3.5 transition-transform duration-200 ${isLogsCronSubMenuOpen ? 'rotate-180' : ''} ${(activeTab === "logs" || activeTab === "crons" || activeTab === "list_server" || activeTab === "services" || activeTab === "db_queries") ? "text-blue-600 dark:text-blue-400" : "text-slate-500 dark:text-slate-400"}`} />}
+                  {!isSidebarCollapsed && <ChevronDown className={`w-3.5 h-3.5 transition-transform duration-200 ${isLogsCronSubMenuOpen ? 'rotate-180' : ''} ${(activeTab === "logs" || activeTab === "crons" || activeTab === "list_server" || activeTab === "services" || activeTab === "db_queries" || activeTab === "synthetic_http") ? "text-blue-600 dark:text-blue-400" : "text-slate-500 dark:text-slate-400"}`} />}
                 </button>
 
                 {/* Sub Menu Dropdown under System Log & Cron */}
@@ -4409,6 +4410,24 @@ remoteapplicationmode:i:0
                         <div className="w-1.5 h-1.5 rounded-full bg-blue-600 dark:bg-blue-400 shrink-0"></div>
                         <span>{t("nav_services", "Service Monitor")}</span>
                       </div>
+                    </button>
+
+                    <button
+                      id="nav-btn-synthetic-http"
+                      onClick={() => navigateTab("synthetic_http")}
+                      className={`w-full flex items-center justify-between px-2.5 py-2 rounded-lg text-xs font-semibold transition-all text-left cursor-pointer ${
+                        activeTab === "synthetic_http"
+                          ? "text-blue-600 dark:text-blue-400 bg-blue-600/15 font-bold border border-blue-500/20"
+                          : "text-slate-600 dark:text-slate-300 hover:text-black dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800/30"
+                      }`}
+                    >
+                      <div className="flex items-center gap-2">
+                        <div className="w-1.5 h-1.5 rounded-full bg-indigo-500 shrink-0"></div>
+                        <span>Synthetic HTTP Probe</span>
+                      </div>
+                      <span className="text-[9px] px-1 py-0.2 rounded bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 font-mono">
+                        API
+                      </span>
                     </button>
 
                     <button
@@ -7109,6 +7128,13 @@ remoteapplicationmode:i:0
         {/* ========================================================= */}
         {activeTab === "security_audit" && (
           <SecurityAuditTab />
+        )}
+
+        {/* ========================================================= */}
+        {/* VIEW 16: SYNTHETIC HTTP & PROMETHEUS METRICS EXPORTER     */}
+        {/* ========================================================= */}
+        {activeTab === "synthetic_http" && (
+          <HttpSyntheticTab onNotify={(msg, type) => triggerNotification(type || "info", msg)} />
         )}
         </>
     )}

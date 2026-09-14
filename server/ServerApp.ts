@@ -14,6 +14,8 @@ import { PublicStatusController } from "./controllers/PublicStatusController";
 import { MaintenanceController } from "./controllers/MaintenanceController";
 import { AnomalyController } from "./controllers/AnomalyController";
 import { SecurityShieldController } from "./controllers/SecurityShieldController";
+import { HttpSyntheticController } from "./controllers/HttpSyntheticController";
+import { PrometheusController } from "./controllers/PrometheusController";
 
 export class ServerApp {
   private app: Express;
@@ -33,6 +35,8 @@ export class ServerApp {
   private maintenanceController: MaintenanceController;
   private anomalyController: AnomalyController;
   private securityShieldController: SecurityShieldController;
+  private httpSyntheticController: HttpSyntheticController;
+  private prometheusController: PrometheusController;
 
   constructor() {
     this.app = express();
@@ -53,6 +57,8 @@ export class ServerApp {
     this.maintenanceController = new MaintenanceController(() => this.dbService.getData(), (d) => this.dbService.saveData(d));
     this.anomalyController = new AnomalyController(() => this.dbService.getData());
     this.securityShieldController = new SecurityShieldController(() => this.dbService.getData(), (d) => this.dbService.saveData(d));
+    this.httpSyntheticController = new HttpSyntheticController(() => this.dbService.getData(), (d) => this.dbService.saveData(d));
+    this.prometheusController = new PrometheusController(() => this.dbService.getData());
   }
 
   public registerRoutes(expressApp?: Express): void {
@@ -87,6 +93,16 @@ export class ServerApp {
     targetApp.post("/api/security/unban-ip", this.securityShieldController.unbanIp);
     targetApp.post("/api/security/ban-ip", this.securityShieldController.banIp);
     targetApp.post("/api/reports/send-digest", this.securityShieldController.sendReportDigest);
+
+    // Register Synthetic HTTP / Microservices routes
+    targetApp.get("/api/synthetic/monitors", this.httpSyntheticController.getMonitors);
+    targetApp.post("/api/synthetic/monitors", this.httpSyntheticController.createMonitor);
+    targetApp.put("/api/synthetic/monitors/:id", this.httpSyntheticController.updateMonitor);
+    targetApp.delete("/api/synthetic/monitors/:id", this.httpSyntheticController.deleteMonitor);
+    targetApp.post("/api/synthetic/test", this.httpSyntheticController.testProbe);
+
+    // Register Prometheus Metrics Exporter route (/metrics)
+    targetApp.get("/metrics", this.prometheusController.getMetrics);
   }
 
 

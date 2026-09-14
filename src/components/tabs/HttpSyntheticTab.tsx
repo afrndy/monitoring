@@ -1,0 +1,937 @@
+import React, { useState, useEffect } from "react";
+import {
+  Globe,
+  Plus,
+  Play,
+  Pause,
+  Trash2,
+  Edit2,
+  RefreshCw,
+  Activity,
+  CheckCircle2,
+  AlertTriangle,
+  XCircle,
+  Clock,
+  Zap,
+  Server,
+  Code,
+  Copy,
+  Check,
+  Search,
+  Sliders,
+  Sparkles,
+  ShieldCheck,
+  Radio,
+  BarChart2,
+  ExternalLink,
+  Info
+} from "lucide-react";
+import { HttpMonitorTarget } from "../../types";
+import {
+  getSyntheticMonitors,
+  addSyntheticMonitor,
+  updateSyntheticMonitor,
+  deleteSyntheticMonitor,
+  testSyntheticProbe,
+} from "../../lib/api";
+
+interface HttpSyntheticTabProps {
+  onNotify?: (message: string, type?: "success" | "error" | "info" | "warning") => void;
+}
+
+export const HttpSyntheticTab: React.FC<HttpSyntheticTabProps> = ({ onNotify }) => {
+  const [monitors, setMonitors] = useState<HttpMonitorTarget[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [filterStatus, setFilterStatus] = useState<string>("all");
+  
+  // Modal states
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [editingMonitor, setEditingMonitor] = useState<HttpMonitorTarget | null>(null);
+  const [formData, setFormData] = useState<Partial<HttpMonitorTarget>>({
+    name: "",
+    url: "https://",
+    method: "GET",
+    intervalSeconds: 30,
+    timeoutMs: 5000,
+    expectedStatusCode: 200,
+    keywordAssertion: "",
+    headers: {},
+    body: "",
+    alertOnFailure: true,
+    notifyTelegram: true,
+    notifyDiscord: false,
+    notifySlack: false,
+    notifyEmail: false,
+  });
+  
+  // Custom headers JSON string for modal
+  const [headersJson, setHeadersJson] = useState("{}");
+  
+  // Test probe state
+  const [testingProbe, setTestingProbe] = useState(false);
+  const [testResult, setTestResult] = useState<any>(null);
+  
+  // Prometheus copy state
+  const [copiedPrometheus, setCopiedPrometheus] = useState(false);
+  const [copiedConfig, setCopiedConfig] = useState(false);
+
+  const fetchMonitors = async () => {
+    try {
+      const data = await getSyntheticMonitors();
+      setMonitors(data);
+    } catch (err: any) {
+      console.error(err);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchMonitors();
+    const timer = setInterval(fetchMonitors, 10000); // Polling every 10s
+    return () => clearInterval(timer);
+  }, []);
+
+  const handleOpenAddModal = () => {
+    setEditingMonitor(null);
+    setFormData({
+      name: "",
+      url: "https://",
+      method: "GET",
+      intervalSeconds: 30,
+      timeoutMs: 5000,
+      expectedStatusCode: 200,
+      keywordAssertion: "",
+      headers: {},
+      body: "",
+      alertOnFailure: true,
+      notifyTelegram: true,
+      notifyDiscord: false,
+      notifySlack: false,
+      notifyEmail: false,
+    });
+    setHeadersJson("{}");
+    setTestResult(null);
+    setIsModalOpen(true);
+  };
+
+  const handleOpenEditModal = (m: HttpMonitorTarget) => {
+    setEditingMonitor(m);
+    setFormData({
+      name: m.name,
+      url: m.url,
+      method: m.method,
+      intervalSeconds: m.intervalSeconds,
+      timeoutMs: m.timeoutMs,
+      expectedStatusCode: m.expectedStatusCode,
+      keywordAssertion: m.keywordAssertion || "",
+      headers: m.headers || {},
+      body: m.body || "",
+      alertOnFailure: m.alertOnFailure,
+      notifyTelegram: m.notifyTelegram,
+      notifyDiscord: m.notifyDiscord,
+      notifySlack: m.notifySlack,
+      notifyEmail: m.notifyEmail,
+    });
+    setHeadersJson(JSON.stringify(m.headers || {}, null, 2));
+    setTestResult(null);
+    setIsModalOpen(true);
+  };
+
+  const handleSaveMonitor = async (e: React.FormEvent) => {
+    e.preventDefault();
+    try {
+      let parsedHeaders = {};
+      try {
+        if (headersJson.trim()) {
+          parsedHeaders = JSON.parse(headersJson);
+        }
+      } catch (e) {
+        if (onNotify) onNotify("Format JSON Header tidak valid", "error");
+        return;
+      }
+
+      const payload = {
+        ...formData,
+        headers: parsedHeaders,
+      };
+
+      if (editingMonitor) {
+        await updateSyntheticMonitor(editingMonitor.id, payload);
+        if (onNotify) onNotify("Synthetic monitor berhasil diperbarui", "success");
+      } else {
+        await addSyntheticMonitor(payload);
+        if (onNotify) onNotify("Synthetic monitor baru berhasil ditambahkan", "success");
+      }
+
+      setIsModalOpen(false);
+      fetchMonitors();
+    } catch (err: any) {
+      if (onNotify) onNotify(err.message || "Gagal menyimpan monitor", "error");
+    }
+  };
+
+  const handleDelete = async (id: string, name: string) => {
+    if (!window.confirm(`Hapus monitor "${name}"?`)) return;
+    try {
+      await deleteSyntheticMonitor(id);
+      if (onNotify) onNotify(`Monitor "${name}" telah dihapus`, "info");
+      fetchMonitors();
+    } catch (err: any) {
+      if (onNotify) onNotify(err.message || "Gagal menghapus monitor", "error");
+    }
+  };
+
+  const handleTogglePause = async (m: HttpMonitorTarget) => {
+    try {
+      const nextPaused = !m.isPaused;
+      await updateSyntheticMonitor(m.id, { isPaused: nextPaused });
+      if (onNotify) {
+        onNotify(nextPaused ? `Monitor ${m.name} dijeda` : `Monitor ${m.name} diaktifkan kembali`, "info");
+      }
+      fetchMonitors();
+    } catch (err: any) {
+      if (onNotify) onNotify(err.message || "Gagal mengubah status monitor", "error");
+    }
+  };
+
+  const handleTestProbe = async () => {
+    if (!formData.url) return;
+    setTestingProbe(true);
+    setTestResult(null);
+    try {
+      let parsedHeaders = {};
+      try {
+        if (headersJson.trim()) parsedHeaders = JSON.parse(headersJson);
+      } catch (e) {}
+
+      const res = await testSyntheticProbe({
+        url: formData.url,
+        method: formData.method,
+        headers: parsedHeaders,
+        body: formData.body,
+        expectedStatusCode: formData.expectedStatusCode,
+        keywordAssertion: formData.keywordAssertion,
+        timeoutMs: formData.timeoutMs,
+      });
+      setTestResult(res);
+    } catch (err: any) {
+      setTestResult({
+        success: false,
+        statusCode: 0,
+        responseTimeMs: 0,
+        dnsTimeMs: 0,
+        tlsTimeMs: 0,
+        ttfbMs: 0,
+        errorMessage: err.message || "Probe request failed",
+      });
+    } finally {
+      setTestingProbe(false);
+    }
+  };
+
+  const handleQuickProbe = async (m: HttpMonitorTarget) => {
+    try {
+      if (onNotify) onNotify(`Menguji probe ${m.name}...`, "info");
+      const res = await testSyntheticProbe({
+        url: m.url,
+        method: m.method,
+        headers: m.headers,
+        body: m.body,
+        expectedStatusCode: m.expectedStatusCode,
+        keywordAssertion: m.keywordAssertion,
+        timeoutMs: m.timeoutMs,
+      });
+      if (res.success) {
+        if (onNotify) onNotify(`Probe ${m.name} SUKSES (${res.responseTimeMs}ms, HTTP ${res.statusCode})`, "success");
+      } else {
+        if (onNotify) onNotify(`Probe ${m.name} GAGAL: ${res.errorMessage || `HTTP ${res.statusCode}`}`, "error");
+      }
+      fetchMonitors();
+    } catch (err: any) {
+      if (onNotify) onNotify(`Probe error: ${err.message}`, "error");
+    }
+  };
+
+  const copyToClipboard = (text: string, isPrometheusUrl = true) => {
+    navigator.clipboard.writeText(text);
+    if (isPrometheusUrl) {
+      setCopiedPrometheus(true);
+      setTimeout(() => setCopiedPrometheus(false), 2000);
+    } else {
+      setCopiedConfig(true);
+      setTimeout(() => setCopiedConfig(false), 2000);
+    }
+    if (onNotify) onNotify("Tersalin ke clipboard!", "info");
+  };
+
+  // Summary Metrics
+  const totalCount = monitors.length;
+  const upCount = monitors.filter((m) => m.status === "up" && !m.isPaused).length;
+  const degradedCount = monitors.filter((m) => m.status === "degraded" && !m.isPaused).length;
+  const downCount = monitors.filter((m) => m.status === "down" && !m.isPaused).length;
+  const pausedCount = monitors.filter((m) => m.isPaused).length;
+
+  const validLatencies = monitors.filter((m) => m.lastResponseTimeMs && !m.isPaused).map((m) => m.lastResponseTimeMs!);
+  const avgLatency = validLatencies.length ? Math.round(validLatencies.reduce((a, b) => a + b, 0) / validLatencies.length) : 0;
+
+  const filteredMonitors = monitors.filter((m) => {
+    const matchesSearch =
+      m.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      m.url.toLowerCase().includes(searchQuery.toLowerCase());
+    if (filterStatus === "all") return matchesSearch;
+    if (filterStatus === "up") return matchesSearch && m.status === "up" && !m.isPaused;
+    if (filterStatus === "down") return matchesSearch && m.status === "down" && !m.isPaused;
+    if (filterStatus === "degraded") return matchesSearch && m.status === "degraded" && !m.isPaused;
+    if (filterStatus === "paused") return matchesSearch && m.isPaused;
+    return matchesSearch;
+  });
+
+  const prometheusScrapeSnippet = `scrape_configs:
+  - job_name: 'serverguard'
+    scrape_interval: 15s
+    metrics_path: '/metrics'
+    static_configs:
+      - targets: ['${window.location.hostname || "localhost"}:${window.location.port || "3000"}']`;
+
+  return (
+    <div className="space-y-6 animate-fadeIn pb-12">
+      {/* Header Banner */}
+      <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 border border-indigo-500/20 rounded-2xl p-6 shadow-xl relative overflow-hidden">
+        <div className="absolute top-0 right-0 -mt-8 -mr-8 w-64 h-64 bg-indigo-500/10 rounded-full blur-3xl pointer-events-none" />
+        <div className="relative z-10">
+          <div className="flex items-center gap-3 mb-2">
+            <div className="p-2.5 bg-indigo-500/20 border border-indigo-500/30 rounded-xl text-indigo-400">
+              <Radio className="w-6 h-6 animate-pulse" />
+            </div>
+            <div>
+              <h1 className="text-2xl font-bold text-white tracking-tight flex items-center gap-2">
+                Synthetic API & Microservices Prober
+                <span className="text-xs px-2.5 py-0.5 rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-500/30">
+                  OpenMetrics Ready
+                </span>
+              </h1>
+              <p className="text-sm text-slate-400">
+                Uji ketersediaan API, dekomposisi latensi HTTP/TLS/DNS/TTFB, dan validasi body response secara otomatis.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-3 relative z-10">
+          <button
+            onClick={fetchMonitors}
+            className="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-slate-800/80 hover:bg-slate-700 text-slate-300 border border-slate-700 text-sm font-medium transition"
+            title="Muat ulang data"
+          >
+            <RefreshCw className="w-4 h-4" />
+            Refresh
+          </button>
+          <button
+            onClick={handleOpenAddModal}
+            className="flex items-center gap-2 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-medium text-sm shadow-lg shadow-indigo-600/25 transition active:scale-95"
+          >
+            <Plus className="w-4 h-4" />
+            Tambah Endpoint Probe
+          </button>
+        </div>
+      </div>
+
+      {/* Summary KPI Cards */}
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
+        <div className="bg-slate-900/60 border border-slate-800 rounded-xl p-4 backdrop-blur-sm">
+          <div className="text-xs text-slate-400 font-medium mb-1 flex items-center gap-1.5">
+            <Globe className="w-3.5 h-3.5 text-blue-400" /> Total Probe
+          </div>
+          <div className="text-2xl font-bold text-white">{totalCount}</div>
+          <div className="text-[11px] text-slate-500 mt-1">Endpoints dipantau</div>
+        </div>
+
+        <div className="bg-slate-900/60 border border-emerald-900/40 rounded-xl p-4 backdrop-blur-sm">
+          <div className="text-xs text-emerald-400 font-medium mb-1 flex items-center gap-1.5">
+            <CheckCircle2 className="w-3.5 h-3.5" /> Healthy (Up)
+          </div>
+          <div className="text-2xl font-bold text-emerald-400">{upCount}</div>
+          <div className="text-[11px] text-emerald-500/70 mt-1">Status 2xx / Sukses</div>
+        </div>
+
+        <div className="bg-slate-900/60 border border-amber-900/40 rounded-xl p-4 backdrop-blur-sm">
+          <div className="text-xs text-amber-400 font-medium mb-1 flex items-center gap-1.5">
+            <AlertTriangle className="w-3.5 h-3.5" /> Degraded
+          </div>
+          <div className="text-2xl font-bold text-amber-400">{degradedCount}</div>
+          <div className="text-[11px] text-amber-500/70 mt-1">Latensi tinggi</div>
+        </div>
+
+        <div className="bg-slate-900/60 border border-rose-900/40 rounded-xl p-4 backdrop-blur-sm">
+          <div className="text-xs text-rose-400 font-medium mb-1 flex items-center gap-1.5">
+            <XCircle className="w-3.5 h-3.5" /> Down / Fail
+          </div>
+          <div className="text-2xl font-bold text-rose-400">{downCount}</div>
+          <div className="text-[11px] text-rose-500/70 mt-1">Error / Timeout</div>
+        </div>
+
+        <div className="bg-slate-900/60 border border-slate-800 rounded-xl p-4 backdrop-blur-sm">
+          <div className="text-xs text-cyan-400 font-medium mb-1 flex items-center gap-1.5">
+            <Zap className="w-3.5 h-3.5" /> Avg Latency
+          </div>
+          <div className="text-2xl font-bold text-cyan-400">{avgLatency} <span className="text-xs font-normal text-slate-400">ms</span></div>
+          <div className="text-[11px] text-cyan-500/70 mt-1">Total roundtrip</div>
+        </div>
+
+        <div className="bg-slate-900/60 border border-slate-800 rounded-xl p-4 backdrop-blur-sm">
+          <div className="text-xs text-slate-400 font-medium mb-1 flex items-center gap-1.5">
+            <Pause className="w-3.5 h-3.5 text-amber-400" /> Paused
+          </div>
+          <div className="text-2xl font-bold text-slate-300">{pausedCount}</div>
+          <div className="text-[11px] text-slate-500 mt-1">Dihentikan manual</div>
+        </div>
+      </div>
+
+      {/* Prometheus Exporter Info Banner */}
+      <div className="bg-slate-900/80 border border-slate-800 rounded-2xl p-5 backdrop-blur-md">
+        <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+          <div className="flex items-center gap-3">
+            <div className="p-2 rounded-xl bg-orange-500/20 text-orange-400 border border-orange-500/30">
+              <BarChart2 className="w-5 h-5" />
+            </div>
+            <div>
+              <h3 className="text-base font-semibold text-white flex items-center gap-2">
+                Prometheus OpenMetrics Exporter Endpoint
+                <span className="text-xs px-2 py-0.5 rounded bg-orange-500/20 text-orange-300 font-mono">
+                  GET /metrics
+                </span>
+              </h3>
+              <p className="text-xs text-slate-400">
+                ServerGuard mengekspos semua metrik server, NTI, UPS, SLA %, Synthetic HTTP probes, & Jailed IPs untuk di-scrape oleh Prometheus / Grafana.
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2 w-full md:w-auto">
+            <a
+              href="/metrics"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 text-xs font-medium transition"
+            >
+              <ExternalLink className="w-3.5 h-3.5 text-orange-400" />
+              Buka /metrics
+            </a>
+            <button
+              onClick={() => copyToClipboard(`${window.location.origin}/metrics`, true)}
+              className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-orange-600/20 hover:bg-orange-600/30 text-orange-300 border border-orange-500/30 text-xs font-medium transition"
+            >
+              {copiedPrometheus ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+              Salin URL
+            </button>
+            <button
+              onClick={() => copyToClipboard(prometheusScrapeSnippet, false)}
+              className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 text-xs font-medium transition"
+            >
+              {copiedConfig ? <Check className="w-3.5 h-3.5" /> : <Code className="w-3.5 h-3.5" />}
+              Salin scrape_config
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {/* Filters & Search */}
+      <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
+        <div className="relative w-full sm:w-72">
+          <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+          <input
+            type="text"
+            placeholder="Cari endpoint URL / nama..."
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            className="w-full bg-slate-900/80 border border-slate-800 rounded-xl pl-9 pr-4 py-2 text-sm text-slate-200 placeholder-slate-500 focus:outline-none focus:border-indigo-500"
+          />
+        </div>
+
+        <div className="flex items-center gap-2 overflow-x-auto w-full sm:w-auto pb-2 sm:pb-0">
+          {(["all", "up", "degraded", "down", "paused"] as const).map((st) => (
+            <button
+              key={st}
+              onClick={() => setFilterStatus(st)}
+              className={`px-3 py-1.5 rounded-lg text-xs font-medium capitalize transition shrink-0 ${
+                filterStatus === st
+                  ? "bg-indigo-600 text-white shadow"
+                  : "bg-slate-900/60 text-slate-400 hover:text-slate-200 border border-slate-800"
+              }`}
+            >
+              {st} {st === "all" ? `(${totalCount})` : ""}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* Target Probes Grid / Table */}
+      {loading ? (
+        <div className="flex flex-col items-center justify-center p-12 text-slate-400">
+          <RefreshCw className="w-8 h-8 animate-spin text-indigo-500 mb-3" />
+          <p className="text-sm">Memuat daftar synthetic monitor...</p>
+        </div>
+      ) : filteredMonitors.length === 0 ? (
+        <div className="flex flex-col items-center justify-center p-12 bg-slate-900/40 border border-slate-800/80 rounded-2xl text-center">
+          <Globe className="w-12 h-12 text-slate-600 mb-3" />
+          <h3 className="text-base font-semibold text-slate-300">Belum ada endpoint yang dipantau</h3>
+          <p className="text-xs text-slate-500 mt-1 max-w-sm mb-4">
+            Tambahkan synthetic HTTP probe untuk memantau status API, microservice, atau website secara real-time.
+          </p>
+          <button
+            onClick={handleOpenAddModal}
+            className="flex items-center gap-2 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-medium"
+          >
+            <Plus className="w-4 h-4" />
+            Tambah Probe Sekarang
+          </button>
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 gap-4">
+          {filteredMonitors.map((m) => {
+            const isPaused = m.isPaused;
+            const statusColor = isPaused
+              ? "text-slate-400 bg-slate-800/80 border-slate-700"
+              : m.status === "up"
+              ? "text-emerald-400 bg-emerald-950/40 border-emerald-800/40"
+              : m.status === "degraded"
+              ? "text-amber-400 bg-amber-950/40 border-amber-800/40"
+              : "text-rose-400 bg-rose-950/40 border-rose-800/40";
+
+            const methodColor =
+              m.method === "GET"
+                ? "text-blue-400 bg-blue-950/50 border-blue-800/40"
+                : m.method === "POST"
+                ? "text-emerald-400 bg-emerald-950/50 border-emerald-800/40"
+                : m.method === "PUT"
+                ? "text-amber-400 bg-amber-950/50 border-amber-800/40"
+                : "text-purple-400 bg-purple-950/50 border-purple-800/40";
+
+            return (
+              <div
+                key={m.id}
+                className="bg-slate-900/80 border border-slate-800/80 rounded-2xl p-5 hover:border-slate-700 transition shadow-lg flex flex-col lg:flex-row lg:items-center justify-between gap-5"
+              >
+                {/* Left side: Status & Target Info */}
+                <div className="flex items-start gap-4 min-w-0 flex-1">
+                  <div className={`p-3 rounded-xl border shrink-0 ${statusColor}`}>
+                    {isPaused ? (
+                      <Pause className="w-5 h-5" />
+                    ) : m.status === "up" ? (
+                      <CheckCircle2 className="w-5 h-5" />
+                    ) : m.status === "degraded" ? (
+                      <AlertTriangle className="w-5 h-5" />
+                    ) : (
+                      <XCircle className="w-5 h-5" />
+                    )}
+                  </div>
+
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-2 mb-1">
+                      <span className={`text-[11px] font-bold px-2 py-0.5 rounded border uppercase font-mono ${methodColor}`}>
+                        {m.method}
+                      </span>
+                      <h4 className="text-base font-semibold text-white truncate">{m.name}</h4>
+                      <span className={`text-[11px] px-2 py-0.5 rounded-full border font-medium uppercase ${statusColor}`}>
+                        {isPaused ? "Paused" : m.status}
+                      </span>
+                      {m.uptimePercent !== undefined && (
+                        <span className="text-[11px] px-2 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-slate-700 font-mono">
+                          {m.uptimePercent.toFixed(1)}% SLA
+                        </span>
+                      )}
+                    </div>
+
+                    <div className="flex items-center gap-2 text-xs text-slate-400 font-mono truncate">
+                      <Globe className="w-3.5 h-3.5 text-slate-500 shrink-0" />
+                      <a
+                        href={m.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="hover:text-indigo-400 hover:underline truncate"
+                      >
+                        {m.url}
+                      </a>
+                    </div>
+
+                    {/* Assertion details */}
+                    <div className="flex flex-wrap items-center gap-3 mt-2 text-[11px] text-slate-500">
+                      <span>Interval: <strong className="text-slate-400">{m.intervalSeconds}s</strong></span>
+                      <span>Expected HTTP: <strong className="text-slate-400">{m.expectedStatusCode}</strong></span>
+                      {m.keywordAssertion && (
+                        <span className="truncate">
+                          Body contains: <strong className="text-slate-400 font-mono">"{m.keywordAssertion}"</strong>
+                        </span>
+                      )}
+                      {m.lastError && (
+                        <span className="text-rose-400 truncate font-mono">
+                          Error: {m.lastError}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                </div>
+
+                {/* Center: Timing Latency Decomposition */}
+                <div className="flex flex-wrap items-center gap-3 lg:border-l lg:border-r lg:border-slate-800 lg:px-6">
+                  <div className="text-center">
+                    <div className="text-[10px] text-slate-500 uppercase font-medium">DNS</div>
+                    <div className="text-xs font-mono font-semibold text-slate-300">
+                      {m.lastDnsTimeMs !== undefined ? `${m.lastDnsTimeMs}ms` : "-"}
+                    </div>
+                  </div>
+                  <div className="text-slate-700">/</div>
+                  <div className="text-center">
+                    <div className="text-[10px] text-slate-500 uppercase font-medium">TLS</div>
+                    <div className="text-xs font-mono font-semibold text-slate-300">
+                      {m.lastTlsTimeMs !== undefined ? `${m.lastTlsTimeMs}ms` : "-"}
+                    </div>
+                  </div>
+                  <div className="text-slate-700">/</div>
+                  <div className="text-center">
+                    <div className="text-[10px] text-slate-500 uppercase font-medium">TTFB</div>
+                    <div className="text-xs font-mono font-semibold text-slate-300">
+                      {m.lastTtfbMs !== undefined ? `${m.lastTtfbMs}ms` : "-"}
+                    </div>
+                  </div>
+                  <div className="text-slate-700">=</div>
+                  <div className="text-center bg-slate-800/80 px-2.5 py-1 rounded-lg border border-slate-700">
+                    <div className="text-[10px] text-slate-400 uppercase font-medium">Total</div>
+                    <div className="text-sm font-mono font-bold text-indigo-400">
+                      {m.lastResponseTimeMs !== undefined ? `${m.lastResponseTimeMs}ms` : "-"}
+                    </div>
+                  </div>
+                </div>
+
+                {/* History Sparkline */}
+                {m.history && m.history.length > 0 && (
+                  <div className="hidden xl:flex flex-col gap-1 items-end w-36">
+                    <div className="text-[10px] text-slate-500 font-medium">Response History</div>
+                    <div className="flex items-end gap-1 h-6 w-full justify-end">
+                      {m.history.slice(-15).map((h, idx) => {
+                        const heightPct = Math.min(100, Math.max(15, (h.responseTimeMs / 500) * 100));
+                        const barColor =
+                          h.status === "up"
+                            ? "bg-emerald-500"
+                            : h.status === "degraded"
+                            ? "bg-amber-500"
+                            : "bg-rose-500";
+                        return (
+                          <div
+                            key={idx}
+                            className={`w-1.5 rounded-t-sm ${barColor} hover:opacity-80 transition`}
+                            style={{ height: `${heightPct}%` }}
+                            title={`${h.responseTimeMs}ms (${new Date(h.timestamp).toLocaleTimeString()})`}
+                          />
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+
+                {/* Right side: Actions */}
+                <div className="flex items-center gap-2 self-end lg:self-center shrink-0">
+                  <button
+                    onClick={() => handleQuickProbe(m)}
+                    className="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition"
+                    title="Uji Probe Sekarang"
+                  >
+                    <Play className="w-4 h-4 text-emerald-400" />
+                  </button>
+
+                  <button
+                    onClick={() => handleTogglePause(m)}
+                    className="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition"
+                    title={isPaused ? "Aktifkan Monitor" : "Jeda Monitor"}
+                  >
+                    {isPaused ? <Play className="w-4 h-4 text-amber-400" /> : <Pause className="w-4 h-4 text-amber-400" />}
+                  </button>
+
+                  <button
+                    onClick={() => handleOpenEditModal(m)}
+                    className="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition"
+                    title="Edit Monitor"
+                  >
+                    <Edit2 className="w-4 h-4 text-blue-400" />
+                  </button>
+
+                  <button
+                    onClick={() => handleDelete(m.id, m.name)}
+                    className="p-2 rounded-xl bg-slate-800 hover:bg-rose-900/40 text-slate-300 hover:text-rose-400 border border-slate-700 transition"
+                    title="Hapus Monitor"
+                  >
+                    <Trash2 className="w-4 h-4" />
+                  </button>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+
+      {/* Add / Edit Monitor Modal */}
+      {isModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm animate-fadeIn">
+          <div className="bg-slate-900 border border-slate-800 rounded-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto shadow-2xl p-6">
+            <div className="flex items-center justify-between pb-4 border-b border-slate-800 mb-5">
+              <div className="flex items-center gap-2.5">
+                <div className="p-2 rounded-xl bg-indigo-500/20 text-indigo-400 border border-indigo-500/30">
+                  <Globe className="w-5 h-5" />
+                </div>
+                <h3 className="text-lg font-bold text-white">
+                  {editingMonitor ? "Edit Synthetic Monitor" : "Tambah Synthetic Monitor Baru"}
+                </h3>
+              </div>
+              <button
+                onClick={() => setIsModalOpen(false)}
+                className="text-slate-400 hover:text-white p-1 rounded-lg hover:bg-slate-800 transition"
+              >
+                ✕
+              </button>
+            </div>
+
+            <form onSubmit={handleSaveMonitor} className="space-y-4">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div className="sm:col-span-2">
+                  <label className="block text-xs font-semibold text-slate-300 mb-1">
+                    Nama Monitor *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    placeholder="Contoh: API Gateway Production / Auth Service"
+                    value={formData.name}
+                    onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                    className="w-full bg-slate-800/80 border border-slate-700 rounded-xl px-3.5 py-2 text-sm text-white focus:outline-none focus:border-indigo-500"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-slate-300 mb-1">
+                    HTTP Method
+                  </label>
+                  <select
+                    value={formData.method}
+                    onChange={(e) => setFormData({ ...formData, method: e.target.value as any })}
+                    className="w-full bg-slate-800/80 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-indigo-500"
+                  >
+                    <option value="GET">GET</option>
+                    <option value="POST">POST</option>
+                    <option value="HEAD">HEAD</option>
+                    <option value="PUT">PUT</option>
+                  </select>
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-300 mb-1">
+                  Target URL Endpoint *
+                </label>
+                <input
+                  type="url"
+                  required
+                  placeholder="https://api.example.com/v1/health"
+                  value={formData.url}
+                  onChange={(e) => setFormData({ ...formData, url: e.target.value })}
+                  className="w-full bg-slate-800/80 border border-slate-700 rounded-xl px-3.5 py-2 text-sm text-white font-mono focus:outline-none focus:border-indigo-500"
+                />
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div>
+                  <label className="block text-xs font-semibold text-slate-300 mb-1">
+                    Interval Polling (Detik)
+                  </label>
+                  <select
+                    value={formData.intervalSeconds}
+                    onChange={(e) => setFormData({ ...formData, intervalSeconds: Number(e.target.value) })}
+                    className="w-full bg-slate-800/80 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-indigo-500"
+                  >
+                    <option value={10}>Setiap 10 detik</option>
+                    <option value={30}>Setiap 30 detik (Standar)</option>
+                    <option value={60}>Setiap 1 menit</option>
+                    <option value={300}>Setiap 5 menit</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-slate-300 mb-1">
+                    Expected HTTP Status
+                  </label>
+                  <input
+                    type="number"
+                    value={formData.expectedStatusCode}
+                    onChange={(e) => setFormData({ ...formData, expectedStatusCode: Number(e.target.value) })}
+                    className="w-full bg-slate-800/80 border border-slate-700 rounded-xl px-3.5 py-2 text-sm text-white font-mono focus:outline-none focus:border-indigo-500"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-slate-300 mb-1">
+                    Timeout (ms)
+                  </label>
+                  <input
+                    type="number"
+                    value={formData.timeoutMs}
+                    onChange={(e) => setFormData({ ...formData, timeoutMs: Number(e.target.value) })}
+                    className="w-full bg-slate-800/80 border border-slate-700 rounded-xl px-3.5 py-2 text-sm text-white font-mono focus:outline-none focus:border-indigo-500"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-300 mb-1">
+                  Keyword Assertion (Opsional)
+                </label>
+                <input
+                  type="text"
+                  placeholder='Harus mengandung teks contoh: "status":"ok" atau "healthy"'
+                  value={formData.keywordAssertion}
+                  onChange={(e) => setFormData({ ...formData, keywordAssertion: e.target.value })}
+                  className="w-full bg-slate-800/80 border border-slate-700 rounded-xl px-3.5 py-2 text-sm text-white font-mono focus:outline-none focus:border-indigo-500"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-300 mb-1">
+                  Custom Headers (JSON format)
+                </label>
+                <textarea
+                  rows={2}
+                  value={headersJson}
+                  onChange={(e) => setHeadersJson(e.target.value)}
+                  placeholder='{"Authorization": "Bearer token", "Content-Type": "application/json"}'
+                  className="w-full bg-slate-800/80 border border-slate-700 rounded-xl px-3.5 py-2 text-xs text-white font-mono focus:outline-none focus:border-indigo-500"
+                />
+              </div>
+
+              {(formData.method === "POST" || formData.method === "PUT") && (
+                <div>
+                  <label className="block text-xs font-semibold text-slate-300 mb-1">
+                    Request Body (JSON / Raw Payload)
+                  </label>
+                  <textarea
+                    rows={3}
+                    value={formData.body}
+                    onChange={(e) => setFormData({ ...formData, body: e.target.value })}
+                    placeholder='{"action": "ping", "client": "serverguard"}'
+                    className="w-full bg-slate-800/80 border border-slate-700 rounded-xl px-3.5 py-2 text-xs text-white font-mono focus:outline-none focus:border-indigo-500"
+                  />
+                </div>
+              )}
+
+              {/* Notification Channels */}
+              <div className="bg-slate-800/50 border border-slate-700/60 rounded-xl p-3">
+                <label className="block text-xs font-semibold text-slate-300 mb-2">
+                  Notifikasi saat Gangguan / Recovery
+                </label>
+                <div className="flex flex-wrap items-center gap-4 text-xs text-slate-300">
+                  <label className="flex items-center gap-1.5 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={formData.notifyTelegram}
+                      onChange={(e) => setFormData({ ...formData, notifyTelegram: e.target.checked })}
+                      className="rounded text-indigo-600 focus:ring-0"
+                    />
+                    Telegram Bot
+                  </label>
+                  <label className="flex items-center gap-1.5 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={formData.notifyDiscord}
+                      onChange={(e) => setFormData({ ...formData, notifyDiscord: e.target.checked })}
+                      className="rounded text-indigo-600 focus:ring-0"
+                    />
+                    Discord Webhook
+                  </label>
+                  <label className="flex items-center gap-1.5 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={formData.notifySlack}
+                      onChange={(e) => setFormData({ ...formData, notifySlack: e.target.checked })}
+                      className="rounded text-indigo-600 focus:ring-0"
+                    />
+                    Slack
+                  </label>
+                  <label className="flex items-center gap-1.5 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={formData.notifyEmail}
+                      onChange={(e) => setFormData({ ...formData, notifyEmail: e.target.checked })}
+                      className="rounded text-indigo-600 focus:ring-0"
+                    />
+                    Email
+                  </label>
+                </div>
+              </div>
+
+              {/* Live Test Probe Box */}
+              <div className="bg-slate-950/60 border border-slate-800 rounded-xl p-3.5">
+                <div className="flex items-center justify-between mb-2">
+                  <span className="text-xs font-semibold text-slate-300 flex items-center gap-1.5">
+                    <Zap className="w-3.5 h-3.5 text-amber-400" />
+                    Live Probe Test
+                  </span>
+                  <button
+                    type="button"
+                    onClick={handleTestProbe}
+                    disabled={testingProbe || !formData.url}
+                    className="flex items-center gap-1.5 px-3 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-white text-xs font-medium transition"
+                  >
+                    {testingProbe ? <RefreshCw className="w-3 h-3 animate-spin" /> : <Play className="w-3 h-3" />}
+                    Uji Sekarang
+                  </button>
+                </div>
+
+                {testResult && (
+                  <div
+                    className={`mt-2 p-3 rounded-lg border text-xs font-mono space-y-1 ${
+                      testResult.success
+                        ? "bg-emerald-950/30 border-emerald-800/40 text-emerald-300"
+                        : "bg-rose-950/30 border-rose-800/40 text-rose-300"
+                    }`}
+                  >
+                    <div className="flex items-center justify-between font-bold">
+                      <span>Status: {testResult.success ? "SUCCESS" : "FAILED"}</span>
+                      <span>HTTP Code: {testResult.statusCode}</span>
+                    </div>
+                    <div className="text-[11px] text-slate-300">
+                      DNS: {testResult.dnsTimeMs}ms | TLS: {testResult.tlsTimeMs}ms | TTFB: {testResult.ttfbMs}ms | Total: {testResult.responseTimeMs}ms
+                    </div>
+                    {testResult.errorMessage && (
+                      <div className="text-rose-400 mt-1">Error: {testResult.errorMessage}</div>
+                    )}
+                    {testResult.responseBodySnippet && (
+                      <div className="text-[11px] text-slate-400 truncate mt-1">
+                        Snippet: {testResult.responseBodySnippet}
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+
+              {/* Action Buttons */}
+              <div className="flex items-center justify-end gap-3 pt-3 border-t border-slate-800">
+                <button
+                  type="button"
+                  onClick={() => setIsModalOpen(false)}
+                  className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-medium transition"
+                >
+                  Batal
+                </button>
+                <button
+                  type="submit"
+                  className="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold shadow-lg shadow-indigo-600/25 transition"
+                >
+                  {editingMonitor ? "Perbarui Monitor" : "Simpan Monitor"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};

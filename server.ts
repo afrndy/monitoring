@@ -27,6 +27,7 @@ import { BackupService } from "./server/services/BackupService";
 import { SslScannerService } from "./server/services/SslScannerService";
 import { TelegramBotService } from "./server/services/TelegramBotService";
 import { ReportDigestService } from "./server/services/ReportDigestService";
+import { HttpSyntheticService } from "./server/services/HttpSyntheticService";
 
 const customRequire = typeof require !== "undefined" ? require : createRequire(path.resolve("server.ts"));
 const GuacamoleLite = customRequire("guacamole-lite");
@@ -3122,6 +3123,9 @@ async function startViteServer() {
       saveDB(db);
     } catch (_) {}
   }, 45000);
+
+  // Background Synthetic HTTP / REST API Prober (Every 30 seconds)
+  HttpSyntheticService.getInstance(getDB, saveDB, oopServerApp.getNotificationService()).startPoller(30000);
 
   server.listen(PORT, "0.0.0.0", () => {
     console.log(`[Server] Running on http://localhost:${PORT}`);

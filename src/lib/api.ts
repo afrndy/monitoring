@@ -1,4 +1,4 @@
-import { Server, ServerLog, CronJob, SLAData, ExclusionRequest, AuditLog, AppUser, ServerStatus, CustomGroup, OperatingSystem, DowntimeHistory, BandwidthTestResult, InterfaceStat } from "../types";
+import { Server, ServerLog, CronJob, SLAData, ExclusionRequest, AuditLog, AppUser, ServerStatus, CustomGroup, OperatingSystem, DowntimeHistory, BandwidthTestResult, InterfaceStat, HttpMonitorTarget } from "../types";
 
 // Intercept all fetch requests to automatically inject Authorization token and X-User-Name
 const originalFetch = window.fetch;
@@ -743,6 +743,74 @@ export async function sendReportDigest(periodType: "weekly" | "monthly" | "on_de
   if (!res.ok) throw new Error(data.error || "Gagal mengirimkan report digest");
   return data;
 }
+
+// Synthetic HTTP / REST API & Microservices Health Checker APIs
+export async function getSyntheticMonitors(): Promise<HttpMonitorTarget[]> {
+  const res = await fetch("/api/synthetic/monitors");
+  if (!res.ok) throw new Error("Gagal mengambil data synthetic monitor");
+  return res.json();
+}
+
+export async function addSyntheticMonitor(data: Partial<HttpMonitorTarget>): Promise<HttpMonitorTarget> {
+  const res = await fetch("/api/synthetic/monitors", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(data),
+  });
+  const json = await res.json();
+  if (!res.ok) throw new Error(json.error || "Gagal menambahkan synthetic monitor");
+  return json;
+}
+
+export async function updateSyntheticMonitor(id: string, data: Partial<HttpMonitorTarget>): Promise<HttpMonitorTarget> {
+  const res = await fetch(`/api/synthetic/monitors/${id}`, {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(data),
+  });
+  const json = await res.json();
+  if (!res.ok) throw new Error(json.error || "Gagal memperbarui synthetic monitor");
+  return json;
+}
+
+export async function deleteSyntheticMonitor(id: string): Promise<void> {
+  const res = await fetch(`/api/synthetic/monitors/${id}`, {
+    method: "DELETE",
+  });
+  if (!res.ok) {
+    const json = await res.json();
+    throw new Error(json.error || "Gagal menghapus synthetic monitor");
+  }
+}
+
+export async function testSyntheticProbe(params: {
+  url: string;
+  method?: "GET" | "POST" | "HEAD" | "PUT";
+  headers?: Record<string, string>;
+  body?: string;
+  expectedStatusCode?: number;
+  keywordAssertion?: string;
+  timeoutMs?: number;
+}): Promise<{
+  success: boolean;
+  statusCode: number;
+  responseTimeMs: number;
+  dnsTimeMs: number;
+  tlsTimeMs: number;
+  ttfbMs: number;
+  responseBodySnippet?: string;
+  errorMessage?: string;
+}> {
+  const res = await fetch("/api/synthetic/test", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(params),
+  });
+  const json = await res.json();
+  if (!res.ok) throw new Error(json.error || "Gagal melakukan live probe test");
+  return json;
+}
+
 
 
 

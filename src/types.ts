@@ -268,6 +268,35 @@ export interface BandwidthTestResult {
   status: 'completed' | 'failed';
 }
 
+export interface HttpMonitorTarget {
+  id: string;
+  name: string;
+  url: string;
+  method: 'GET' | 'POST' | 'HEAD' | 'PUT';
+  headers?: Record<string, string>;
+  body?: string;
+  expectedStatusCode: number;
+  keywordAssertion?: string;
+  intervalSeconds: number;
+  timeoutMs: number;
+  status: 'up' | 'down' | 'degraded' | 'paused';
+  lastChecked?: string;
+  responseTimeMs?: number;
+  dnsTimeMs?: number;
+  tlsTimeMs?: number;
+  ttfbMs?: number;
+  httpStatusCode?: number;
+  uptimePercent?: number;
+  errorMessage?: string;
+  createdAt: string;
+  history?: Array<{
+    timestamp: string;
+    responseTimeMs: number;
+    statusCode: number;
+    success: boolean;
+  }>;
+}
+
 export interface InterfaceStat {
   name: string;
   rxBytes: number;
