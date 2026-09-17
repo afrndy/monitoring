@@ -34,10 +34,25 @@ window.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
   return originalFetch(input, init);
 };
 
+export async function parseSafeJson<T = any>(res: Response, fallback: T): Promise<T> {
+  try {
+    const text = await res.text();
+    if (!text || text.trim() === "") return fallback;
+    return JSON.parse(text);
+  } catch {
+    return fallback;
+  }
+}
+
 export async function getServers(): Promise<Server[]> {
-  const res = await fetch("/api/servers");
-  if (!res.ok) throw new Error("Failed to fetch servers");
-  return res.json();
+  try {
+    const res = await fetch("/api/servers");
+    if (!res.ok) return [];
+    return await parseSafeJson<Server[]>(res, []);
+  } catch (err) {
+    console.warn("Failed to fetch servers, returning empty array", err);
+    return [];
+  }
 }
 
 export async function addServer(serverData: {
@@ -110,9 +125,13 @@ export async function updateServerStatus(id: string, status: ServerStatus): Prom
 }
 
 export async function getLogs(): Promise<ServerLog[]> {
-  const res = await fetch("/api/logs");
-  if (!res.ok) throw new Error("Failed to fetch logs");
-  return res.json();
+  try {
+    const res = await fetch("/api/logs");
+    if (!res.ok) return [];
+    return await parseSafeJson<ServerLog[]>(res, []);
+  } catch {
+    return [];
+  }
 }
 
 export async function addLog(serverId: string, level: string, message: string): Promise<ServerLog> {
@@ -122,13 +141,17 @@ export async function addLog(serverId: string, level: string, message: string): 
     body: JSON.stringify({ serverId, level, message }),
   });
   if (!res.ok) throw new Error("Failed to create manual log");
-  return res.json();
+  return parseSafeJson(res, {} as ServerLog);
 }
 
 export async function getCrons(): Promise<CronJob[]> {
-  const res = await fetch("/api/crons");
-  if (!res.ok) throw new Error("Failed to fetch cron jobs");
-  return res.json();
+  try {
+    const res = await fetch("/api/crons");
+    if (!res.ok) return [];
+    return await parseSafeJson<CronJob[]>(res, []);
+  } catch {
+    return [];
+  }
 }
 
 export async function addCron(cronData: { serverId: string; name: string; schedule: string }): Promise<CronJob> {
@@ -138,7 +161,7 @@ export async function addCron(cronData: { serverId: string; name: string; schedu
     body: JSON.stringify(cronData),
   });
   if (!res.ok) throw new Error("Failed to create cron job");
-  return res.json();
+  return parseSafeJson(res, {} as CronJob);
 }
 
 export async function triggerCron(id: string): Promise<{ message: string; id: string }> {
@@ -146,21 +169,28 @@ export async function triggerCron(id: string): Promise<{ message: string; id: st
     method: "POST",
   });
   if (!res.ok) throw new Error("Failed to trigger cron job");
-  return res.json();
+  return parseSafeJson(res, { message: "Triggered", id });
 }
 
 export async function getServices(): Promise<any[]> {
-  const res = await fetch("/api/services/systemctl");
-  if (!res.ok) return [];
-  const data = await res.json();
-  return data.services || [];
+  try {
+    const res = await fetch("/api/services/systemctl");
+    if (!res.ok) return [];
+    const data = await parseSafeJson<any>(res, { services: [] });
+    return data.services || [];
+  } catch {
+    return [];
+  }
 }
 
-
 export async function getSLAReport(): Promise<SLAData[]> {
-  const res = await fetch("/api/reports/sla");
-  if (!res.ok) throw new Error("Failed to fetch SLA reports");
-  return res.json();
+  try {
+    const res = await fetch("/api/reports/sla");
+    if (!res.ok) return [];
+    return await parseSafeJson<SLAData[]>(res, []);
+  } catch {
+    return [];
+  }
 }
 
 export async function updateServerComment(id: string, comment: string): Promise<{ success: boolean; server: Server }> {
@@ -174,9 +204,13 @@ export async function updateServerComment(id: string, comment: string): Promise<
 }
 
 export async function getExclusions(): Promise<ExclusionRequest[]> {
-  const res = await fetch("/api/exclusions");
-  if (!res.ok) throw new Error("Failed to fetch exclusions");
-  return res.json();
+  try {
+    const res = await fetch("/api/exclusions");
+    if (!res.ok) return [];
+    return await parseSafeJson<ExclusionRequest[]>(res, []);
+  } catch {
+    return [];
+  }
 }
 
 export async function submitExclusion(data: {
@@ -193,10 +227,10 @@ export async function submitExclusion(data: {
     body: JSON.stringify(data),
   });
   if (!res.ok) {
-    const err = await res.json();
+    const err = await parseSafeJson(res, { error: "Failed to submit exclusion request" });
     throw new Error(err.error || "Failed to submit exclusion request");
   }
-  return res.json();
+  return parseSafeJson(res, {} as ExclusionRequest);
 }
 
 export async function decideExclusion(
@@ -209,22 +243,30 @@ export async function decideExclusion(
     body: JSON.stringify(data),
   });
   if (!res.ok) {
-    const err = await res.json();
+    const err = await parseSafeJson(res, { error: "Failed to process exclusion decision" });
     throw new Error(err.error || "Failed to process exclusion decision");
   }
-  return res.json();
+  return parseSafeJson(res, {} as ExclusionRequest);
 }
 
 export async function getAuditLogs(): Promise<AuditLog[]> {
-  const res = await fetch("/api/audit-logs");
-  if (!res.ok) throw new Error("Failed to fetch audit logs");
-  return res.json();
+  try {
+    const res = await fetch("/api/audit-logs");
+    if (!res.ok) return [];
+    return await parseSafeJson<AuditLog[]>(res, []);
+  } catch {
+    return [];
+  }
 }
 
 export async function getUsers(): Promise<AppUser[]> {
-  const res = await fetch("/api/users");
-  if (!res.ok) throw new Error("Failed to fetch users");
-  return res.json();
+  try {
+    const res = await fetch("/api/users");
+    if (!res.ok) return [];
+    return await parseSafeJson<AppUser[]>(res, []);
+  } catch {
+    return [];
+  }
 }
 
 export async function addUser(userData: {
@@ -241,10 +283,10 @@ export async function addUser(userData: {
     body: JSON.stringify(userData),
   });
   if (!res.ok) {
-    const err = await res.json();
+    const err = await parseSafeJson(res, { error: "Failed to add user" });
     throw new Error(err.error || "Failed to add user");
   }
-  return res.json();
+  return parseSafeJson(res, {} as AppUser);
 }
 
 export async function updateAppUser(id: string, userData: {
@@ -261,10 +303,10 @@ export async function updateAppUser(id: string, userData: {
     body: JSON.stringify(userData),
   });
   if (!res.ok) {
-    const err = await res.json();
+    const err = await parseSafeJson(res, { error: "Failed to update user" });
     throw new Error(err.error || "Failed to update user");
   }
-  return res.json();
+  return parseSafeJson(res, {} as AppUser);
 }
 
 export async function deleteAppUser(id: string): Promise<{ success: boolean; deletedId: string }> {
@@ -272,7 +314,7 @@ export async function deleteAppUser(id: string): Promise<{ success: boolean; del
     method: "DELETE",
   });
   if (!res.ok) throw new Error("Failed to delete user");
-  return res.json();
+  return parseSafeJson(res, { success: true, deletedId: id });
 }
 
 export async function loginUser(
@@ -285,17 +327,21 @@ export async function loginUser(
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ username, password, twoFactorToken }),
   });
-  const data = await res.json();
+  const data = await parseSafeJson(res, {} as any);
   if (!res.ok) {
-    throw new Error(data.error || "Gagal masuk ke sistem.");
+    throw new Error(data.error || data.message || `Gagal masuk ke sistem (HTTP ${res.status}).`);
   }
   return data;
 }
 
 export async function getGroups(): Promise<CustomGroup[]> {
-  const res = await fetch("/api/groups");
-  if (!res.ok) throw new Error("Failed to fetch groups");
-  return res.json();
+  try {
+    const res = await fetch("/api/groups");
+    if (!res.ok) return [];
+    return await parseSafeJson<CustomGroup[]>(res, []);
+  } catch {
+    return [];
+  }
 }
 
 export async function addGroup(groupData: {
@@ -365,9 +411,13 @@ export async function runTerminalCommand(serverId: string, username: string, pas
 }
 
 export async function getOSList(): Promise<OperatingSystem[]> {
-  const res = await fetch("/api/os");
-  if (!res.ok) throw new Error("Failed to fetch Operating Systems");
-  return res.json();
+  try {
+    const res = await fetch("/api/os");
+    if (!res.ok) return [];
+    return await parseSafeJson<OperatingSystem[]>(res, []);
+  } catch {
+    return [];
+  }
 }
 
 export async function addOS(osData: { name: string; description?: string }): Promise<OperatingSystem> {
@@ -457,10 +507,14 @@ export async function testConnectionAPI(ip: string, type: string, details: any):
 }
 
 export async function getDowntimeHistory(serverId?: string): Promise<DowntimeHistory[]> {
-  const url = serverId ? `/api/downtime-history?serverId=${encodeURIComponent(serverId)}` : "/api/downtime-history";
-  const res = await fetch(url);
-  if (!res.ok) throw new Error("Failed to fetch downtime history");
-  return res.json();
+  try {
+    const url = serverId ? `/api/downtime-history?serverId=${encodeURIComponent(serverId)}` : "/api/downtime-history";
+    const res = await fetch(url);
+    if (!res.ok) return [];
+    return await parseSafeJson<DowntimeHistory[]>(res, []);
+  } catch {
+    return [];
+  }
 }
 
 export async function updateDowntimeIncidentReason(id: string, incidentReason: string): Promise<{ success: boolean; history: DowntimeHistory }> {
