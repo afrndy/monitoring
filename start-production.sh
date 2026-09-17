@@ -42,15 +42,15 @@ fi
 echo "🔐 Memeriksa password admin..."
 node -e "
 const fs = require('fs');
-const bcrypt = require('bcrypt');
+const crypto = require('crypto');
 const db = JSON.parse(fs.readFileSync('db.json', 'utf8'));
-const user = db.users.find(u => u.username === 'afri.liandy');
-if (user && user.password === 'Lpdb@2026') {
-  bcrypt.hash('Lpdb@2026', 10).then(hash => {
-    user.password = hash;
-    fs.writeFileSync('db.json', JSON.stringify(db, null, 2), 'utf8');
-    console.log('✅ Password admin berhasil di-hash');
-  });
+const user = db.users && db.users.find(u => u.username === 'admin');
+if (user && !user.password.startsWith('pbkdf2$')) {
+  const salt = crypto.randomBytes(16).toString('hex');
+  const hash = crypto.pbkdf2Sync(user.password, salt, 10000, 64, 'sha512').toString('hex');
+  user.password = 'pbkdf2$10000$' + salt + '$' + hash;
+  fs.writeFileSync('db.json', JSON.stringify(db, null, 2), 'utf8');
+  console.log('✅ Password admin berhasil di-hash');
 } else {
   console.log('✅ Password admin sudah aman');
 }

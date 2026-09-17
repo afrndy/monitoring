@@ -624,13 +624,13 @@ function getDB(): DBState {
     auditLogs: [],
     users: [
       {
-        id: "usr-1",
-        name: "afriliandy",
-        username: "afri.liandy",
-        email: "afri.liandy@lpdb.id",
-        role: "admin",
+        id: "usr-admin",
+        name: "Administrator",
+        username: "admin",
+        email: "admin@serverguard.local",
+        role: "super_admin",
         jabatan: "staf",
-        password: hashPassword("Lpdb@2026"),
+        password: hashPassword("admin123"),
         createdAt: new Date().toISOString()
       }
     ],

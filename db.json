@@ -30916,6 +30916,16 @@
   ],
   "users": [
     {
+      "id": "usr-admin",
+      "name": "Administrator",
+      "username": "admin",
+      "email": "admin@serverguard.local",
+      "role": "super_admin",
+      "jabatan": "Administrator",
+      "password": "pbkdf2$10000$58063ea5b61fa8cd569cc68b888487d9$e123ab3d2f08f6b6205e12ae11ad59dd31e62fe63f55c701a5f28658fbc736caabab358e73f88f32c1982ef279274d21e51feb1b0dc31d1caca705366af873ac",
+      "createdAt": "2026-08-04T05:04:57.478Z"
+    },
+    {
       "id": "usr-1",
       "name": "afriliandy",
       "username": "afri.liandy",
