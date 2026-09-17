@@ -585,6 +585,25 @@ function getDB(): DBState {
         needsSave = true;
       }
 
+      // Auto-ensure default admin user exists
+      if (!parsed.users || !Array.isArray(parsed.users)) {
+        parsed.users = [];
+      }
+      const existingAdmin = parsed.users.find((u: any) => u.username === "admin");
+      if (!existingAdmin) {
+        parsed.users.unshift({
+          id: "usr-admin",
+          name: "Administrator",
+          username: "admin",
+          email: "admin@serverguard.local",
+          role: "super_admin",
+          jabatan: "staf",
+          password: hashPassword("admin123"),
+          createdAt: new Date().toISOString()
+        });
+        needsSave = true;
+      }
+
       // Auto-migrate any unhashed plaintext passwords to PBKDF2
       for (const u of parsed.users) {
         if (u.password && !u.password.startsWith("pbkdf2$")) {

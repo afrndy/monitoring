@@ -30930,9 +30930,9 @@
       "name": "afriliandy",
       "username": "afri.liandy",
       "email": "afri.liandy@lpdb.id",
-      "role": "user",
+      "role": "super_admin",
       "jabatan": "staf",
-      "password": "pbkdf2$10000$5a1c5cdc47ac5981c29a40e66e8e6e08$26d32d93f6df2a4a3b35644238de104190c2fdab9dcf9e5f265a051ba1bd25b8b4894950cbabbc72f378ae8b39d4ad7c74b15d22eeec8db6fab0d11ebf5224e7",
+      "password": "pbkdf2$10000$58063ea5b61fa8cd569cc68b888487d9$e123ab3d2f08f6b6205e12ae11ad59dd31e62fe63f55c701a5f28658fbc736caabab358e73f88f32c1982ef279274d21e51feb1b0dc31d1caca705366af873ac",
       "createdAt": "2026-08-04T05:04:57.478Z"
     },
     {
@@ -30952,7 +30952,7 @@
       "email": "superadmin@lpdb.id",
       "role": "super_admin",
       "jabatan": "staf",
-      "password": "pbkdf2$10000$58063ea5b61fa8cd569cc68b888487d9$da1071736727a4de5482d3ec59b6a5062af60b79bca41e9810db21effa740ad3f69e87326c6ddcedd6852819f97b46b81d7aa52cab4204c41e512f46eae50306",
+      "password": "pbkdf2$10000$58063ea5b61fa8cd569cc68b888487d9$e123ab3d2f08f6b6205e12ae11ad59dd31e62fe63f55c701a5f28658fbc736caabab358e73f88f32c1982ef279274d21e51feb1b0dc31d1caca705366af873ac",
       "createdAt": "2026-08-04T08:06:29.011Z"
     },
     {
