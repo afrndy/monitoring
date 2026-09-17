@@ -40,12 +40,10 @@ RUN npm ci --omit=dev && npm cache clean --force
 
 # Copy compiled production artifacts
 COPY --from=builder /app/dist ./dist
-COPY --from=builder /app/public ./public
-COPY --from=builder /app/assets ./assets
 COPY --from=builder /app/db.json ./db.json
 
 # Ensure runtime directories exist
-RUN mkdir -p /app/backups
+RUN mkdir -p /app/backups /app/data
 
 # Expose HTTP & WebSocket port
 EXPOSE 3000
