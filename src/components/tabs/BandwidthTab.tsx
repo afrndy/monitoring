@@ -40,6 +40,8 @@ export const BandwidthTab: React.FC<BandwidthTabProps> = ({
   handleRunLocalSpeedtest,
   isRunningLocalTest
 }) => {
+  const safeHistory = Array.isArray(bandwidthHistory) ? bandwidthHistory : [];
+
   return (
     <div id="tab-bandwidth-content" className="space-y-6">
       {/* Top Navigation Sub-Tabs */}
@@ -87,7 +89,7 @@ export const BandwidthTab: React.FC<BandwidthTabProps> = ({
         <div className="space-y-6">
           {/* Meter Cards */}
           {(() => {
-            const latestInternet = bandwidthHistory.find(b => b.type === "internet") || {
+            const latestInternet = safeHistory.find(b => b.type === "internet") || {
               downloadMbps: 94.2,
               uploadMbps: 48.5,
               pingMs: 8.5,
@@ -198,7 +200,7 @@ export const BandwidthTab: React.FC<BandwidthTabProps> = ({
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-800/60 text-slate-300">
-                  {bandwidthHistory
+                  {safeHistory
                     .filter(b => b.type === "internet")
                     .slice(0, 10)
                     .map((item) => (
@@ -227,7 +229,7 @@ export const BandwidthTab: React.FC<BandwidthTabProps> = ({
                       </tr>
                     ))}
 
-                  {bandwidthHistory.filter(b => b.type === "internet").length === 0 && (
+                  {safeHistory.filter(b => b.type === "internet").length === 0 && (
                     <tr>
                       <td colSpan={6} className="text-center py-8 text-slate-500 italic">
                         No internet speed test history. Click "Run Internet Speed Test" above.
@@ -304,7 +306,7 @@ export const BandwidthTab: React.FC<BandwidthTabProps> = ({
                 <span>Local Network Throughput Test Results (LAN)</span>
               </h3>
               <span className="text-xs text-slate-500 font-mono">
-                {bandwidthHistory.filter(b => b.type === "local").length} Records
+                {safeHistory.filter(b => b.type === "local").length} Records
               </span>
             </div>
 
@@ -322,7 +324,7 @@ export const BandwidthTab: React.FC<BandwidthTabProps> = ({
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-800/60 text-slate-300">
-                  {bandwidthHistory
+                  {safeHistory
                     .filter(b => b.type === "local")
                     .map((item) => (
                       <tr key={item.id} className="hover:bg-slate-900/30 transition-all font-sans">
@@ -358,7 +360,7 @@ export const BandwidthTab: React.FC<BandwidthTabProps> = ({
                       </tr>
                     ))}
 
-                  {bandwidthHistory.filter(b => b.type === "local").length === 0 && (
+                  {safeHistory.filter(b => b.type === "local").length === 0 && (
                     <tr>
                       <td colSpan={7} className="text-center py-8 text-slate-500 italic font-sans">
                         No local bandwidth tests recorded. Select a target node and click "Run LAN Speedtest".

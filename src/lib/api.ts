@@ -794,9 +794,16 @@ export async function sendReportDigest(periodType: "weekly" | "monthly" | "on_de
 
 // Synthetic HTTP / REST API & Microservices Health Checker APIs
 export async function getSyntheticMonitors(): Promise<HttpMonitorTarget[]> {
-  const res = await fetch("/api/synthetic/monitors");
-  if (!res.ok) throw new Error("Gagal mengambil data synthetic monitor");
-  return res.json();
+  try {
+    const res = await fetch("/api/synthetic/monitors");
+    if (!res.ok) return [];
+    const json = await parseSafeJson<any>(res, { monitors: [] });
+    if (Array.isArray(json)) return json;
+    if (json && Array.isArray(json.monitors)) return json.monitors;
+    return [];
+  } catch {
+    return [];
+  }
 }
 
 export async function addSyntheticMonitor(data: Partial<HttpMonitorTarget>): Promise<HttpMonitorTarget> {

@@ -82,9 +82,10 @@ export const HttpSyntheticTab: React.FC<HttpSyntheticTabProps> = ({ onNotify, cu
   const fetchMonitors = async () => {
     try {
       const data = await getSyntheticMonitors();
-      setMonitors(data);
+      setMonitors(Array.isArray(data) ? data : []);
     } catch (err: any) {
       console.error(err);
+      setMonitors([]);
     } finally {
       setLoading(false);
     }
@@ -270,16 +271,17 @@ export const HttpSyntheticTab: React.FC<HttpSyntheticTabProps> = ({ onNotify, cu
   };
 
   // Summary Metrics
-  const totalCount = monitors.length;
-  const upCount = monitors.filter((m) => m.status === "up" && !m.isPaused).length;
-  const degradedCount = monitors.filter((m) => m.status === "degraded" && !m.isPaused).length;
-  const downCount = monitors.filter((m) => m.status === "down" && !m.isPaused).length;
-  const pausedCount = monitors.filter((m) => m.isPaused).length;
+  const safeMonitors = Array.isArray(monitors) ? monitors : [];
+  const totalCount = safeMonitors.length;
+  const upCount = safeMonitors.filter((m) => m.status === "up" && !m.isPaused).length;
+  const degradedCount = safeMonitors.filter((m) => m.status === "degraded" && !m.isPaused).length;
+  const downCount = safeMonitors.filter((m) => m.status === "down" && !m.isPaused).length;
+  const pausedCount = safeMonitors.filter((m) => m.isPaused).length;
 
-  const validLatencies = monitors.filter((m) => m.lastResponseTimeMs && !m.isPaused).map((m) => m.lastResponseTimeMs!);
+  const validLatencies = safeMonitors.filter((m) => m.lastResponseTimeMs && !m.isPaused).map((m) => m.lastResponseTimeMs!);
   const avgLatency = validLatencies.length ? Math.round(validLatencies.reduce((a, b) => a + b, 0) / validLatencies.length) : 0;
 
-  const filteredMonitors = monitors.filter((m) => {
+  const filteredMonitors = safeMonitors.filter((m) => {
     const matchesSearch =
       m.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
       m.url.toLowerCase().includes(searchQuery.toLowerCase());

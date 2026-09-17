@@ -30,7 +30,9 @@ export const ServerDowntimeHistoryModal: React.FC<ServerDowntimeHistoryModalProp
 }) => {
   if (!isOpen || !server) return null;
 
-  const filteredServerDowntimeRecords = downtimeHistories.filter(
+  const safeDowntime = Array.isArray(downtimeHistories) ? downtimeHistories : [];
+
+  const filteredServerDowntimeRecords = safeDowntime.filter(
     (dt) => dt.serverId === server.id || dt.ip === server.ip || dt.serverName === server.name
   );
 

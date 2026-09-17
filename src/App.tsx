@@ -621,7 +621,8 @@ export default function App() {
 
   const downtimeCountByServer = useMemo(() => {
     const map = new Map<string, number>();
-    for (const h of downtimeHistories) {
+    const safeList = Array.isArray(downtimeHistories) ? downtimeHistories : [];
+    for (const h of safeList) {
       const k1 = h.serverId;
       const k2 = h.ip;
       if (k1) map.set(k1, (map.get(k1) || 0) + 1);
@@ -632,7 +633,8 @@ export default function App() {
 
   const filteredGlobalDowntimeList = useMemo(() => {
     const q = downtimeSearchQuery.trim().toLowerCase();
-    return downtimeHistories.filter(dt => {
+    const safeList = Array.isArray(downtimeHistories) ? downtimeHistories : [];
+    return safeList.filter(dt => {
       if (downtimeStatusFilter !== "all" && dt.status !== downtimeStatusFilter) return false;
       if (!q) return true;
       return (
@@ -645,7 +647,8 @@ export default function App() {
 
   const filteredServerDowntimeRecords = useMemo(() => {
     if (!selectedServerForHistory) return [];
-    return downtimeHistories.filter(d => d.serverId === selectedServerForHistory.id || (selectedServerForHistory.ip && d.ip === selectedServerForHistory.ip));
+    const safeList = Array.isArray(downtimeHistories) ? downtimeHistories : [];
+    return safeList.filter(d => d.serverId === selectedServerForHistory.id || (selectedServerForHistory.ip && d.ip === selectedServerForHistory.ip));
   }, [downtimeHistories, selectedServerForHistory?.id, selectedServerForHistory?.ip]);
 
   const totalSelectedServerDowntimeMinutes = useMemo(() => {
@@ -656,13 +659,14 @@ export default function App() {
     let ongoing = 0;
     let resolved = 0;
     let totalMinutes = 0;
-    for (const d of downtimeHistories) {
+    const safeList = Array.isArray(downtimeHistories) ? downtimeHistories : [];
+    for (const d of safeList) {
       if (d.status === 'ongoing') ongoing++;
       else if (d.status === 'resolved') resolved++;
       totalMinutes += (d.durationMinutes || 0);
     }
     return {
-      total: downtimeHistories.length,
+      total: safeList.length,
       ongoing,
       resolved,
       totalMinutes
