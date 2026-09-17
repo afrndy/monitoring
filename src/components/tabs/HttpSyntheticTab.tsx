@@ -37,15 +37,18 @@ import {
 
 interface HttpSyntheticTabProps {
   onNotify?: (message: string, type?: "success" | "error" | "info" | "warning") => void;
+  currentLanguage?: "en" | "id";
 }
 
-export const HttpSyntheticTab: React.FC<HttpSyntheticTabProps> = ({ onNotify }) => {
+export const HttpSyntheticTab: React.FC<HttpSyntheticTabProps> = ({ onNotify, currentLanguage = "en" }) => {
+  const isId = currentLanguage === "id";
   const [monitors, setMonitors] = useState<HttpMonitorTarget[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
   const [filterStatus, setFilterStatus] = useState<string>("all");
   
   // Modal states
+  const [showPrometheusInfo, setShowPrometheusInfo] = useState(false);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingMonitor, setEditingMonitor] = useState<HttpMonitorTarget | null>(null);
   const [formData, setFormData] = useState<Partial<HttpMonitorTarget>>({
@@ -313,27 +316,40 @@ export const HttpSyntheticTab: React.FC<HttpSyntheticTabProps> = ({ onNotify }) 
                 </span>
               </h1>
               <p className="text-sm text-slate-400">
-                Uji ketersediaan API, dekomposisi latensi HTTP/TLS/DNS/TTFB, dan validasi body response secara otomatis.
+                {isId 
+                  ? "Uji ketersediaan API, dekomposisi latensi HTTP/TLS/DNS/TTFB, dan validasi body response secara otomatis."
+                  : "Automated active probes measuring DNS, TLS handshake, TTFB & HTTP body response validation."}
               </p>
             </div>
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-3 relative z-10">
+        <div className="flex flex-wrap items-center gap-2.5 relative z-10">
           <button
-            onClick={fetchMonitors}
-            className="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-slate-800/80 hover:bg-slate-700 text-slate-300 border border-slate-700 text-sm font-medium transition"
-            title="Muat ulang data"
+            type="button"
+            onClick={() => setShowPrometheusInfo(!showPrometheusInfo)}
+            className="flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-slate-800/80 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-semibold transition-all shadow-sm cursor-pointer"
           >
-            <RefreshCw className="w-4 h-4" />
-            Refresh
+            <BarChart2 className="w-4 h-4 text-amber-400" />
+            <span>{isId ? "Prometheus Metrics Exporter" : "Prometheus Metrics Exporter"}</span>
           </button>
+
           <button
+            type="button"
+            onClick={fetchMonitors}
+            className="p-2.5 rounded-xl bg-slate-800/80 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-semibold transition-all shadow-sm cursor-pointer"
+            title={isId ? "Segarkan data probe" : "Refresh probe data"}
+          >
+            <RefreshCw className={`w-4 h-4 ${loading ? "animate-spin text-indigo-400" : ""}`} />
+          </button>
+
+          <button
+            type="button"
             onClick={handleOpenAddModal}
-            className="flex items-center gap-2 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-medium text-sm shadow-lg shadow-indigo-600/25 transition active:scale-95"
+            className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold transition-all shadow-lg shadow-indigo-600/30 cursor-pointer active:scale-95"
           >
             <Plus className="w-4 h-4" />
-            Tambah Endpoint Probe
+            <span>{isId ? "Tambah Probe Baru" : "Add New Probe"}</span>
           </button>
         </div>
       </div>

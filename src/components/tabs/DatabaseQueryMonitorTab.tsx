@@ -21,6 +21,7 @@ import { analyzeQueryOptimization, OptimizationAnalysis } from "../../utils/quer
 
 export interface DatabaseQueryMonitorTabProps {
   servers: Server[];
+  currentLanguage?: "en" | "id";
 }
 
 interface LiveDbQuery {
@@ -52,7 +53,9 @@ interface DatabaseTelemetryResult {
   error?: string;
 }
 
-export const DatabaseQueryMonitorTab: React.FC<DatabaseQueryMonitorTabProps> = ({ servers }) => {
+export const DatabaseQueryMonitorTab: React.FC<DatabaseQueryMonitorTabProps> = ({ servers, currentLanguage = "en" }) => {
+  const isId = currentLanguage === "id";
+
   // Helper to determine if server is authenticated & ready for database queries
   const isServerSshConnected = (s: Server): boolean => {
     if (s.isInactive) return false;

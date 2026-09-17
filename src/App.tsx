@@ -407,6 +407,32 @@ export default function App() {
     return translate(currentLanguage, key, fallback);
   }, [currentLanguage]);
 
+  const handleToggleLanguage = async () => {
+    const nextLang: Language = currentLanguage === "id" ? "en" : "id";
+    setCurrentLanguage(nextLang);
+    try {
+      localStorage.setItem("app_language", nextLang);
+      document.documentElement.setAttribute("lang", nextLang);
+    } catch (_) {}
+    if (systemSettings) {
+      const updated = {
+        ...systemSettings,
+        general: {
+          ...systemSettings.general,
+          language: nextLang
+        }
+      };
+      setSystemSettings(updated);
+      try {
+        await fetch("/api/settings", {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(updated)
+        });
+      } catch (_) {}
+    }
+  };
+
   // Realtime Live Ticker state (updates every 1s for live downtime timer)
   const [, setLiveNow] = useState<number>(Date.now());
   useEffect(() => {
@@ -4722,6 +4748,18 @@ remoteapplicationmode:i:0
               )}
             </button>
 
+            {/* Quick Language Toggle Button (ID / EN) */}
+            <button
+              type="button"
+              id="lang-toggle-btn"
+              onClick={handleToggleLanguage}
+              className="px-2.5 py-2 bg-slate-900/80 hover:bg-slate-800 text-slate-300 hover:text-white border border-slate-800 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer shadow-sm active:scale-95"
+              title={currentLanguage === "id" ? "Ganti ke Bahasa Inggris (Switch to English)" : "Ganti ke Bahasa Indonesia"}
+            >
+              <Globe className="w-3.5 h-3.5 text-indigo-400" />
+              <span className="font-bold uppercase tracking-wider">{currentLanguage === "id" ? "🇮🇩 ID" : "🇺🇸 EN"}</span>
+            </button>
+
 
             {/* Notification Bell Center */}
             <div className="relative no-print" ref={notifRef}>
@@ -6866,6 +6904,7 @@ remoteapplicationmode:i:0
             {activeTab === "db_queries" && (
               <DatabaseQueryMonitorTab
                 servers={servers}
+                currentLanguage={currentLanguage}
               />
             )}
 
@@ -7110,7 +7149,10 @@ remoteapplicationmode:i:0
         {/* VIEW 16: SYNTHETIC HTTP & PROMETHEUS METRICS EXPORTER     */}
         {/* ========================================================= */}
         {activeTab === "synthetic_http" && (
-          <HttpSyntheticTab onNotify={(msg, type) => triggerNotification(type === "error" ? "error" : "success", msg)} />
+          <HttpSyntheticTab
+            onNotify={(msg, type) => triggerNotification(type === "error" ? "error" : "success", msg)}
+            currentLanguage={currentLanguage}
+          />
         )}
         </>
     )}
