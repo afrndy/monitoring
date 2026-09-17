@@ -120,30 +120,7 @@ export class DatabaseService {
   }
 
   public getData(): DatabaseSchema {
-    if (this.isSqlite && this.sqliteDb) {
-      try {
-        const row = this.sqliteDb.prepare("SELECT value FROM kv_store WHERE key = 'app_data'").get();
-        if (row && row.value) {
-          return JSON.parse(row.value);
-        }
-      } catch (e) {
-        console.error("[DB Read Error SQLite]", e);
-      }
-    }
-
-    try {
-      if (fs.existsSync(this.dbPath)) {
-        const content = fs.readFileSync(this.dbPath, "utf8");
-        return JSON.parse(content);
-      } else if (fs.existsSync(this.seedPath)) {
-        const content = fs.readFileSync(this.seedPath, "utf8");
-        return JSON.parse(content);
-      }
-    } catch (e) {
-      console.error("[DB Read Error JSON]", e);
-    }
-
-    return {
+    const schema: DatabaseSchema = {
       servers: [],
       users: [],
       cronJobs: [],
@@ -154,6 +131,49 @@ export class DatabaseService {
       osList: [],
       systemSettings: {}
     };
+
+    let result: DatabaseSchema = schema;
+    if (this.isSqlite && this.sqliteDb) {
+      try {
+        const row = this.sqliteDb.prepare("SELECT value FROM kv_store WHERE key = 'app_data'").get();
+        if (row && row.value) {
+          result = JSON.parse(row.value);
+        }
+      } catch (e) {
+        console.error("[DB Read Error SQLite]", e);
+      }
+    } else {
+      try {
+        if (fs.existsSync(this.dbPath)) {
+          const content = fs.readFileSync(this.dbPath, "utf8");
+          result = JSON.parse(content);
+        } else if (fs.existsSync(this.seedPath)) {
+          const content = fs.readFileSync(this.seedPath, "utf8");
+          result = JSON.parse(content);
+        }
+      } catch (e) {
+        console.error("[DB Read Error JSON]", e);
+      }
+    }
+
+    if (!result.users || !Array.isArray(result.users)) {
+      result.users = [];
+    }
+    const adminUser = result.users.find((u: any) => u.username && u.username.toLowerCase() === "admin");
+    if (!adminUser) {
+      result.users.unshift({
+        id: "usr-admin",
+        name: "Administrator",
+        username: "admin",
+        email: "admin@serverguard.local",
+        role: "super_admin",
+        jabatan: "staf",
+        password: "pbkdf2$10000$58063ea5b61fa8cd569cc68b888487d9$e123ab3d2f08f6b6205e12ae11ad59dd31e62fe63f55c701a5f28658fbc736caabab358e73f88f32c1982ef279274d21e51feb1b0dc31d1caca705366af873ac",
+        createdAt: new Date().toISOString()
+      });
+      this.saveData(result);
+    }
+    return result;
   }
 
   public saveData(data: DatabaseSchema): boolean {
