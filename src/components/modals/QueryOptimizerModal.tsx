@@ -6,25 +6,29 @@ import {
   AlertTriangle, 
   CheckCircle2, 
   Zap, 
-  Database, 
   Layers, 
   TrendingUp, 
-  ArrowRight,
   Info
 } from "lucide-react";
 import { OptimizationAnalysis } from "../../utils/queryOptimizer";
+import { useLanguage } from "../../i18n";
 
 export interface QueryOptimizerModalProps {
   isOpen: boolean;
   onClose: () => void;
   analysis: OptimizationAnalysis | null;
+  currentLanguage?: "en" | "id";
 }
 
 export const QueryOptimizerModal: React.FC<QueryOptimizerModalProps> = ({
   isOpen,
   onClose,
-  analysis
+  analysis,
+  currentLanguage
 }) => {
+  const { language } = useLanguage();
+  const isId = (currentLanguage || language) === "id";
+
   const [copiedIndex, setCopiedIndex] = useState(false);
   const [copiedOptimizedSql, setCopiedOptimizedSql] = useState(false);
 
@@ -57,14 +61,14 @@ export const QueryOptimizerModal: React.FC<QueryOptimizerModalProps> = ({
             <div>
               <div className="flex items-center gap-2">
                 <h3 className="text-base font-bold text-slate-900 dark:text-white">
-                  Database Query Optimizer & Index Advisor
+                  {isId ? "Database Query Optimizer & Index Advisor" : "Database Query Optimizer & Index Advisor"}
                 </h3>
                 <span className="text-[10px] font-mono font-bold uppercase px-2 py-0.5 rounded bg-blue-500/10 text-blue-600 dark:text-blue-400 border border-blue-500/20">
                   {analysis.engine}
                 </span>
               </div>
               <p className="text-xs text-slate-500 dark:text-slate-400 font-mono mt-0.5">
-                Target Table: <span className="font-bold text-slate-800 dark:text-slate-200">{analysis.tableName}</span>
+                {isId ? "Target Tabel:" : "Target Table:"} <span className="font-bold text-slate-800 dark:text-slate-200">{analysis.tableName}</span>
               </p>
             </div>
           </div>
@@ -81,7 +85,7 @@ export const QueryOptimizerModal: React.FC<QueryOptimizerModalProps> = ({
           {/* 1. Original Query Box */}
           <div>
             <label className="block text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-1.5 font-mono">
-              Raw SQL Statement Analyzed:
+              {isId ? "Pernyataan SQL Mentah Yang Dianalisis:" : "Raw SQL Statement Analyzed:"}
             </label>
             <div className="bg-slate-900 dark:bg-[#0c0c0e] text-amber-200 font-mono text-xs p-3 rounded-xl border border-slate-800 select-all leading-relaxed overflow-x-auto break-all shadow-inner">
               {analysis.query}
@@ -121,7 +125,7 @@ export const QueryOptimizerModal: React.FC<QueryOptimizerModalProps> = ({
             </ul>
 
             <div className="mt-3 pt-3 border-t border-slate-200/60 dark:border-slate-800/60 flex items-center justify-between text-xs font-mono">
-              <span className="text-slate-500 dark:text-slate-400">Estimasi Akselerasi:</span>
+              <span className="text-slate-500 dark:text-slate-400">{isId ? "Estimasi Akselerasi:" : "Estimated Acceleration:"}</span>
               <span className="font-bold text-emerald-600 dark:text-emerald-400 flex items-center gap-1">
                 <TrendingUp className="w-3.5 h-3.5" />
                 {analysis.expectedImprovement}
@@ -135,7 +139,7 @@ export const QueryOptimizerModal: React.FC<QueryOptimizerModalProps> = ({
               <div className="flex items-center gap-2">
                 <Layers className="w-4 h-4 text-blue-500 dark:text-blue-400" />
                 <span className="text-xs font-bold text-slate-900 dark:text-white uppercase font-mono">
-                  Rekomendasi Skrip Index Database
+                  {isId ? "Rekomendasi Skrip Index Database" : "Recommended Database Index Script"}
                 </span>
               </div>
               <button
@@ -143,7 +147,7 @@ export const QueryOptimizerModal: React.FC<QueryOptimizerModalProps> = ({
                 className="flex items-center gap-1.5 px-3 py-1 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold transition-all cursor-pointer active:scale-95 shadow-sm"
               >
                 {copiedIndex ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
-                <span>{copiedIndex ? "Tersalin!" : "Copy Index SQL"}</span>
+                <span>{copiedIndex ? (isId ? "Tersalin!" : "Copied!") : "Copy Index SQL"}</span>
               </button>
             </div>
 
@@ -164,7 +168,7 @@ export const QueryOptimizerModal: React.FC<QueryOptimizerModalProps> = ({
                 <div className="flex items-center gap-2">
                   <Zap className="w-4 h-4 text-amber-500 dark:text-amber-400" />
                   <span className="text-xs font-bold text-slate-900 dark:text-white uppercase font-mono">
-                    Saran Penulisan Ulang Query (Query Rewrite)
+                    {isId ? "Saran Penulisan Ulang Query (Query Rewrite)" : "Query Rewrite Recommendation"}
                   </span>
                 </div>
                 <button
@@ -172,7 +176,7 @@ export const QueryOptimizerModal: React.FC<QueryOptimizerModalProps> = ({
                   className="flex items-center gap-1.5 px-3 py-1 rounded-lg bg-slate-200 hover:bg-slate-300 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 text-xs font-bold transition-all cursor-pointer active:scale-95"
                 >
                   {copiedOptimizedSql ? <Check className="w-3.5 h-3.5 text-emerald-500" /> : <Copy className="w-3.5 h-3.5" />}
-                  <span>{copiedOptimizedSql ? "Tersalin!" : "Copy SQL"}</span>
+                  <span>{copiedOptimizedSql ? (isId ? "Tersalin!" : "Copied!") : "Copy SQL"}</span>
                 </button>
               </div>
 
@@ -186,13 +190,13 @@ export const QueryOptimizerModal: React.FC<QueryOptimizerModalProps> = ({
         {/* Modal Footer */}
         <div className="flex items-center justify-between pt-3 border-t border-slate-100 dark:border-slate-800/80">
           <span className="text-[11px] text-slate-400 font-mono">
-            Optimasi Berdasarkan Heuristik Mesin Relasional {analysis.engine}
+            {isId ? `Optimasi Berdasarkan Heuristik Mesin Relasional ${analysis.engine}` : `Optimized using relational engine heuristics for ${analysis.engine}`}
           </span>
           <button
             onClick={onClose}
             className="px-5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 text-xs font-bold transition-colors cursor-pointer"
           >
-            Tutup
+            {isId ? "Tutup" : "Close"}
           </button>
         </div>
       </div>

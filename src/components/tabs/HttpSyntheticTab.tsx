@@ -34,14 +34,17 @@ import {
   deleteSyntheticMonitor,
   testSyntheticProbe,
 } from "../../lib/api";
+import { useLanguage } from "../../i18n";
 
 interface HttpSyntheticTabProps {
   onNotify?: (message: string, type?: "success" | "error" | "info" | "warning") => void;
   currentLanguage?: "en" | "id";
 }
 
-export const HttpSyntheticTab: React.FC<HttpSyntheticTabProps> = ({ onNotify, currentLanguage = "en" }) => {
-  const isId = currentLanguage === "id";
+export const HttpSyntheticTab: React.FC<HttpSyntheticTabProps> = ({ onNotify, currentLanguage }) => {
+  const { t, language } = useLanguage();
+  const activeLang = currentLanguage || language;
+  const isId = activeLang === "id";
   const [monitors, setMonitors] = useState<HttpMonitorTarget[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
@@ -363,7 +366,7 @@ export const HttpSyntheticTab: React.FC<HttpSyntheticTabProps> = ({ onNotify, cu
             <Globe className="w-3.5 h-3.5 text-blue-400" /> Total Probe
           </div>
           <div className="text-2xl font-bold text-white">{totalCount}</div>
-          <div className="text-[11px] text-slate-500 mt-1">Endpoints dipantau</div>
+          <div className="text-[11px] text-slate-500 mt-1">{isId ? "Endpoints dipantau" : "Monitored endpoints"}</div>
         </div>
 
         <div className="bg-slate-900/60 border border-emerald-900/40 rounded-xl p-4 backdrop-blur-sm">
@@ -371,7 +374,7 @@ export const HttpSyntheticTab: React.FC<HttpSyntheticTabProps> = ({ onNotify, cu
             <CheckCircle2 className="w-3.5 h-3.5" /> Healthy (Up)
           </div>
           <div className="text-2xl font-bold text-emerald-400">{upCount}</div>
-          <div className="text-[11px] text-emerald-500/70 mt-1">Status 2xx / Sukses</div>
+          <div className="text-[11px] text-emerald-500/70 mt-1">{isId ? "Status 2xx / Sukses" : "Status 2xx / Success"}</div>
         </div>
 
         <div className="bg-slate-900/60 border border-amber-900/40 rounded-xl p-4 backdrop-blur-sm">
@@ -379,7 +382,7 @@ export const HttpSyntheticTab: React.FC<HttpSyntheticTabProps> = ({ onNotify, cu
             <AlertTriangle className="w-3.5 h-3.5" /> Degraded
           </div>
           <div className="text-2xl font-bold text-amber-400">{degradedCount}</div>
-          <div className="text-[11px] text-amber-500/70 mt-1">Latensi tinggi</div>
+          <div className="text-[11px] text-amber-500/70 mt-1">{isId ? "Latensi tinggi" : "High latency"}</div>
         </div>
 
         <div className="bg-slate-900/60 border border-rose-900/40 rounded-xl p-4 backdrop-blur-sm">
@@ -387,7 +390,7 @@ export const HttpSyntheticTab: React.FC<HttpSyntheticTabProps> = ({ onNotify, cu
             <XCircle className="w-3.5 h-3.5" /> Down / Fail
           </div>
           <div className="text-2xl font-bold text-rose-400">{downCount}</div>
-          <div className="text-[11px] text-rose-500/70 mt-1">Error / Timeout</div>
+          <div className="text-[11px] text-rose-500/70 mt-1">{isId ? "Error / Timeout" : "Error / Timeout"}</div>
         </div>
 
         <div className="bg-slate-900/60 border border-slate-800 rounded-xl p-4 backdrop-blur-sm">
@@ -395,7 +398,7 @@ export const HttpSyntheticTab: React.FC<HttpSyntheticTabProps> = ({ onNotify, cu
             <Zap className="w-3.5 h-3.5" /> Avg Latency
           </div>
           <div className="text-2xl font-bold text-cyan-400">{avgLatency} <span className="text-xs font-normal text-slate-400">ms</span></div>
-          <div className="text-[11px] text-cyan-500/70 mt-1">Total roundtrip</div>
+          <div className="text-[11px] text-cyan-500/70 mt-1">{isId ? "Total roundtrip" : "Total roundtrip"}</div>
         </div>
 
         <div className="bg-slate-900/60 border border-slate-800 rounded-xl p-4 backdrop-blur-sm">
@@ -403,7 +406,7 @@ export const HttpSyntheticTab: React.FC<HttpSyntheticTabProps> = ({ onNotify, cu
             <Pause className="w-3.5 h-3.5 text-amber-400" /> Paused
           </div>
           <div className="text-2xl font-bold text-slate-300">{pausedCount}</div>
-          <div className="text-[11px] text-slate-500 mt-1">Dihentikan manual</div>
+          <div className="text-[11px] text-slate-500 mt-1">{isId ? "Dihentikan manual" : "Manually paused"}</div>
         </div>
       </div>
 
@@ -422,7 +425,9 @@ export const HttpSyntheticTab: React.FC<HttpSyntheticTabProps> = ({ onNotify, cu
                 </span>
               </h3>
               <p className="text-xs text-slate-400">
-                ServerGuard mengekspos semua metrik server, NTI, UPS, SLA %, Synthetic HTTP probes, & Jailed IPs untuk di-scrape oleh Prometheus / Grafana.
+                {isId
+                  ? "ServerGuard mengekspos semua metrik server, NTI, UPS, SLA %, Synthetic HTTP probes, & Jailed IPs untuk di-scrape oleh Prometheus / Grafana."
+                  : "ServerGuard exposes all server metrics, NTI, UPS, SLA %, Synthetic HTTP probes, & Jailed IPs to be scraped by Prometheus / Grafana."}
               </p>
             </div>
           </div>
@@ -435,21 +440,21 @@ export const HttpSyntheticTab: React.FC<HttpSyntheticTabProps> = ({ onNotify, cu
               className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 text-xs font-medium transition"
             >
               <ExternalLink className="w-3.5 h-3.5 text-orange-400" />
-              Buka /metrics
+              {isId ? "Buka /metrics" : "Open /metrics"}
             </a>
             <button
               onClick={() => copyToClipboard(`${window.location.origin}/metrics`, true)}
-              className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-orange-600/20 hover:bg-orange-600/30 text-orange-300 border border-orange-500/30 text-xs font-medium transition"
+              className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-orange-600/20 hover:bg-orange-600/30 text-orange-300 border border-orange-500/30 text-xs font-medium transition cursor-pointer"
             >
               {copiedPrometheus ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
-              Salin URL
+              {copiedPrometheus ? (isId ? "Tersalin!" : "Copied!") : (isId ? "Salin URL" : "Copy URL")}
             </button>
             <button
               onClick={() => copyToClipboard(prometheusScrapeSnippet, false)}
-              className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 text-xs font-medium transition"
+              className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 text-xs font-medium transition cursor-pointer"
             >
               {copiedConfig ? <Check className="w-3.5 h-3.5" /> : <Code className="w-3.5 h-3.5" />}
-              Salin scrape_config
+              {copiedConfig ? (isId ? "Tersalin!" : "Copied!") : (isId ? "Salin scrape_config" : "Copy scrape_config")}
             </button>
           </div>
         </div>
@@ -461,7 +466,7 @@ export const HttpSyntheticTab: React.FC<HttpSyntheticTabProps> = ({ onNotify, cu
           <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
           <input
             type="text"
-            placeholder="Cari endpoint URL / nama..."
+            placeholder={isId ? "Cari endpoint URL / nama..." : "Search endpoint URL / name..."}
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             className="w-full bg-slate-900/80 border border-slate-800 rounded-xl pl-9 pr-4 py-2 text-sm text-slate-200 placeholder-slate-500 focus:outline-none focus:border-indigo-500"
@@ -473,13 +478,13 @@ export const HttpSyntheticTab: React.FC<HttpSyntheticTabProps> = ({ onNotify, cu
             <button
               key={st}
               onClick={() => setFilterStatus(st)}
-              className={`px-3 py-1.5 rounded-lg text-xs font-medium capitalize transition shrink-0 ${
+              className={`px-3 py-1.5 rounded-lg text-xs font-medium capitalize transition shrink-0 cursor-pointer ${
                 filterStatus === st
                   ? "bg-indigo-600 text-white shadow"
                   : "bg-slate-900/60 text-slate-400 hover:text-slate-200 border border-slate-800"
               }`}
             >
-              {st} {st === "all" ? `(${totalCount})` : ""}
+              {st === "all" ? (isId ? "Semua" : "All") : st === "up" ? (isId ? "Up" : "Up") : st === "degraded" ? (isId ? "Degraded" : "Degraded") : st === "down" ? (isId ? "Down" : "Down") : (isId ? "Paused" : "Paused")} {st === "all" ? `(${totalCount})` : ""}
             </button>
           ))}
         </div>
@@ -489,21 +494,23 @@ export const HttpSyntheticTab: React.FC<HttpSyntheticTabProps> = ({ onNotify, cu
       {loading ? (
         <div className="flex flex-col items-center justify-center p-12 text-slate-400">
           <RefreshCw className="w-8 h-8 animate-spin text-indigo-500 mb-3" />
-          <p className="text-sm">Memuat daftar synthetic monitor...</p>
+          <p className="text-sm">{isId ? "Memuat daftar synthetic monitor..." : "Loading synthetic monitors..."}</p>
         </div>
       ) : filteredMonitors.length === 0 ? (
         <div className="flex flex-col items-center justify-center p-12 bg-slate-900/40 border border-slate-800/80 rounded-2xl text-center">
           <Globe className="w-12 h-12 text-slate-600 mb-3" />
-          <h3 className="text-base font-semibold text-slate-300">Belum ada endpoint yang dipantau</h3>
+          <h3 className="text-base font-semibold text-slate-300">
+            {isId ? "Belum ada endpoint yang dipantau" : "No monitored endpoints yet"}
+          </h3>
           <p className="text-xs text-slate-500 mt-1 max-w-sm mb-4">
-            Tambahkan synthetic HTTP probe untuk memantau status API, microservice, atau website secara real-time.
+            {isId ? "Tambahkan synthetic HTTP probe untuk memantau status API, microservice, atau website secara real-time." : "Add synthetic HTTP probes to monitor API status, microservices, or websites in real-time."}
           </p>
           <button
             onClick={handleOpenAddModal}
-            className="flex items-center gap-2 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-medium"
+            className="flex items-center gap-2 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-medium cursor-pointer"
           >
             <Plus className="w-4 h-4" />
-            Tambah Probe Sekarang
+            {isId ? "Tambah Probe Sekarang" : "Add New Probe"}
           </button>
         </div>
       ) : (
@@ -653,32 +660,32 @@ export const HttpSyntheticTab: React.FC<HttpSyntheticTabProps> = ({ onNotify, cu
                 <div className="flex items-center gap-2 self-end lg:self-center shrink-0">
                   <button
                     onClick={() => handleQuickProbe(m)}
-                    className="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition"
-                    title="Uji Probe Sekarang"
+                    className="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition cursor-pointer"
+                    title={isId ? "Uji Probe Sekarang" : "Test Probe Now"}
                   >
                     <Play className="w-4 h-4 text-emerald-400" />
                   </button>
 
                   <button
                     onClick={() => handleTogglePause(m)}
-                    className="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition"
-                    title={isPaused ? "Aktifkan Monitor" : "Jeda Monitor"}
+                    className="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition cursor-pointer"
+                    title={isPaused ? (isId ? "Aktifkan Monitor" : "Resume Monitor") : (isId ? "Jeda Monitor" : "Pause Monitor")}
                   >
                     {isPaused ? <Play className="w-4 h-4 text-amber-400" /> : <Pause className="w-4 h-4 text-amber-400" />}
                   </button>
 
                   <button
                     onClick={() => handleOpenEditModal(m)}
-                    className="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition"
-                    title="Edit Monitor"
+                    className="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition cursor-pointer"
+                    title={isId ? "Edit Monitor" : "Edit Monitor"}
                   >
                     <Edit2 className="w-4 h-4 text-blue-400" />
                   </button>
 
                   <button
                     onClick={() => handleDelete(m.id, m.name)}
-                    className="p-2 rounded-xl bg-slate-800 hover:bg-rose-900/40 text-slate-300 hover:text-rose-400 border border-slate-700 transition"
-                    title="Hapus Monitor"
+                    className="p-2 rounded-xl bg-slate-800 hover:bg-rose-900/40 text-slate-300 hover:text-rose-400 border border-slate-700 transition cursor-pointer"
+                    title={isId ? "Hapus Monitor" : "Delete Monitor"}
                   >
                     <Trash2 className="w-4 h-4" />
                   </button>
@@ -699,12 +706,14 @@ export const HttpSyntheticTab: React.FC<HttpSyntheticTabProps> = ({ onNotify, cu
                   <Globe className="w-5 h-5" />
                 </div>
                 <h3 className="text-lg font-bold text-white">
-                  {editingMonitor ? "Edit Synthetic Monitor" : "Tambah Synthetic Monitor Baru"}
+                  {editingMonitor
+                    ? (isId ? "Edit Synthetic Monitor" : "Edit Synthetic Monitor")
+                    : (isId ? "Tambah Synthetic Monitor Baru" : "Add New Synthetic Monitor")}
                 </h3>
               </div>
               <button
                 onClick={() => setIsModalOpen(false)}
-                className="text-slate-400 hover:text-white p-1 rounded-lg hover:bg-slate-800 transition"
+                className="text-slate-400 hover:text-white p-1 rounded-lg hover:bg-slate-800 transition cursor-pointer"
               >
                 ✕
               </button>
@@ -714,12 +723,12 @@ export const HttpSyntheticTab: React.FC<HttpSyntheticTabProps> = ({ onNotify, cu
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div className="sm:col-span-2">
                   <label className="block text-xs font-semibold text-slate-300 mb-1">
-                    Nama Monitor *
+                    {isId ? "Nama Monitor *" : "Monitor Name *"}
                   </label>
                   <input
                     type="text"
                     required
-                    placeholder="Contoh: API Gateway Production / Auth Service"
+                    placeholder={isId ? "Contoh: API Gateway Production / Auth Service" : "e.g. Production API Gateway / Auth Service"}
                     value={formData.name}
                     onChange={(e) => setFormData({ ...formData, name: e.target.value })}
                     className="w-full bg-slate-800/80 border border-slate-700 rounded-xl px-3.5 py-2 text-sm text-white focus:outline-none focus:border-indigo-500"
@@ -745,7 +754,7 @@ export const HttpSyntheticTab: React.FC<HttpSyntheticTabProps> = ({ onNotify, cu
 
               <div>
                 <label className="block text-xs font-semibold text-slate-300 mb-1">
-                  Target URL Endpoint *
+                  {isId ? "Target URL Endpoint *" : "Target Endpoint URL *"}
                 </label>
                 <input
                   type="url"
@@ -760,23 +769,23 @@ export const HttpSyntheticTab: React.FC<HttpSyntheticTabProps> = ({ onNotify, cu
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div>
                   <label className="block text-xs font-semibold text-slate-300 mb-1">
-                    Interval Polling (Detik)
+                    {isId ? "Interval Polling (Detik)" : "Polling Interval (Seconds)"}
                   </label>
                   <select
                     value={formData.intervalSeconds}
                     onChange={(e) => setFormData({ ...formData, intervalSeconds: Number(e.target.value) })}
                     className="w-full bg-slate-800/80 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-indigo-500"
                   >
-                    <option value={10}>Setiap 10 detik</option>
-                    <option value={30}>Setiap 30 detik (Standar)</option>
-                    <option value={60}>Setiap 1 menit</option>
-                    <option value={300}>Setiap 5 menit</option>
+                    <option value={10}>{isId ? "Setiap 10 detik" : "Every 10 seconds"}</option>
+                    <option value={30}>{isId ? "Setiap 30 detik (Standar)" : "Every 30 seconds (Standard)"}</option>
+                    <option value={60}>{isId ? "Setiap 1 menit" : "Every 1 minute"}</option>
+                    <option value={300}>{isId ? "Setiap 5 menit" : "Every 5 minutes"}</option>
                   </select>
                 </div>
 
                 <div>
                   <label className="block text-xs font-semibold text-slate-300 mb-1">
-                    Expected HTTP Status
+                    {isId ? "Status HTTP Diharapkan" : "Expected HTTP Status"}
                   </label>
                   <input
                     type="number"
@@ -788,7 +797,7 @@ export const HttpSyntheticTab: React.FC<HttpSyntheticTabProps> = ({ onNotify, cu
 
                 <div>
                   <label className="block text-xs font-semibold text-slate-300 mb-1">
-                    Timeout (ms)
+                    {isId ? "Batas Waktu Timeout (ms)" : "Timeout Limit (ms)"}
                   </label>
                   <input
                     type="number"
@@ -801,11 +810,11 @@ export const HttpSyntheticTab: React.FC<HttpSyntheticTabProps> = ({ onNotify, cu
 
               <div>
                 <label className="block text-xs font-semibold text-slate-300 mb-1">
-                  Keyword Assertion (Opsional)
+                  {isId ? "Keyword Assertion (Opsional)" : "Keyword Assertion (Optional)"}
                 </label>
                 <input
                   type="text"
-                  placeholder='Harus mengandung teks contoh: "status":"ok" atau "healthy"'
+                  placeholder={isId ? 'Harus mengandung teks contoh: "status":"ok" atau "healthy"' : 'Must contain text e.g. "status":"ok" or "healthy"'}
                   value={formData.keywordAssertion}
                   onChange={(e) => setFormData({ ...formData, keywordAssertion: e.target.value })}
                   className="w-full bg-slate-800/80 border border-slate-700 rounded-xl px-3.5 py-2 text-sm text-white font-mono focus:outline-none focus:border-indigo-500"
@@ -814,7 +823,7 @@ export const HttpSyntheticTab: React.FC<HttpSyntheticTabProps> = ({ onNotify, cu
 
               <div>
                 <label className="block text-xs font-semibold text-slate-300 mb-1">
-                  Custom Headers (JSON format)
+                  {isId ? "Custom Headers (format JSON)" : "Custom Headers (JSON format)"}
                 </label>
                 <textarea
                   rows={2}
@@ -828,7 +837,7 @@ export const HttpSyntheticTab: React.FC<HttpSyntheticTabProps> = ({ onNotify, cu
               {(formData.method === "POST" || formData.method === "PUT") && (
                 <div>
                   <label className="block text-xs font-semibold text-slate-300 mb-1">
-                    Request Body (JSON / Raw Payload)
+                    {isId ? "Request Body (Payload JSON / Mentah)" : "Request Body (JSON / Raw Payload)"}
                   </label>
                   <textarea
                     rows={3}
@@ -843,7 +852,7 @@ export const HttpSyntheticTab: React.FC<HttpSyntheticTabProps> = ({ onNotify, cu
               {/* Notification Channels */}
               <div className="bg-slate-800/50 border border-slate-700/60 rounded-xl p-3">
                 <label className="block text-xs font-semibold text-slate-300 mb-2">
-                  Notifikasi saat Gangguan / Recovery
+                  {isId ? "Notifikasi saat Gangguan / Recovery" : "Incident & Recovery Alert Dispatching"}
                 </label>
                 <div className="flex flex-wrap items-center gap-4 text-xs text-slate-300">
                   <label className="flex items-center gap-1.5 cursor-pointer">
@@ -890,16 +899,16 @@ export const HttpSyntheticTab: React.FC<HttpSyntheticTabProps> = ({ onNotify, cu
                 <div className="flex items-center justify-between mb-2">
                   <span className="text-xs font-semibold text-slate-300 flex items-center gap-1.5">
                     <Zap className="w-3.5 h-3.5 text-amber-400" />
-                    Live Probe Test
+                    {isId ? "Uji Coba Langsung Probe" : "Live Probe Test"}
                   </span>
                   <button
                     type="button"
                     onClick={handleTestProbe}
                     disabled={testingProbe || !formData.url}
-                    className="flex items-center gap-1.5 px-3 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-white text-xs font-medium transition"
+                    className="flex items-center gap-1.5 px-3 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-white text-xs font-medium transition cursor-pointer"
                   >
                     {testingProbe ? <RefreshCw className="w-3 h-3 animate-spin" /> : <Play className="w-3 h-3" />}
-                    Uji Sekarang
+                    {testingProbe ? (isId ? "Menguji..." : "Testing...") : (isId ? "Uji Sekarang" : "Test Now")}
                   </button>
                 </div>
 
@@ -935,15 +944,15 @@ export const HttpSyntheticTab: React.FC<HttpSyntheticTabProps> = ({ onNotify, cu
                 <button
                   type="button"
                   onClick={() => setIsModalOpen(false)}
-                  className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-medium transition"
+                  className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-medium transition cursor-pointer"
                 >
-                  Batal
+                  {isId ? "Batal" : "Cancel"}
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold shadow-lg shadow-indigo-600/25 transition"
+                  className="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold shadow-lg shadow-indigo-600/25 transition cursor-pointer"
                 >
-                  {editingMonitor ? "Perbarui Monitor" : "Simpan Monitor"}
+                  {editingMonitor ? (isId ? "Perbarui Monitor" : "Update Monitor") : (isId ? "Simpan Monitor" : "Save Monitor")}
                 </button>
               </div>
             </form>
