@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from "react";
+import QRCode from "qrcode";
 import { AppUser } from "../../types";
 import { ShieldCheck, ShieldAlert, KeyRound, CheckCircle2, AlertCircle, Copy, Check, QrCode, Lock, RefreshCw, X } from "lucide-react";
 import { generate2faSecret, verifyAndEnable2fa, disable2fa } from "../../lib/api";
@@ -31,6 +32,7 @@ export const TwoFactorAuthModal: React.FC<TwoFactorAuthModalProps> = ({
   const [step, setStep] = useState<"initial" | "setup" | "disable">("initial");
   const [secretKey, setSecretKey] = useState<string>("");
   const [otpauthUrl, setOtpauthUrl] = useState<string>("");
+  const [qrDataUrl, setQrDataUrl] = useState<string>("");
   const [otpCode, setOtpCode] = useState<string>("");
   const [copied, setCopied] = useState(false);
   const [disablePassword, setDisablePassword] = useState<string>("");
@@ -42,8 +44,30 @@ export const TwoFactorAuthModal: React.FC<TwoFactorAuthModalProps> = ({
       setOtpCode("");
       setDisablePassword("");
       setStep("initial");
+      setQrDataUrl("");
     }
   }, [isOpen, currentUser]);
+
+  // Generate offline QR Code when otpauthUrl changes
+  useEffect(() => {
+    if (otpauthUrl) {
+      QRCode.toDataURL(otpauthUrl, {
+        width: 200,
+        margin: 1.5,
+        color: {
+          dark: "#0f172a",
+          light: "#ffffff",
+        },
+      })
+        .then((url) => setQrDataUrl(url))
+        .catch((err) => {
+          console.error("Failed to generate offline QR code:", err);
+          setQrDataUrl("");
+        });
+    } else {
+      setQrDataUrl("");
+    }
+  }, [otpauthUrl]);
 
   if (!isOpen || !currentUser) return null;
 
@@ -120,10 +144,6 @@ export const TwoFactorAuthModal: React.FC<TwoFactorAuthModalProps> = ({
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   };
-
-  const qrImageUrl = otpauthUrl
-    ? `https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=${encodeURIComponent(otpauthUrl)}`
-    : "";
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-fadeIn">
@@ -241,15 +261,16 @@ export const TwoFactorAuthModal: React.FC<TwoFactorAuthModalProps> = ({
 
               {/* QR Code Container */}
               <div className="flex flex-col items-center justify-center p-4 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl">
-                {qrImageUrl ? (
+                {qrDataUrl ? (
                   <img
-                    src={qrImageUrl}
+                    src={qrDataUrl}
                     alt="2FA QR Code"
-                    className="w-44 h-44 rounded-lg bg-white p-1 border border-slate-200 shadow-sm"
+                    className="w-48 h-48 rounded-xl bg-white p-2 border border-slate-200 shadow-sm object-contain"
                   />
                 ) : (
-                  <div className="w-44 h-44 bg-slate-100 dark:bg-slate-800 rounded-lg flex items-center justify-center">
+                  <div className="w-48 h-48 bg-slate-100 dark:bg-slate-800 rounded-xl flex flex-col items-center justify-center gap-2">
                     <QrCode className="w-10 h-10 text-slate-400 animate-pulse" />
+                    <span className="text-[11px] text-slate-400 font-mono">Generating QR...</span>
                   </div>
                 )}
                 
@@ -258,7 +279,7 @@ export const TwoFactorAuthModal: React.FC<TwoFactorAuthModalProps> = ({
                     {isId ? "Atau masukkan kunci rahasia secara manual:" : "Or enter the secret key manually:"}
                   </span>
                   <div className="flex items-center gap-2">
-                    <code className="px-2.5 py-1 bg-white dark:bg-slate-800 text-indigo-600 dark:text-indigo-400 font-mono text-xs font-bold rounded-lg tracking-wider border border-slate-200 dark:border-slate-700">
+                    <code className="px-2.5 py-1 bg-white dark:bg-slate-800 text-indigo-600 dark:text-indigo-400 font-mono text-xs font-bold rounded-lg tracking-wider border border-slate-200 dark:border-slate-700 select-all">
                       {secretKey}
                     </code>
                     <button
