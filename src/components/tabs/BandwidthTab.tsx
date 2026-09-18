@@ -89,15 +89,14 @@ export const BandwidthTab: React.FC<BandwidthTabProps> = ({
         <div className="space-y-6">
           {/* Meter Cards */}
           {(() => {
-            const latestInternet = safeHistory.find(b => b.type === "internet") || {
-              downloadMbps: 94.2,
-              uploadMbps: 48.5,
-              pingMs: 8.5,
-              jitterMs: 0.8,
-              clientIp: "192.168.6.91",
-              isp: "Local Intranet Gateway",
-              timestamp: new Date().toISOString()
-            };
+            const latestInternet = safeHistory.find(b => b.type === "internet");
+            const downloadVal = latestInternet ? latestInternet.downloadMbps : 0;
+            const uploadVal = latestInternet ? latestInternet.uploadMbps : 0;
+            const pingVal = latestInternet ? latestInternet.pingMs : 0;
+            const jitterVal = latestInternet ? (latestInternet.jitterMs ?? 0) : 0;
+            const ispVal = latestInternet ? (latestInternet.isp || "Local Network") : "Not Tested";
+            const ipVal = latestInternet ? (latestInternet.clientIp || "-") : "-";
+            const lastTestVal = latestInternet ? new Date(latestInternet.timestamp).toLocaleTimeString("id-ID") : "-";
 
             return (
               <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
@@ -109,14 +108,14 @@ export const BandwidthTab: React.FC<BandwidthTabProps> = ({
                   <span className="text-xs font-bold text-white uppercase tracking-wider block">Download Speed</span>
                   <div className="flex items-baseline gap-2 mt-2">
                     <span className="text-3xl font-extrabold text-blue-400 font-mono">
-                      {latestInternet.downloadMbps}
+                      {downloadVal}
                     </span>
                     <span className="text-sm font-semibold text-slate-400">Mbps</span>
                   </div>
                   <div className="mt-3 w-full bg-[#30363d] h-2 rounded-full overflow-hidden">
                     <div
                       className="bg-blue-400 h-full rounded-full transition-all duration-1000"
-                      style={{ width: `${Math.min(100, (latestInternet.downloadMbps / 150) * 100)}%` }}
+                      style={{ width: `${Math.min(100, (downloadVal / 150) * 100)}%` }}
                     />
                   </div>
                   <span className="text-[10px] text-slate-500 mt-2 block font-mono">WAN Downstream Throughput</span>
@@ -130,14 +129,14 @@ export const BandwidthTab: React.FC<BandwidthTabProps> = ({
                   <span className="text-xs font-bold text-white uppercase tracking-wider block">Upload Speed</span>
                   <div className="flex items-baseline gap-2 mt-2">
                     <span className="text-3xl font-extrabold text-blue-400 font-mono">
-                      {latestInternet.uploadMbps}
+                      {uploadVal}
                     </span>
                     <span className="text-sm font-semibold text-slate-400">Mbps</span>
                   </div>
                   <div className="mt-3 w-full bg-[#30363d] h-2 rounded-full overflow-hidden">
                     <div
                       className="bg-blue-400 h-full rounded-full transition-all duration-1000"
-                      style={{ width: `${Math.min(100, (latestInternet.uploadMbps / 100) * 100)}%` }}
+                      style={{ width: `${Math.min(100, (uploadVal / 100) * 100)}%` }}
                     />
                   </div>
                   <span className="text-[10px] text-slate-500 mt-2 block font-mono">WAN Upstream Throughput</span>
@@ -151,13 +150,15 @@ export const BandwidthTab: React.FC<BandwidthTabProps> = ({
                   <span className="text-xs font-bold text-white uppercase tracking-wider block">Latency (RTT)</span>
                   <div className="flex items-baseline gap-2 mt-2">
                     <span className="text-3xl font-extrabold text-blue-400 font-mono">
-                      {latestInternet.pingMs}
+                      {pingVal}
                     </span>
                     <span className="text-sm font-semibold text-slate-400">ms</span>
                   </div>
                   <div className="mt-3 flex items-center justify-between text-[10px] text-slate-400">
-                    <span>Jitter: <strong className="text-slate-200">{latestInternet.jitterMs || 0.5} ms</strong></span>
-                    <span className="text-blue-400 font-semibold">● Excellent</span>
+                    <span>Jitter: <strong className="text-slate-200">{jitterVal} ms</strong></span>
+                    <span className={latestInternet ? "text-blue-400 font-semibold" : "text-slate-500 font-semibold"}>
+                      {latestInternet ? "● Excellent" : "● Not Tested"}
+                    </span>
                   </div>
                 </div>
 
@@ -166,14 +167,14 @@ export const BandwidthTab: React.FC<BandwidthTabProps> = ({
                   <div>
                     <span className="text-xs font-bold text-white uppercase tracking-wider block">Gateway / ISP</span>
                     <div className="mt-2 text-sm font-bold text-slate-200 truncate">
-                      {latestInternet.isp || "Local Network"}
+                      {ispVal}
                     </div>
                     <div className="text-xs font-mono text-blue-400 mt-0.5">
-                      IP: {latestInternet.clientIp || "192.168.6.91"}
+                      IP: {ipVal}
                     </div>
                   </div>
                   <div className="pt-2 border-t border-slate-800/60 text-[10px] text-slate-500 font-mono">
-                    Last test: {new Date(latestInternet.timestamp).toLocaleTimeString("id-ID")}
+                    Last test: {lastTestVal}
                   </div>
                 </div>
               </div>
