@@ -42,7 +42,8 @@ export class SecurityShieldController {
       return res.json({
         success: true,
         secret,
-        otpAuthUrl
+        otpAuthUrl,
+        otpauthUrl: otpAuthUrl
       });
     } catch (err: any) {
       return res.status(500).json({ success: false, error: err.message });

@@ -720,7 +720,7 @@ export async function testWhatsAppNotification(gatewayUrl: string, apiKey: strin
 }
 
 // 2FA TOTP APIs
-export async function generate2faSecret(userId: string): Promise<{ success: boolean; secret: string; otpauthUrl: string; error?: string }> {
+export async function generate2faSecret(userId: string): Promise<{ success: boolean; secret: string; otpauthUrl?: string; otpAuthUrl?: string; error?: string }> {
   const res = await fetch("/api/auth/2fa/generate", {
     method: "POST",
     headers: { "Content-Type": "application/json" },

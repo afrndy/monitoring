@@ -39,6 +39,37 @@ export const TwoFactorAuthModal: React.FC<TwoFactorAuthModalProps> = ({
   const [copied, setCopied] = useState(false);
   const [disablePassword, setDisablePassword] = useState<string>("");
 
+  const generateQrCode = async (url: string) => {
+    if (!url) return;
+    try {
+      const dataUrl = await QRCode.toDataURL(url, {
+        width: 240,
+        margin: 2,
+        color: {
+          dark: "#0f172a",
+          light: "#ffffff",
+        },
+      });
+      setQrDataUrl(dataUrl);
+    } catch (err: any) {
+      console.warn("toDataURL failed, attempting SVG fallback:", err);
+      try {
+        const svgString = await QRCode.toString(url, {
+          type: "svg",
+          margin: 2,
+          color: {
+            dark: "#0f172a",
+            light: "#ffffff",
+          },
+        });
+        const svgDataUrl = `data:image/svg+xml;utf8,${encodeURIComponent(svgString)}`;
+        setQrDataUrl(svgDataUrl);
+      } catch (fallbackErr) {
+        console.error("Failed to generate offline QR code:", fallbackErr);
+      }
+    }
+  };
+
   useEffect(() => {
     if (isOpen) {
       setError(null);
@@ -54,26 +85,16 @@ export const TwoFactorAuthModal: React.FC<TwoFactorAuthModalProps> = ({
     }
   }, [isOpen, currentUser, isMandatory]);
 
-  // Generate offline QR Code when otpauthUrl changes
+  // Generate offline QR Code whenever otpauthUrl or secretKey is ready
   useEffect(() => {
     if (otpauthUrl) {
-      QRCode.toDataURL(otpauthUrl, {
-        width: 200,
-        margin: 1.5,
-        color: {
-          dark: "#0f172a",
-          light: "#ffffff",
-        },
-      })
-        .then((url) => setQrDataUrl(url))
-        .catch((err) => {
-          console.error("Failed to generate offline QR code:", err);
-          setQrDataUrl("");
-        });
-    } else {
-      setQrDataUrl("");
+      generateQrCode(otpauthUrl);
+    } else if (secretKey && currentUser) {
+      const fallbackUrl = `otpauth://totp/ServerGuard:${encodeURIComponent(currentUser.username || currentUser.name || "user")}?secret=${secretKey}&issuer=ServerGuard`;
+      setOtpauthUrl(fallbackUrl);
+      generateQrCode(fallbackUrl);
     }
-  }, [otpauthUrl]);
+  }, [otpauthUrl, secretKey, currentUser]);
 
   if (!isOpen || !currentUser) return null;
 
@@ -84,9 +105,11 @@ export const TwoFactorAuthModal: React.FC<TwoFactorAuthModalProps> = ({
       setLoading(true);
       setError(null);
       const res = await generate2faSecret(currentUser.id);
-      if (res.success) {
+      if (res.success && res.secret) {
+        const otpUrl = res.otpauthUrl || res.otpAuthUrl || `otpauth://totp/ServerGuard:${encodeURIComponent(currentUser.username || currentUser.name || "user")}?secret=${res.secret}&issuer=ServerGuard`;
         setSecretKey(res.secret);
-        setOtpauthUrl(res.otpauthUrl);
+        setOtpauthUrl(otpUrl);
+        generateQrCode(otpUrl);
         setStep("setup");
       } else {
         setError(res.error || (isId ? "Gagal menginisialisasi 2FA" : "Failed to initialize 2FA"));
