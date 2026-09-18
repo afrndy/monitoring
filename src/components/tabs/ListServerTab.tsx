@@ -1,5 +1,6 @@
 import React, { useState, useMemo } from "react";
 import { Server } from "../../types";
+import { useLanguage } from "../../i18n";
 import { 
   Search, 
   Terminal, 
@@ -35,6 +36,7 @@ export const ListServerTab: React.FC<ListServerTabProps> = ({
   onOpenSshLogin,
   onOpenTerminal
 }) => {
+  const { t } = useLanguage();
   const [copiedScript, setCopiedScript] = useState<boolean>(false);
   const [statusSortOrder, setStatusSortOrder] = useState<"none" | "connected_first" | "not_connected_first">("none");
 
@@ -115,13 +117,13 @@ export const ListServerTab: React.FC<ListServerTabProps> = ({
             </div>
             <div>
               <h2 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
-                Script Pembuatan User Monitoring (Linux Ubuntu / Debian / RHEL / CentOS)
+                {t("list_srv_setup_title", "Monitoring User Creation Script (Linux Ubuntu / Debian / RHEL / CentOS)")}
                 <span className="text-[10px] font-mono uppercase tracking-wider px-2 py-0.5 rounded-full bg-blue-500/10 text-blue-600 dark:text-blue-400 border border-blue-500/20 font-bold">
-                  Quick Setup
+                  {t("list_srv_quick_setup", "Quick Setup")}
                 </span>
               </h2>
               <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                Jalankan script satu baris di bawah ini pada terminal server target (via root/sudo) untuk mengizinkan telemetri, layanan, cronjob, dan akses SSH ServerGuard.
+                {t("list_srv_setup_desc", "Run the one-line script below on the target server terminal (via root/sudo) to grant telemetry, service, cronjob, and ServerGuard SSH access.")}
               </p>
             </div>
           </div>
@@ -129,10 +131,10 @@ export const ListServerTab: React.FC<ListServerTabProps> = ({
           <button
             onClick={handleCopyScript}
             className="flex items-center gap-2 px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs shadow-md shadow-blue-500/20 transition-all active:scale-95 cursor-pointer shrink-0 self-start sm:self-auto"
-            title="Copy Script ke Clipboard"
+            title={t("list_srv_copy_script", "Copy Script")}
           >
             {copiedScript ? <Check className="w-4 h-4 text-emerald-300" /> : <Copy className="w-4 h-4" />}
-            <span>{copiedScript ? "Tersalin ke Clipboard!" : "Copy Script"}</span>
+            <span>{copiedScript ? t("list_srv_copied", "Copied to Clipboard!") : t("list_srv_copy_script", "Copy Script")}</span>
           </button>
         </div>
 
@@ -145,12 +147,12 @@ export const ListServerTab: React.FC<ListServerTabProps> = ({
 
         <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500 dark:text-slate-400 pt-1">
           <div className="flex items-center gap-2">
-            <span className="font-semibold text-slate-700 dark:text-slate-300">Default Auth:</span>
+            <span className="font-semibold text-slate-700 dark:text-slate-300">{t("list_srv_default_auth", "Default Auth:")}</span>
             <span>Username: <code className="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-blue-600 dark:text-blue-400 font-bold font-mono">monitoring</code></span>
             <span>Password: <code className="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-blue-600 dark:text-blue-400 font-bold font-mono">monitoring</code></span>
           </div>
           <span className="text-emerald-600 dark:text-emerald-400 font-medium flex items-center gap-1">
-            <ShieldCheck className="w-3.5 h-3.5" /> Akses NOPASSWD sudoers otomatis dikonfigurasi
+            <ShieldCheck className="w-3.5 h-3.5" /> {t("list_srv_sudoers_note", "NOPASSWD sudoers access automatically configured")}
           </span>
         </div>
       </div>
@@ -161,7 +163,7 @@ export const ListServerTab: React.FC<ListServerTabProps> = ({
           <div className="relative flex-1 max-w-md">
             <input
               type="text"
-              placeholder="Search servers by name, IP, or cluster group..."
+              placeholder={t("list_srv_search_placeholder", "Search servers by name, IP, or cluster group...")}
               value={listServerSearchQuery || ""}
               onChange={(e) => setListServerSearchQuery(e.target.value)}
               className="w-full bg-slate-100 dark:bg-[#1a1a1e] border border-slate-300 dark:border-slate-700 rounded-xl pl-10 pr-4 py-2.5 text-xs text-slate-800 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:border-blue-500 font-mono transition-colors"
@@ -172,7 +174,7 @@ export const ListServerTab: React.FC<ListServerTabProps> = ({
 
         {/* Filter Pills */}
         <div className="flex flex-wrap items-center gap-2 pt-1 border-t border-slate-100 dark:border-slate-800/80">
-          <span className="text-xs font-bold text-slate-500 dark:text-slate-400 font-mono mr-2">Status Filter:</span>
+          <span className="text-xs font-bold text-slate-500 dark:text-slate-400 font-mono mr-2">{t("list_srv_filter_status", "Status Filter:")}</span>
           <button
             onClick={() => setListServerStatusFilter("all")}
             className={`px-3 py-1.5 rounded-xl text-xs font-bold font-mono cursor-pointer transition-all ${
@@ -181,7 +183,7 @@ export const ListServerTab: React.FC<ListServerTabProps> = ({
                 : "bg-slate-100 dark:bg-slate-900 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 border border-slate-200 dark:border-slate-800"
             }`}
           >
-            All ({activeServers.length})
+            {t("list_srv_filter_all", "All")} ({activeServers.length})
           </button>
           <button
             onClick={() => setListServerStatusFilter("online")}
@@ -192,7 +194,7 @@ export const ListServerTab: React.FC<ListServerTabProps> = ({
             }`}
           >
             <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-            Connected ({connectedCount})
+            {t("list_srv_filter_connected", "Connected")} ({connectedCount})
           </button>
           <button
             onClick={() => setListServerStatusFilter("offline")}
@@ -203,7 +205,7 @@ export const ListServerTab: React.FC<ListServerTabProps> = ({
             }`}
           >
             <span className="w-2 h-2 rounded-full bg-slate-400"></span>
-            Not Connected ({notConnectedCount})
+            {t("list_srv_filter_not_connected", "Not Connected")} ({notConnectedCount})
           </button>
         </div>
       </div>
@@ -214,26 +216,26 @@ export const ListServerTab: React.FC<ListServerTabProps> = ({
           <div className="flex items-center gap-2">
             <ServerIcon className="w-4 h-4 text-blue-500" />
             <h3 className="text-sm font-bold text-slate-900 dark:text-white uppercase font-mono tracking-wider">
-              Registered Server Inventory ({sortedServers.length} Nodes)
+              {t("list_srv_inventory_title", "Registered Server Inventory")} ({sortedServers.length} Nodes)
             </h3>
           </div>
-          <span className="text-xs font-mono text-slate-500 dark:text-slate-400">Real-time Telemetry Polling</span>
+          <span className="text-xs font-mono text-slate-500 dark:text-slate-400">{t("list_srv_realtime_polling", "Real-time Telemetry Polling")}</span>
         </div>
 
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead>
               <tr className="bg-slate-50 dark:bg-slate-950/70 text-[11px] font-mono font-bold text-slate-500 dark:text-slate-400 border-b border-slate-200 dark:border-slate-800 uppercase tracking-wider">
-                <th className="py-3.5 px-4 text-center w-12">NO</th>
-                <th className="py-3.5 px-5">SERVER NAME & IP</th>
-                <th className="py-3.5 px-4">CLUSTER GROUP</th>
+                <th className="py-3.5 px-4 text-center w-12">{t("list_srv_th_no", "NO")}</th>
+                <th className="py-3.5 px-5">{t("list_srv_th_name_ip", "SERVER NAME & IP")}</th>
+                <th className="py-3.5 px-4">{t("list_srv_th_cluster", "CLUSTER GROUP")}</th>
                 <th 
                   onClick={toggleStatusSort}
                   className="py-3.5 px-4 text-center w-36 cursor-pointer select-none text-slate-500 dark:text-slate-400 hover:text-blue-600 dark:hover:text-blue-400 transition-colors group"
-                  title="Klik untuk mengurutkan: Connected First -> Not Connected First -> Default"
+                  title={t("list_srv_status_sort_title", "Click to sort: Connected First -> Not Connected First -> Default")}
                 >
                   <div className="inline-flex items-center justify-center gap-1.5">
-                    <span>STATUS</span>
+                    <span>{t("list_srv_th_status", "STATUS")}</span>
                     {statusSortOrder === "none" && (
                       <ArrowUpDown className="w-3.5 h-3.5 text-slate-400 group-hover:text-blue-500 transition-colors" />
                     )}
@@ -245,14 +247,14 @@ export const ListServerTab: React.FC<ListServerTabProps> = ({
                     )}
                   </div>
                 </th>
-                <th className="py-3.5 px-5 text-right w-36">ACTIONS</th>
+                <th className="py-3.5 px-5 text-right w-36">{t("list_srv_th_actions", "ACTIONS")}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 dark:divide-slate-800/60 text-xs font-medium">
               {sortedServers.length === 0 ? (
                 <tr>
                   <td colSpan={5} className="py-12 text-center text-slate-500 font-mono text-xs">
-                    No servers matching your search or filter criteria.
+                    {t("list_srv_no_servers", "No servers matching your search or filter criteria.")}
                   </td>
                 </tr>
               ) : (
@@ -277,12 +279,12 @@ export const ListServerTab: React.FC<ListServerTabProps> = ({
                         {isConnected ? (
                           <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-bold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
                             <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
-                            CONNECTED
+                            {t("list_srv_status_connected", "CONNECTED")}
                           </span>
                         ) : (
                           <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-bold bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 border border-slate-200 dark:border-slate-700">
                             <span className="w-1.5 h-1.5 rounded-full bg-slate-400"></span>
-                            NOT CONNECTED
+                            {t("list_srv_status_not_connected", "NOT CONNECTED")}
                           </span>
                         )}
                       </td>
@@ -294,10 +296,10 @@ export const ListServerTab: React.FC<ListServerTabProps> = ({
                               else if (onOpenTerminal) onOpenTerminal(srv);
                             }}
                             className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-blue-600/10 hover:bg-blue-600 text-blue-600 hover:text-white dark:bg-blue-500/15 dark:hover:bg-blue-500 dark:text-blue-400 dark:hover:text-white border border-blue-500/30 font-bold text-xs transition-all cursor-pointer shadow-sm active:scale-95"
-                            title="Buka Form Konfigurasi & Login SSH"
+                            title={t("list_srv_ssh_login_title", "Open Configuration & SSH Login Form")}
                           >
                             <Terminal className="w-3.5 h-3.5" />
-                            <span>SSH Login</span>
+                            <span>{t("list_srv_ssh_login", "SSH Login")}</span>
                           </button>
                         )}
                       </td>
