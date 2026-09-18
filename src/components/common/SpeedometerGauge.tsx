@@ -10,6 +10,7 @@ export interface SpeedometerGaugeProps {
   icon: React.ElementType;
   gradientId: string;
   normalRange?: string;
+  statusText?: string;
   thresholds?: {
     warnMin?: number;
     warnMax?: number;
@@ -48,6 +49,7 @@ export const SpeedometerGauge = React.memo(function SpeedometerGauge({
   icon: Icon,
   gradientId,
   normalRange,
+  statusText: customStatusText,
   thresholds
 }: SpeedometerGaugeProps) {
   const clampedVal = Math.min(Math.max(value, min), max);
@@ -55,7 +57,7 @@ export const SpeedometerGauge = React.memo(function SpeedometerGauge({
   const currentAngle = 180 - pct * 180;
   const needleRad = (currentAngle * Math.PI) / 180;
 
-  let statusText = "NORMAL";
+  let statusText = customStatusText || "NORMAL";
   let statusStyle: React.CSSProperties = {
     backgroundColor: "rgba(16, 185, 129, 0.15)",
     color: "#10b981",
@@ -68,7 +70,19 @@ export const SpeedometerGauge = React.memo(function SpeedometerGauge({
   let iconColor = "#10b981";
   let activeColor = "#10b981";
 
-  if (thresholds?.critMax !== undefined && clampedVal >= thresholds.critMax) {
+  if (customStatusText === "NOT CONNECTED" || customStatusText === "OFFLINE" || customStatusText === "-") {
+    statusStyle = {
+      backgroundColor: "rgba(100, 116, 139, 0.15)",
+      color: "#94a3b8",
+      border: "1px solid rgba(100, 116, 139, 0.3)",
+    };
+    iconBoxStyle = {
+      backgroundColor: "rgba(100, 116, 139, 0.15)",
+      border: "1px solid rgba(100, 116, 139, 0.25)",
+    };
+    iconColor = "#94a3b8";
+    activeColor = "#64748b";
+  } else if (!customStatusText && thresholds?.critMax !== undefined && clampedVal >= thresholds.critMax) {
     statusText = `BAHAYA (≥${thresholds.critMax}${unit})`;
     statusStyle = {
       backgroundColor: "rgba(239, 68, 68, 0.2)",

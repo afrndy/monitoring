@@ -228,7 +228,7 @@ export const NtiEnviromuxDashboard: React.FC<NtiEnviromuxDashboardProps> = ({
                 </span>
               )}
             </div>
-            <p className="text-xs text-slate-400 mt-1 font-mono">Uptime: {isAdded && realNtiServer?.createdAt ? (() => { const diffMs = Math.max(0, Date.now() - new Date(realNtiServer.createdAt).getTime()); const totalMins = Math.floor(diffMs / (1000 * 60)); const days = Math.floor(totalMins / (60 * 24)); const hours = Math.floor((totalMins % (60 * 24)) / 60); const mins = totalMins % 60; return days + " days, " + hours + " hours, " + mins + " mins"; })() : "755 days, 1 hours, 0 mins"} • Protocol: SSH • NTI ENVIROMUX E-16D</p>
+            <p className="text-xs text-slate-400 mt-1 font-mono">Uptime: {isAdded && realNtiServer?.createdAt && ntiServer.status !== "offline" ? (() => { const diffMs = Math.max(0, Date.now() - new Date(realNtiServer.createdAt).getTime()); const totalMins = Math.floor(diffMs / (1000 * 60)); const days = Math.floor(totalMins / (60 * 24)); const hours = Math.floor((totalMins % (60 * 24)) / 60); const mins = totalMins % 60; return days + " days, " + hours + " hours, " + mins + " mins"; })() : "0 mins"} • Protocol: SSH • NTI ENVIROMUX E-16D</p>
           </div>
         </div>
 
@@ -271,9 +271,11 @@ export const NtiEnviromuxDashboard: React.FC<NtiEnviromuxDashboardProps> = ({
 
       {/* SPEEDOMETER GAUGES FOR INTERNAL SENSORS */}
       {(() => {
-        const tempVal = isAdded && ntiServer.temperature !== undefined ? ntiServer.temperature : 22.8;
-        const humVal = isAdded && ntiServer.humidity !== undefined ? ntiServer.humidity : 63.2;
-        const voltVal = isAdded && ntiServer.powerVoltage !== undefined ? ntiServer.powerVoltage : 13.9;
+        const isOnline = isAdded && ntiServer.status !== "offline";
+        const tempVal = isOnline && ntiServer.temperature !== undefined ? ntiServer.temperature : 0;
+        const humVal = isOnline && ntiServer.humidity !== undefined ? ntiServer.humidity : 0;
+        const voltVal = isOnline && ntiServer.powerVoltage !== undefined ? ntiServer.powerVoltage : 0;
+        const gaugeStatus = !isAdded ? "NOT CONNECTED" : (ntiServer.status === "offline" ? "OFFLINE" : undefined);
 
         return (
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
@@ -286,6 +288,7 @@ export const NtiEnviromuxDashboard: React.FC<NtiEnviromuxDashboardProps> = ({
               icon={Thermometer}
               gradientId="temp-gauge-grad"
               normalRange="18 - 26°C"
+              statusText={gaugeStatus}
               thresholds={{
                 warnMax: 26,
                 critMax: 28
@@ -300,6 +303,7 @@ export const NtiEnviromuxDashboard: React.FC<NtiEnviromuxDashboardProps> = ({
               icon={Droplets}
               gradientId="hum-gauge-grad"
               normalRange="40 - 70%"
+              statusText={gaugeStatus}
               thresholds={{
                 warnMin: 30,
                 warnMax: 70,
@@ -315,6 +319,7 @@ export const NtiEnviromuxDashboard: React.FC<NtiEnviromuxDashboardProps> = ({
               icon={Zap}
               gradientId="volt-gauge-grad"
               normalRange="11 - 15V"
+              statusText={gaugeStatus}
               thresholds={{
                 warnMin: 11,
                 warnMax: 15,

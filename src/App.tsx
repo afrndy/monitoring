@@ -5345,8 +5345,10 @@ remoteapplicationmode:i:0
                         <section className="w-full lg:flex-1 bg-[#141416] rounded-3xl border border-slate-800/80 p-5 flex flex-col justify-between gap-3 shadow-xl shadow-black/40">
                           {(() => {
                             const ntiSrv = overviewServers.find(s => isNtiServer(s));
-                            const tempVal = ntiSrv?.temperature !== undefined ? ntiSrv.temperature : 20.8;
-                            const humVal = ntiSrv?.humidity !== undefined ? ntiSrv.humidity : 59.7;
+                            const isNtiOnline = ntiSrv && ntiSrv.status !== "offline";
+                            const tempVal = isNtiOnline && ntiSrv.temperature !== undefined ? ntiSrv.temperature : 0;
+                            const humVal = isNtiOnline && ntiSrv.humidity !== undefined ? ntiSrv.humidity : 0;
+                            const gaugeStatus = !ntiSrv ? "NOT CONNECTED" : (ntiSrv.status === "offline" ? "OFFLINE" : undefined);
 
                             return (
                               <>
@@ -5377,6 +5379,7 @@ remoteapplicationmode:i:0
                                     icon={Thermometer}
                                     gradientId="ov-temp-grad"
                                     normalRange={`18 - ${systemSettings?.telemetry?.ntiTempWarningMax || 26}°C`}
+                                    statusText={gaugeStatus}
                                     thresholds={{
                                       warnMax: systemSettings?.telemetry?.ntiTempWarningMax || 26,
                                       critMax: systemSettings?.telemetry?.ntiTempCriticalMax || 28,
@@ -5392,6 +5395,7 @@ remoteapplicationmode:i:0
                                     icon={Droplets}
                                     gradientId="ov-hum-grad"
                                     normalRange={`40 - ${systemSettings?.telemetry?.ntiHumidityWarningMax || 70}%`}
+                                    statusText={gaugeStatus}
                                     thresholds={{
                                       warnMin: 30,
                                       warnMax: systemSettings?.telemetry?.ntiHumidityWarningMax || 70,
