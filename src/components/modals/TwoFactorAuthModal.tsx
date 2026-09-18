@@ -2,20 +2,27 @@ import React, { useState, useEffect } from "react";
 import { AppUser } from "../../types";
 import { ShieldCheck, ShieldAlert, KeyRound, CheckCircle2, AlertCircle, Copy, Check, QrCode, Lock, RefreshCw, X } from "lucide-react";
 import { generate2faSecret, verifyAndEnable2fa, disable2fa } from "../../lib/api";
+import { useLanguage } from "../../i18n";
 
 export interface TwoFactorAuthModalProps {
   isOpen: boolean;
   onClose: () => void;
   currentUser: AppUser | null;
   onUserUpdated: (updatedUser: AppUser) => void;
+  currentLanguage?: "en" | "id";
 }
 
 export const TwoFactorAuthModal: React.FC<TwoFactorAuthModalProps> = ({
   isOpen,
   onClose,
   currentUser,
-  onUserUpdated
+  onUserUpdated,
+  currentLanguage
 }) => {
+  const { language } = useLanguage();
+  const activeLang = currentLanguage || language;
+  const isId = activeLang === "id";
+
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
@@ -52,10 +59,10 @@ export const TwoFactorAuthModal: React.FC<TwoFactorAuthModalProps> = ({
         setOtpauthUrl(res.otpauthUrl);
         setStep("setup");
       } else {
-        setError(res.error || "Gagal menginisialisasi 2FA");
+        setError(res.error || (isId ? "Gagal menginisialisasi 2FA" : "Failed to initialize 2FA"));
       }
     } catch (err: any) {
-      setError(err.message || "Gagal memproses setup 2FA");
+      setError(err.message || (isId ? "Gagal memproses setup 2FA" : "Failed to process 2FA setup"));
     } finally {
       setLoading(false);
     }
@@ -64,7 +71,7 @@ export const TwoFactorAuthModal: React.FC<TwoFactorAuthModalProps> = ({
   const handleVerifyAndEnable = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!otpCode || otpCode.trim().length !== 6) {
-      setError("Masukkan 6-digit kode OTP dari aplikasi Google Authenticator");
+      setError(isId ? "Masukkan 6-digit kode OTP dari aplikasi Google Authenticator" : "Enter the 6-digit OTP code from your Google Authenticator app");
       return;
     }
 
@@ -73,15 +80,15 @@ export const TwoFactorAuthModal: React.FC<TwoFactorAuthModalProps> = ({
       setError(null);
       const res = await verifyAndEnable2fa(currentUser.id, otpCode.trim());
       if (res.success) {
-        setSuccessMsg("Two-Factor Authentication berhasil diaktifkan!");
+        setSuccessMsg(isId ? "Two-Factor Authentication berhasil diaktifkan!" : "Two-Factor Authentication successfully enabled!");
         const updated = { ...currentUser, twoFactorEnabled: true };
         onUserUpdated(updated);
         setStep("initial");
       } else {
-        setError(res.error || "Kode OTP salah atau kedaluwarsa");
+        setError(res.error || (isId ? "Kode OTP salah atau kedaluwarsa" : "Invalid or expired OTP code"));
       }
     } catch (err: any) {
-      setError(err.message || "Gagal verifikasi kode OTP");
+      setError(err.message || (isId ? "Gagal verifikasi kode OTP" : "Failed to verify OTP code"));
     } finally {
       setLoading(false);
     }
@@ -94,15 +101,15 @@ export const TwoFactorAuthModal: React.FC<TwoFactorAuthModalProps> = ({
       setError(null);
       const res = await disable2fa(currentUser.id, disablePassword);
       if (res.success) {
-        setSuccessMsg("2FA berhasil dinonaktifkan.");
+        setSuccessMsg(isId ? "2FA berhasil dinonaktifkan." : "2FA has been disabled.");
         const updated = { ...currentUser, twoFactorEnabled: false };
         onUserUpdated(updated);
         setStep("initial");
       } else {
-        setError(res.error || "Gagal menonaktifkan 2FA");
+        setError(res.error || (isId ? "Gagal menonaktifkan 2FA" : "Failed to disable 2FA"));
       }
     } catch (err: any) {
-      setError(err.message || "Gagal menonaktifkan 2FA");
+      setError(err.message || (isId ? "Gagal menonaktifkan 2FA" : "Failed to disable 2FA"));
     } finally {
       setLoading(false);
     }
@@ -119,13 +126,13 @@ export const TwoFactorAuthModal: React.FC<TwoFactorAuthModalProps> = ({
     : "";
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
-      <div className="bg-white dark:bg-[#121316] w-full max-w-lg rounded-3xl border border-slate-200 dark:border-slate-800 overflow-hidden shadow-2xl flex flex-col text-slate-800 dark:text-slate-200">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-fadeIn">
+      <div className="bg-white dark:bg-[#121316] w-full max-w-lg rounded-3xl border border-slate-200 dark:border-slate-800 overflow-hidden shadow-2xl flex flex-col text-slate-800 dark:text-slate-200 transition-colors">
         
         {/* Header */}
         <div className="px-6 py-5 border-b border-slate-200 dark:border-slate-800 flex justify-between items-center bg-slate-50 dark:bg-slate-900/60">
           <div className="flex items-center gap-3">
-            <div className={`p-2.5 rounded-xl border ${
+            <div className={`p-2.5 rounded-2xl border ${
               is2faActive 
                 ? "bg-emerald-500/10 border-emerald-500/20 text-emerald-600 dark:text-emerald-400"
                 : "bg-indigo-500/10 border-indigo-500/20 text-indigo-600 dark:text-indigo-400"
@@ -136,16 +143,16 @@ export const TwoFactorAuthModal: React.FC<TwoFactorAuthModalProps> = ({
               <h3 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
                 Two-Factor Authentication (2FA)
               </h3>
-              <p className="text-xs text-slate-500 dark:text-slate-400">
+              <p className="text-xs text-slate-500 dark:text-slate-400 font-mono">
                 Google Authenticator / TOTP RFC 6238
               </p>
             </div>
           </div>
           <button
             onClick={onClose}
-            className="p-2 text-slate-400 hover:text-slate-600 dark:hover:text-white rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition"
+            className="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white flex items-center justify-center transition cursor-pointer text-xs font-bold"
           >
-            <X className="w-5 h-5" />
+            <X className="w-4 h-4" />
           </button>
         </div>
 
@@ -168,49 +175,55 @@ export const TwoFactorAuthModal: React.FC<TwoFactorAuthModalProps> = ({
           {/* Initial View */}
           {step === "initial" && (
             <div className="space-y-4">
-              <div className="p-4 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/30 flex items-center justify-between">
+              <div className="p-4 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/30 flex items-center justify-between">
                 <div>
-                  <div className="text-sm font-semibold text-slate-900 dark:text-white">Status Proteksi Akun</div>
+                  <div className="text-sm font-semibold text-slate-900 dark:text-white">
+                    {isId ? "Status Proteksi Akun" : "Account Protection Status"}
+                  </div>
                   <div className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
                     {is2faActive 
-                      ? "Akun Anda dilindungi dengan autentikasi dua faktor." 
-                      : "2FA belum diaktifkan. Akun Anda rentan terhadap pencurian password."}
+                      ? (isId ? "Akun Anda dilindungi dengan autentikasi dua faktor." : "Your account is secured with two-factor authentication.") 
+                      : (isId ? "2FA belum diaktifkan. Akun Anda rentan terhadap pencurian password." : "2FA is not enabled. Your account is vulnerable to credential theft.")}
                   </div>
                 </div>
-                <span className={`px-3 py-1 rounded-full text-xs font-bold border ${
+                <span className={`px-3 py-1 rounded-full text-xs font-bold border font-mono ${
                   is2faActive 
                     ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20"
                     : "bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20"
                 }`}>
-                  {is2faActive ? "AKTIF" : "NONAKTIF"}
+                  {is2faActive ? (isId ? "AKTIF" : "ACTIVE") : (isId ? "NONAKTIF" : "INACTIVE")}
                 </span>
               </div>
 
               {!is2faActive ? (
                 <div className="space-y-3">
                   <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
-                    Dengan mengaktifkan Two-Factor Authentication (TOTP), Anda akan diminta memasukkan 6-digit kode OTP dari aplikasi Google Authenticator setiap kali login ke ServerGuard.
+                    {isId 
+                      ? "Dengan mengaktifkan Two-Factor Authentication (TOTP), Anda akan diminta memasukkan 6-digit kode OTP dari aplikasi Google Authenticator setiap kali login ke ServerGuard." 
+                      : "By enabling Two-Factor Authentication (TOTP), you will be prompted for a 6-digit OTP code from Google Authenticator / TOTP app whenever logging into ServerGuard."}
                   </p>
                   <button
                     onClick={handleStartSetup}
                     disabled={loading}
-                    className="w-full py-3 px-4 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl font-bold text-sm shadow-lg shadow-indigo-600/20 transition flex items-center justify-center gap-2"
+                    className="w-full py-3 px-4 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl font-bold text-xs shadow-lg shadow-indigo-600/20 transition flex items-center justify-center gap-2 cursor-pointer active:scale-95"
                   >
                     {loading ? <RefreshCw className="w-4 h-4 animate-spin" /> : <KeyRound className="w-4 h-4" />}
-                    Aktifkan 2FA Sekarang
+                    <span>{isId ? "Aktifkan 2FA Sekarang" : "Enable 2FA Now"}</span>
                   </button>
                 </div>
               ) : (
                 <div className="space-y-3">
-                  <div className="p-3 bg-emerald-500/10 border border-emerald-500/20 rounded-xl text-xs text-emerald-600 dark:text-emerald-400">
-                    Setiap percobaan login akun <strong className="font-mono">{currentUser.username}</strong> akan memerlukan kode OTP Google Authenticator.
+                  <div className="p-3 bg-emerald-500/10 border border-emerald-500/20 rounded-xl text-xs text-emerald-700 dark:text-emerald-400">
+                    {isId 
+                      ? `Setiap percobaan login akun ${currentUser.username} akan memerlukan kode OTP Google Authenticator.` 
+                      : `Every login attempt for user ${currentUser.username} will require a TOTP authentication code.`}
                   </div>
                   <button
                     onClick={() => setStep("disable")}
-                    className="w-full py-2.5 px-4 bg-rose-500/10 hover:bg-rose-500/20 text-rose-600 dark:text-rose-400 border border-rose-500/20 rounded-xl font-bold text-xs transition flex items-center justify-center gap-2"
+                    className="w-full py-2.5 px-4 bg-rose-500/10 hover:bg-rose-500/20 text-rose-600 dark:text-rose-400 border border-rose-500/20 rounded-xl font-bold text-xs transition flex items-center justify-center gap-2 cursor-pointer"
                   >
                     <ShieldAlert className="w-4 h-4" />
-                    Nonaktifkan Two-Factor Authentication
+                    <span>{isId ? "Nonaktifkan Two-Factor Authentication" : "Disable Two-Factor Authentication"}</span>
                   </button>
                 </div>
               )}
@@ -220,12 +233,14 @@ export const TwoFactorAuthModal: React.FC<TwoFactorAuthModalProps> = ({
           {/* Setup View */}
           {step === "setup" && (
             <form onSubmit={handleVerifyAndEnable} className="space-y-4">
-              <div className="text-xs text-slate-600 dark:text-slate-300">
-                1. Pindai QR Code di bawah ini menggunakan aplikasi <strong>Google Authenticator</strong> atau <strong>Authy</strong> di ponsel Anda:
+              <div className="text-xs text-slate-700 dark:text-slate-300 leading-relaxed">
+                {isId 
+                  ? "1. Pindai QR Code di bawah ini menggunakan aplikasi Google Authenticator atau Authy di ponsel Anda:" 
+                  : "1. Scan the QR code below using Google Authenticator, Authy, or your password manager:"}
               </div>
 
               {/* QR Code Container */}
-              <div className="flex flex-col items-center justify-center p-4 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl">
+              <div className="flex flex-col items-center justify-center p-4 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl">
                 {qrImageUrl ? (
                   <img
                     src={qrImageUrl}
@@ -239,16 +254,18 @@ export const TwoFactorAuthModal: React.FC<TwoFactorAuthModalProps> = ({
                 )}
                 
                 <div className="mt-3 text-center">
-                  <span className="text-[11px] text-slate-400 block mb-1">Atau masukkan kunci rahasia secara manual:</span>
+                  <span className="text-[11px] text-slate-500 dark:text-slate-400 block mb-1">
+                    {isId ? "Atau masukkan kunci rahasia secara manual:" : "Or enter the secret key manually:"}
+                  </span>
                   <div className="flex items-center gap-2">
-                    <code className="px-2.5 py-1 bg-slate-100 dark:bg-slate-800 text-indigo-600 dark:text-indigo-400 font-mono text-xs font-bold rounded-lg tracking-wider border border-slate-200 dark:border-slate-700">
+                    <code className="px-2.5 py-1 bg-white dark:bg-slate-800 text-indigo-600 dark:text-indigo-400 font-mono text-xs font-bold rounded-lg tracking-wider border border-slate-200 dark:border-slate-700">
                       {secretKey}
                     </code>
                     <button
                       type="button"
                       onClick={() => copyToClipboard(secretKey)}
-                      className="p-1.5 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500 hover:text-slate-700 dark:hover:text-slate-200 rounded-lg transition"
-                      title="Salin Secret Key"
+                      className="p-1.5 hover:bg-white dark:hover:bg-slate-800 text-slate-500 hover:text-slate-700 dark:hover:text-slate-200 rounded-lg transition cursor-pointer border border-transparent hover:border-slate-200 dark:hover:border-slate-700"
+                      title={isId ? "Salin Secret Key" : "Copy Secret Key"}
                     >
                       {copied ? <Check className="w-4 h-4 text-emerald-500" /> : <Copy className="w-4 h-4" />}
                     </button>
@@ -259,14 +276,14 @@ export const TwoFactorAuthModal: React.FC<TwoFactorAuthModalProps> = ({
               {/* Code Verification Step */}
               <div className="space-y-2">
                 <label className="text-xs font-bold text-slate-700 dark:text-slate-300 block">
-                  2. Masukkan 6-digit kode OTP dari aplikasi:
+                  {isId ? "2. Masukkan 6-digit kode OTP dari aplikasi:" : "2. Enter the 6-digit OTP code from the app:"}
                 </label>
                 <input
                   type="text"
                   maxLength={6}
                   value={otpCode}
                   onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, ""))}
-                  placeholder="Contoh: 123456"
+                  placeholder={isId ? "Contoh: 123456" : "e.g. 123456"}
                   autoFocus
                   className="w-full text-center tracking-[0.4em] font-mono text-xl py-3 px-4 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500 font-bold"
                 />
@@ -276,17 +293,17 @@ export const TwoFactorAuthModal: React.FC<TwoFactorAuthModalProps> = ({
                 <button
                   type="button"
                   onClick={() => setStep("initial")}
-                  className="flex-1 py-2.5 px-4 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 rounded-xl font-bold text-xs transition"
+                  className="flex-1 py-2.5 px-4 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 rounded-xl font-bold text-xs transition cursor-pointer"
                 >
-                  Batal
+                  {isId ? "Batal" : "Cancel"}
                 </button>
                 <button
                   type="submit"
                   disabled={loading || otpCode.length !== 6}
-                  className="flex-1 py-2.5 px-4 bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white rounded-xl font-bold text-xs shadow-lg shadow-indigo-600/20 transition flex items-center justify-center gap-2"
+                  className="flex-1 py-2.5 px-4 bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-white rounded-xl font-bold text-xs shadow-lg shadow-indigo-600/20 transition flex items-center justify-center gap-2 cursor-pointer active:scale-95"
                 >
                   {loading ? <RefreshCw className="w-4 h-4 animate-spin" /> : <CheckCircle2 className="w-4 h-4" />}
-                  Verifikasi & Aktifkan
+                  <span>{isId ? "Verifikasi & Aktifkan" : "Verify & Enable"}</span>
                 </button>
               </div>
             </form>
@@ -296,12 +313,12 @@ export const TwoFactorAuthModal: React.FC<TwoFactorAuthModalProps> = ({
           {step === "disable" && (
             <form onSubmit={handleDisable2fa} className="space-y-4">
               <div className="p-3 bg-amber-500/10 border border-amber-500/20 rounded-xl text-xs text-amber-700 dark:text-amber-400">
-                Peringatan: Menonaktifkan 2FA akan mengurangi keamanan akun Anda.
+                {isId ? "Peringatan: Menonaktifkan 2FA akan mengurangi keamanan akun Anda." : "Warning: Disabling 2FA will lower your account security."}
               </div>
 
               <div className="space-y-1.5">
                 <label className="text-xs font-bold text-slate-700 dark:text-slate-300">
-                  Konfirmasi Password Anda:
+                  {isId ? "Konfirmasi Password Anda:" : "Confirm Your Password:"}
                 </label>
                 <div className="relative">
                   <Lock className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
@@ -309,7 +326,7 @@ export const TwoFactorAuthModal: React.FC<TwoFactorAuthModalProps> = ({
                     type="password"
                     value={disablePassword}
                     onChange={(e) => setDisablePassword(e.target.value)}
-                    placeholder="Masukkan password akun"
+                    placeholder={isId ? "Masukkan password akun" : "Enter account password"}
                     className="w-full pl-9 pr-4 py-2.5 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-rose-500 font-medium"
                   />
                 </div>
@@ -319,17 +336,17 @@ export const TwoFactorAuthModal: React.FC<TwoFactorAuthModalProps> = ({
                 <button
                   type="button"
                   onClick={() => setStep("initial")}
-                  className="flex-1 py-2.5 px-4 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 rounded-xl font-bold text-xs transition"
+                  className="flex-1 py-2.5 px-4 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 rounded-xl font-bold text-xs transition cursor-pointer"
                 >
-                  Batal
+                  {isId ? "Batal" : "Cancel"}
                 </button>
                 <button
                   type="submit"
                   disabled={loading}
-                  className="flex-1 py-2.5 px-4 bg-rose-600 hover:bg-rose-700 disabled:opacity-50 text-white rounded-xl font-bold text-xs shadow-lg shadow-rose-600/20 transition flex items-center justify-center gap-2"
+                  className="flex-1 py-2.5 px-4 bg-rose-600 hover:bg-rose-500 disabled:opacity-50 text-white rounded-xl font-bold text-xs shadow-lg shadow-rose-600/20 transition flex items-center justify-center gap-2 cursor-pointer active:scale-95"
                 >
                   {loading ? <RefreshCw className="w-4 h-4 animate-spin" /> : <ShieldAlert className="w-4 h-4" />}
-                  Konfirmasi Nonaktifkan
+                  <span>{isId ? "Konfirmasi Nonaktifkan" : "Confirm Disable"}</span>
                 </button>
               </div>
             </form>
