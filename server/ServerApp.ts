@@ -83,6 +83,9 @@ export class ServerApp {
     targetApp.post("/api/auth/2fa/generate", this.securityShieldController.generate2faSecret);
     targetApp.post("/api/auth/2fa/verify", this.securityShieldController.verifyAndEnable2fa);
     targetApp.post("/api/auth/2fa/disable", this.securityShieldController.disable2fa);
+    targetApp.post("/api/security/reset-2fa", this.securityShieldController.resetUser2fa);
+    targetApp.get("/api/security/policy", this.securityShieldController.getSecurityPolicy);
+    targetApp.post("/api/security/policy", this.securityShieldController.updateSecurityPolicy);
     targetApp.get("/api/security/login-audit", this.securityShieldController.getSecurityAudit);
     targetApp.post("/api/security/unban-ip", this.securityShieldController.unbanIp);
     targetApp.post("/api/security/ban-ip", this.securityShieldController.banIp);

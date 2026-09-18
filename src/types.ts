@@ -223,9 +223,17 @@ export interface AppUser {
   password?: string;
   twoFactorEnabled?: boolean;
   twoFactorSecret?: string;
+  twoFactorEnforced?: boolean;
   status?: 'active' | 'inactive';
   lastActive?: string;
   createdAt: string;
+}
+
+export interface SecurityPolicy {
+  enforce2faSuperAdmin: boolean;
+  enforce2faAllUsers: boolean;
+  maxFailedAttempts?: number;
+  banDurationMinutes?: number;
 }
 
 export interface LoginAuditRecord {

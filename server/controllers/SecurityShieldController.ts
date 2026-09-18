@@ -111,6 +111,86 @@ export class SecurityShieldController {
   };
 
   /**
+   * POST /api/security/reset-2fa
+   * Reset / disable 2FA for a user account (Super Admin only)
+   */
+  public resetUser2fa = (req: Request, res: Response) => {
+    try {
+      const { targetUserId, operatorUsername } = req.body || {};
+      if (!targetUserId) {
+        return res.status(400).json({ success: false, error: "targetUserId is required" });
+      }
+
+      const db = this.getDb();
+      const user = (db.users || []).find((u: AppUser) => u.id === targetUserId);
+
+      if (!user) {
+        return res.status(404).json({ success: false, error: "User not found" });
+      }
+
+      user.twoFactorEnabled = false;
+      user.twoFactorSecret = undefined;
+      this.saveDb(db);
+
+      const ip = (req.headers["x-forwarded-for"] as string || req.socket.remoteAddress || "127.0.0.1").split(",")[0].trim();
+      this.securityShield.recordLoginAttempt(
+        ip,
+        user.username,
+        "success",
+        req.headers["user-agent"] || "ServerGuard Web App",
+        `2FA Reset by Super Admin (${operatorUsername || "SuperAdmin"})`
+      );
+
+      return res.json({
+        success: true,
+        message: `2FA untuk akun ${user.username} berhasil di-reset.`
+      });
+    } catch (err: any) {
+      return res.status(500).json({ success: false, error: err.message });
+    }
+  };
+
+  /**
+   * GET /api/security/policy
+   */
+  public getSecurityPolicy = (req: Request, res: Response) => {
+    try {
+      const db = this.getDb();
+      const policy = db.securityPolicy || {
+        enforce2faSuperAdmin: false,
+        enforce2faAllUsers: false
+      };
+      return res.json({ success: true, policy });
+    } catch (err: any) {
+      return res.status(500).json({ success: false, error: err.message });
+    }
+  };
+
+  /**
+   * POST /api/security/policy
+   */
+  public updateSecurityPolicy = (req: Request, res: Response) => {
+    try {
+      const { enforce2faSuperAdmin, enforce2faAllUsers } = req.body || {};
+      const db = this.getDb();
+      db.securityPolicy = {
+        ...(db.securityPolicy || {}),
+        enforce2faSuperAdmin: Boolean(enforce2faSuperAdmin),
+        enforce2faAllUsers: Boolean(enforce2faAllUsers)
+      };
+      this.saveDb(db);
+
+      return res.json({
+        success: true,
+        policy: db.securityPolicy,
+        message: "Kebijakan keamanan 2FA berhasil disimpan."
+      });
+    } catch (err: any) {
+      return res.status(500).json({ success: false, error: err.message });
+    }
+  };
+
+  /**
    * GET /api/security/login-audit
    */
   public getSecurityAudit = (req: Request, res: Response) => {

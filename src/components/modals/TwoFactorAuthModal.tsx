@@ -11,6 +11,7 @@ export interface TwoFactorAuthModalProps {
   currentUser: AppUser | null;
   onUserUpdated: (updatedUser: AppUser) => void;
   currentLanguage?: "en" | "id";
+  isMandatory?: boolean;
 }
 
 export const TwoFactorAuthModal: React.FC<TwoFactorAuthModalProps> = ({
@@ -18,7 +19,8 @@ export const TwoFactorAuthModal: React.FC<TwoFactorAuthModalProps> = ({
   onClose,
   currentUser,
   onUserUpdated,
-  currentLanguage
+  currentLanguage,
+  isMandatory = false,
 }) => {
   const { language } = useLanguage();
   const activeLang = currentLanguage || language;
@@ -43,10 +45,14 @@ export const TwoFactorAuthModal: React.FC<TwoFactorAuthModalProps> = ({
       setSuccessMsg(null);
       setOtpCode("");
       setDisablePassword("");
-      setStep("initial");
       setQrDataUrl("");
+      if (isMandatory && currentUser && !currentUser.twoFactorEnabled) {
+        handleStartSetup();
+      } else {
+        setStep("initial");
+      }
     }
-  }, [isOpen, currentUser]);
+  }, [isOpen, currentUser, isMandatory]);
 
   // Generate offline QR Code when otpauthUrl changes
   useEffect(() => {
@@ -162,22 +168,40 @@ export const TwoFactorAuthModal: React.FC<TwoFactorAuthModalProps> = ({
             <div>
               <h3 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
                 Two-Factor Authentication (2FA)
+                {isMandatory && !is2faActive && (
+                  <span className="text-[10px] px-2 py-0.5 rounded-full bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20 font-mono font-bold uppercase">
+                    Required
+                  </span>
+                )}
               </h3>
               <p className="text-xs text-slate-500 dark:text-slate-400 font-mono">
                 Google Authenticator / TOTP RFC 6238
               </p>
             </div>
           </div>
-          <button
-            onClick={onClose}
-            className="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white flex items-center justify-center transition cursor-pointer text-xs font-bold"
-          >
-            <X className="w-4 h-4" />
-          </button>
+          {(!isMandatory || is2faActive) && (
+            <button
+              onClick={onClose}
+              className="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white flex items-center justify-center transition cursor-pointer text-xs font-bold"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          )}
         </div>
 
         {/* Content Body */}
         <div className="p-6 space-y-4 max-h-[75vh] overflow-y-auto">
+          {isMandatory && !is2faActive && (
+            <div className="p-3.5 bg-amber-500/10 border border-amber-500/25 rounded-2xl text-amber-700 dark:text-amber-300 text-xs font-semibold flex items-center gap-2.5">
+              <AlertCircle className="w-5 h-5 shrink-0 text-amber-500" />
+              <span>
+                {isId
+                  ? "Kebijakan Keamanan: Akun Anda diwajibkan mengaktifkan 2FA sebelum dapat mengakses sistem ServerGuard."
+                  : "Security Policy: Your account is required to enable 2FA before accessing ServerGuard."}
+              </span>
+            </div>
+          )}
+
           {error && (
             <div className="p-3.5 bg-rose-500/10 border border-rose-500/20 rounded-xl text-rose-600 dark:text-rose-400 text-xs font-medium flex items-center gap-2.5">
               <AlertCircle className="w-4 h-4 shrink-0" />
@@ -311,13 +335,15 @@ export const TwoFactorAuthModal: React.FC<TwoFactorAuthModalProps> = ({
               </div>
 
               <div className="flex gap-2 pt-2">
-                <button
-                  type="button"
-                  onClick={() => setStep("initial")}
-                  className="flex-1 py-2.5 px-4 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 rounded-xl font-bold text-xs transition cursor-pointer"
-                >
-                  {isId ? "Batal" : "Cancel"}
-                </button>
+                {(!isMandatory || is2faActive) && (
+                  <button
+                    type="button"
+                    onClick={() => setStep("initial")}
+                    className="flex-1 py-2.5 px-4 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 rounded-xl font-bold text-xs transition cursor-pointer"
+                  >
+                    {isId ? "Batal" : "Cancel"}
+                  </button>
+                )}
                 <button
                   type="submit"
                   disabled={loading || otpCode.length !== 6}

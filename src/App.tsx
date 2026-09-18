@@ -128,7 +128,8 @@ import {
   getBandwidthHistory,
   runInternetSpeedtest,
   runLocalSpeedtest,
-  getAnomalies
+  getAnomalies,
+  resetUser2fa
 } from "./lib/api";
 
 
@@ -454,6 +455,7 @@ export default function App() {
   const [is2faRequired, setIs2faRequired] = useState(false);
   const [login2faTokenInput, setLogin2faTokenInput] = useState("");
   const [is2faModalOpen, setIs2faModalOpen] = useState(false);
+  const [is2faMandatory, setIs2faMandatory] = useState(false);
   const [loginError, setLoginError] = useState<string | null>(null);
   const [isLoggingIn, setIsLoggingIn] = useState(false);
 
@@ -741,6 +743,7 @@ export default function App() {
   const [userFormRole, setUserFormRole] = useState<'super_admin' | 'admin' | 'user' | 'guest'>("user");
   const [userFormJabatan, setUserFormJabatan] = useState<'staf' | 'kasub'>("staf");
   const [userFormPassword, setUserFormPassword] = useState("");
+  const [userFormTwoFactorEnforced, setUserFormTwoFactorEnforced] = useState(false);
 
   // Change Password Modal States
   const [isChangePassOpen, setIsChangePassOpen] = useState<boolean>(false);
@@ -1260,7 +1263,15 @@ export default function App() {
       const userObj: AppUser = res.user || (res as any);
       setCurrentUser(userObj);
       localStorage.setItem("serverguard_user", JSON.stringify(userObj));
-      triggerNotification("success", `Welcome back, ${userObj.name}!`);
+
+      if (res.require2faSetup) {
+        setIs2faMandatory(true);
+        setIs2faModalOpen(true);
+        triggerNotification("success", "Akun Anda diwajibkan mengaktifkan 2FA. Silakan scan QR code dan masukkan OTP untuk melanjutkan.");
+      } else {
+        triggerNotification("success", `Welcome back, ${userObj.name}!`);
+      }
+
       // Reset inputs
       setLoginUsernameInput("");
       setLoginPasswordInput("");
@@ -2185,7 +2196,8 @@ export default function App() {
           email: userFormEmail,
           role: userFormRole,
           jabatan: userFormJabatan,
-          password: userFormPassword || undefined
+          password: userFormPassword || undefined,
+          twoFactorEnforced: userFormTwoFactorEnforced
         });
         triggerNotification("success", `User '${updated.name}' was updated successfully.`);
         setEditingUser(null);
@@ -2196,7 +2208,8 @@ export default function App() {
           email: userFormEmail,
           role: userFormRole,
           jabatan: userFormJabatan,
-          password: userFormPassword || undefined
+          password: userFormPassword || undefined,
+          twoFactorEnforced: userFormTwoFactorEnforced
         });
         triggerNotification("success", `New user '${added.name}' was added successfully.`);
       }
@@ -2208,6 +2221,7 @@ export default function App() {
       setUserFormRole("user");
       setUserFormJabatan("staf");
       setUserFormPassword("");
+      setUserFormTwoFactorEnforced(false);
 
       // Reload
       await loadAllData(true);
@@ -2226,6 +2240,7 @@ export default function App() {
     setUserFormRole(user.role);
     setUserFormJabatan(user.jabatan);
     setUserFormPassword(user.password || "");
+    setUserFormTwoFactorEnforced(Boolean(user.twoFactorEnforced));
   };
 
   const handleCancelEditUser = () => {
@@ -2236,6 +2251,23 @@ export default function App() {
     setUserFormRole("user");
     setUserFormJabatan("staf");
     setUserFormPassword("");
+    setUserFormTwoFactorEnforced(false);
+  };
+
+  const handleResetUser2fa = async (targetUserId: string, targetUsername: string) => {
+    if (!confirm(`Reset Two-Factor Authentication (2FA) untuk user '${targetUsername}'? User akan dapat login tanpa kode OTP dan dapat memasang kembali 2FA.`)) return;
+    setActionLoading(true);
+    try {
+      const res = await resetUser2fa(targetUserId, currentUser?.username);
+      if (res.success) {
+        triggerNotification("success", `2FA untuk akun '${targetUsername}' berhasil di-reset.`);
+        await loadAllData(true);
+      }
+    } catch (err: any) {
+      triggerNotification("error", err.message || "Gagal mereset 2FA pengguna.");
+    } finally {
+      setActionLoading(false);
+    }
   };
 
   const handleDeleteUser = async (id: string, name: string) => {
@@ -7037,11 +7069,15 @@ remoteapplicationmode:i:0
                 setUserFormJabatan={setUserFormJabatan}
                 userFormPassword={userFormPassword}
                 setUserFormPassword={setUserFormPassword}
+                userFormTwoFactorEnforced={userFormTwoFactorEnforced}
+                setUserFormTwoFactorEnforced={setUserFormTwoFactorEnforced}
                 actionLoading={actionLoading}
                 onAddOrEditUser={handleAddOrEditUser}
                 onStartEditUser={handleStartEditUser}
                 onCancelEditUser={handleCancelEditUser}
                 onDeleteUser={handleDeleteUser}
+                onReset2fa={handleResetUser2fa}
+                isSuperAdmin={currentUser?.role === "super_admin"}
               />
             )}
 
@@ -7150,7 +7186,10 @@ remoteapplicationmode:i:0
         {/* VIEW 15: SECURITY SHIELD & LOGIN AUDIT & 2FA DASHBOARD   */}
         {/* ========================================================= */}
         {activeTab === "security_audit" && (
-          <SecurityAuditTab />
+          <SecurityAuditTab 
+            isSuperAdmin={currentUser?.role === "super_admin"} 
+            currentLanguage={currentLanguage} 
+          />
         )}
 
         {/* ========================================================= */}
@@ -8876,11 +8915,21 @@ remoteapplicationmode:i:0
       {/* ========================================= */}
       <TwoFactorAuthModal
         isOpen={is2faModalOpen}
-        onClose={() => setIs2faModalOpen(false)}
+        onClose={() => {
+          if (!is2faMandatory) {
+            setIs2faModalOpen(false);
+          }
+        }}
         currentUser={currentUser}
+        isMandatory={is2faMandatory}
+        currentLanguage={currentLanguage}
         onUserUpdated={(updatedUser) => {
           setCurrentUser(updatedUser);
           localStorage.setItem("serverguard_user", JSON.stringify(updatedUser));
+          if (updatedUser.twoFactorEnabled) {
+            setIs2faMandatory(false);
+          }
+          loadAllData(true);
         }}
       />
 

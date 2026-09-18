@@ -102,6 +102,13 @@ export class AuthController {
         }
       }
 
+      // Check 2FA Enforcement Policy
+      const securityPolicy = db.securityPolicy || {};
+      const isSuperAdminEnforced = Boolean(securityPolicy.enforce2faSuperAdmin && user.role === "super_admin");
+      const isAllUsersEnforced = Boolean(securityPolicy.enforce2faAllUsers);
+      const isUserEnforced = Boolean(user.twoFactorEnforced);
+      const isEnforced = isSuperAdminEnforced || isAllUsersEnforced || isUserEnforced;
+
       // Check Two-Factor Authentication (2FA / Google Authenticator)
       if (user.twoFactorEnabled && user.twoFactorSecret) {
         if (!twoFactorToken) {
@@ -133,8 +140,12 @@ export class AuthController {
       const token = AuthController.createSessionToken(user);
       const { password: _, twoFactorSecret: __, ...userWithoutPassword } = user;
 
+      // If 2FA is not enabled but is enforced, notify client to prompt mandatory setup
+      const require2faSetup = isEnforced && (!user.twoFactorEnabled || !user.twoFactorSecret);
+
       return res.json({
         success: true,
+        require2faSetup,
         token,
         user: userWithoutPassword
       });

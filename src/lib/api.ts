@@ -276,6 +276,7 @@ export async function addUser(userData: {
   role: 'super_admin' | 'admin' | 'user' | 'guest';
   jabatan: 'staf' | 'kasub';
   password?: string;
+  twoFactorEnforced?: boolean;
 }): Promise<AppUser> {
   const res = await fetch("/api/users", {
     method: "POST",
@@ -296,6 +297,7 @@ export async function updateAppUser(id: string, userData: {
   role: 'super_admin' | 'admin' | 'user' | 'guest';
   jabatan: 'staf' | 'kasub';
   password?: string;
+  twoFactorEnforced?: boolean;
 }): Promise<AppUser> {
   const res = await fetch(`/api/users/${id}`, {
     method: "PUT",
@@ -321,7 +323,7 @@ export async function loginUser(
   username: string,
   password?: string,
   twoFactorToken?: string
-): Promise<{ user?: AppUser; token?: string; success: boolean; require2fa?: boolean; message?: string }> {
+): Promise<{ user?: AppUser; token?: string; success: boolean; require2fa?: boolean; require2faSetup?: boolean; message?: string }> {
   const res = await fetch("/api/auth/login", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -748,6 +750,34 @@ export async function disable2fa(userId: string, password?: string): Promise<{ s
   });
   const data = await res.json();
   if (!res.ok) throw new Error(data.error || "Gagal menonaktifkan 2FA");
+  return data;
+}
+
+export async function resetUser2fa(targetUserId: string, operatorUsername?: string): Promise<{ success: boolean; message?: string; error?: string }> {
+  const res = await fetch("/api/security/reset-2fa", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ targetUserId, operatorUsername }),
+  });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error || "Gagal mereset 2FA pengguna");
+  return data;
+}
+
+export async function getSecurityPolicy(): Promise<{ success: boolean; policy: { enforce2faSuperAdmin: boolean; enforce2faAllUsers: boolean } }> {
+  const res = await fetch("/api/security/policy");
+  if (!res.ok) throw new Error("Gagal memuat kebijakan keamanan");
+  return res.json();
+}
+
+export async function updateSecurityPolicy(policy: { enforce2faSuperAdmin: boolean; enforce2faAllUsers: boolean }): Promise<{ success: boolean; policy: any; message?: string }> {
+  const res = await fetch("/api/security/policy", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(policy),
+  });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error || "Gagal menyimpan kebijakan keamanan");
   return data;
 }
 

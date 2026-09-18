@@ -16,15 +16,16 @@ import {
   XCircle,
   Laptop
 } from "lucide-react";
-import { getSecurityAudit, unbanIp, banIp, sendReportDigest } from "../../lib/api";
-import { LoginAuditRecord, BannedIpRecord } from "../../types";
+import { getSecurityAudit, unbanIp, banIp, sendReportDigest, getSecurityPolicy, updateSecurityPolicy } from "../../lib/api";
+import { LoginAuditRecord, BannedIpRecord, SecurityPolicy } from "../../types";
 import { useLanguage } from "../../i18n";
 
 export interface SecurityAuditTabProps {
   currentLanguage?: "en" | "id";
+  isSuperAdmin?: boolean;
 }
 
-export const SecurityAuditTab: React.FC<SecurityAuditTabProps> = ({ currentLanguage }) => {
+export const SecurityAuditTab: React.FC<SecurityAuditTabProps> = ({ currentLanguage, isSuperAdmin = false }) => {
   const { language } = useLanguage();
   const activeLang = currentLanguage || language;
   const isId = activeLang === "id";
@@ -35,6 +36,13 @@ export const SecurityAuditTab: React.FC<SecurityAuditTabProps> = ({ currentLangu
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<"all" | "success" | "failed" | "blocked">("all");
   const [notification, setNotification] = useState<{ type: "success" | "error"; message: string } | null>(null);
+
+  // 2FA Security Policy state
+  const [securityPolicy, setSecurityPolicy] = useState<SecurityPolicy>({
+    enforce2faSuperAdmin: false,
+    enforce2faAllUsers: false
+  });
+  const [policyLoading, setPolicyLoading] = useState(false);
 
   // Manual Ban Dialog state
   const [showBanModal, setShowBanModal] = useState(false);
@@ -48,15 +56,48 @@ export const SecurityAuditTab: React.FC<SecurityAuditTabProps> = ({ currentLangu
   const fetchAuditData = async () => {
     try {
       setLoading(true);
-      const res = await getSecurityAudit();
-      if (res.success) {
-        setAuditLogs(res.auditLogs || []);
-        setBannedIps(res.bannedIps || []);
+      const [auditRes, policyRes] = await Promise.allSettled([
+        getSecurityAudit(),
+        getSecurityPolicy()
+      ]);
+
+      if (auditRes.status === "fulfilled" && auditRes.value.success) {
+        setAuditLogs(auditRes.value.auditLogs || []);
+        setBannedIps(auditRes.value.bannedIps || []);
+      }
+      if (policyRes.status === "fulfilled" && policyRes.value.success) {
+        setSecurityPolicy(policyRes.value.policy);
       }
     } catch (err: any) {
       setNotification({ type: "error", message: err.message || (isId ? "Gagal memuat log keamanan" : "Failed to load security audit logs") });
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleTogglePolicy = async (key: keyof SecurityPolicy) => {
+    if (!isSuperAdmin) return;
+    const updated = {
+      ...securityPolicy,
+      [key]: !securityPolicy[key]
+    };
+    try {
+      setPolicyLoading(true);
+      setSecurityPolicy(updated);
+      const res = await updateSecurityPolicy(updated);
+      if (res.success) {
+        setNotification({
+          type: "success",
+          message: isId 
+            ? `Kebijakan 2FA berhasil diperbarui: ${key === 'enforce2faSuperAdmin' ? 'Super Admin' : 'Semua Pengguna'} ${updated[key] ? 'diwajibkan 2FA' : 'tidak diwajibkan 2FA'}.`
+            : `2FA Policy updated: ${key === 'enforce2faSuperAdmin' ? 'Super Admin' : 'All Users'} ${updated[key] ? 'now enforced' : 'no longer enforced'}.`
+        });
+      }
+    } catch (err: any) {
+      setSecurityPolicy(securityPolicy); // revert
+      setNotification({ type: "error", message: err.message || (isId ? "Gagal memperbarui kebijakan 2FA" : "Failed to update 2FA policy") });
+    } finally {
+      setPolicyLoading(false);
     }
   };
 
@@ -218,6 +259,98 @@ export const SecurityAuditTab: React.FC<SecurityAuditTabProps> = ({ currentLangu
             <div className="text-[11px] text-slate-400 dark:text-slate-500">
               {isId ? "Fail2Ban Auto-Shield Aktif" : "Fail2Ban Auto-Shield Active"}
             </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Global 2FA Policy Card (Super Admin Only) */}
+      <div className="p-5 bg-white dark:bg-[#141416] rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm transition-colors space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 dark:border-slate-800 pb-3">
+          <div className="flex items-center gap-3">
+            <div className="p-2.5 rounded-xl bg-indigo-500/10 border border-indigo-500/20 text-indigo-600 dark:text-indigo-400">
+              <Shield className="w-5 h-5" />
+            </div>
+            <div>
+              <div className="flex items-center gap-2">
+                <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+                  {isId ? "Kebijakan Keamanan Otentikasi 2FA (Super Admin)" : "2FA Authentication Security Policy (Super Admin)"}
+                </h3>
+                <span className="px-2 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border border-indigo-500/20">
+                  Global Policy
+                </span>
+              </div>
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                {isId 
+                  ? "Atur kewajiban Two-Factor Authentication untuk akun Super Admin atau seluruh pengguna sistem." 
+                  : "Configure Two-Factor Authentication mandatory enforcement for Super Admin accounts or all system users."}
+              </p>
+            </div>
+          </div>
+          {!isSuperAdmin && (
+            <span className="text-xs font-semibold text-amber-600 dark:text-amber-400 bg-amber-500/10 border border-amber-500/20 px-3 py-1 rounded-xl flex items-center gap-1.5">
+              <Lock className="w-3.5 h-3.5" />
+              {isId ? "Khusus Super Admin" : "Super Admin Only"}
+            </span>
+          )}
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-1">
+          {/* Toggle Super Admin 2FA */}
+          <div className="p-4 rounded-xl bg-slate-50 dark:bg-[#1a1a1e] border border-slate-200 dark:border-slate-700/60 flex items-center justify-between gap-4">
+            <div className="space-y-1">
+              <div className="text-xs font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                <span>{isId ? "Wajibkan 2FA untuk Super Admin" : "Enforce 2FA for Super Admin"}</span>
+                {securityPolicy.enforce2faSuperAdmin && (
+                  <span className="px-1.5 py-0.5 rounded text-[10px] font-mono font-bold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
+                    ACTIVE
+                  </span>
+                )}
+              </div>
+              <div className="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">
+                {isId 
+                  ? "Super Admin wajib memasang Google Authenticator saat login pertama kali." 
+                  : "Super Admin must configure Google Authenticator upon next login."}
+              </div>
+            </div>
+            <label className={`relative inline-flex items-center ${isSuperAdmin ? "cursor-pointer" : "cursor-not-allowed opacity-60"}`}>
+              <input
+                type="checkbox"
+                disabled={!isSuperAdmin || policyLoading}
+                checked={securityPolicy.enforce2faSuperAdmin}
+                onChange={() => handleTogglePolicy("enforce2faSuperAdmin")}
+                className="sr-only peer"
+              />
+              <div className="w-11 h-6 bg-slate-300 dark:bg-slate-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-indigo-600"></div>
+            </label>
+          </div>
+
+          {/* Toggle All Users 2FA */}
+          <div className="p-4 rounded-xl bg-slate-50 dark:bg-[#1a1a1e] border border-slate-200 dark:border-slate-700/60 flex items-center justify-between gap-4">
+            <div className="space-y-1">
+              <div className="text-xs font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                <span>{isId ? "Wajibkan 2FA untuk Seluruh Pengguna" : "Enforce 2FA for All Users"}</span>
+                {securityPolicy.enforce2faAllUsers && (
+                  <span className="px-1.5 py-0.5 rounded text-[10px] font-mono font-bold bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border border-indigo-500/20">
+                    ENFORCED
+                  </span>
+                )}
+              </div>
+              <div className="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">
+                {isId 
+                  ? "Setiap user yang login tanpa 2FA aktif akan diarahkan ke setup 2FA secara paksa." 
+                  : "Every user logging in without active 2FA will be forced to setup 2FA."}
+              </div>
+            </div>
+            <label className={`relative inline-flex items-center ${isSuperAdmin ? "cursor-pointer" : "cursor-not-allowed opacity-60"}`}>
+              <input
+                type="checkbox"
+                disabled={!isSuperAdmin || policyLoading}
+                checked={securityPolicy.enforce2faAllUsers}
+                onChange={() => handleTogglePolicy("enforce2faAllUsers")}
+                className="sr-only peer"
+              />
+              <div className="w-11 h-6 bg-slate-300 dark:bg-slate-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-indigo-600"></div>
+            </label>
           </div>
         </div>
       </div>
