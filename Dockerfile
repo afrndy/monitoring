@@ -1,11 +1,11 @@
 # ---------------------------------------------------
-# Stage 1: Build Frontend and Server
+# Stage 1: Build Frontend, Server, and Native Modules
 # ---------------------------------------------------
 FROM node:22-bookworm-slim AS builder
 
 WORKDIR /app
 
-# Install build tools for native modules if needed
+# Install build tools for compiling native node addons (better-sqlite3, ssh2)
 RUN apt-get update && apt-get install -y --no-install-recommends \
     python3 \
     make \
@@ -21,6 +21,9 @@ COPY . .
 
 # Build Vite frontend & bundle backend via esbuild
 RUN npm run build
+
+# Remove development dependencies to keep production footprint minimal
+RUN npm prune --omit=dev && npm cache clean --force
 
 # ---------------------------------------------------
 # Stage 2: Production Runtime
@@ -40,9 +43,9 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     curl \
     && rm -rf /var/lib/apt/lists/*
 
-# Install production dependencies only
-COPY package*.json ./
-RUN npm ci --omit=dev && npm cache clean --force
+# Copy production node_modules with pre-compiled native binaries from builder stage
+COPY --from=builder /app/node_modules ./node_modules
+COPY --from=builder /app/package.json ./package.json
 
 # Copy compiled production artifacts
 COPY --from=builder /app/dist ./dist
