@@ -441,10 +441,13 @@ export default function App() {
     return () => clearInterval(timer);
   }, []);
 
-  // Authentication State
+  // Authentication State (SessionStorage ensures automatic logout when browser / tab is closed)
   const [currentUser, setCurrentUser] = useState<AppUser | null>(() => {
     try {
-      const saved = localStorage.getItem("serverguard_user");
+      // Clear legacy localStorage auth keys if present
+      localStorage.removeItem("serverguard_user");
+      localStorage.removeItem("serverguard_token");
+      const saved = sessionStorage.getItem("serverguard_user");
       return saved ? JSON.parse(saved) : null;
     } catch {
       return null;
@@ -463,6 +466,8 @@ export default function App() {
       timeoutId = setTimeout(() => {
         triggerNotification("error", "Sesi Anda telah berakhir otomatis demi keamanan karena tidak ada aktivitas selama 30 menit.");
         setCurrentUser(null);
+        sessionStorage.removeItem("serverguard_user");
+        sessionStorage.removeItem("serverguard_token");
         localStorage.removeItem("serverguard_user");
         localStorage.removeItem("serverguard_token");
       }, INACTIVITY_TIMEOUT_MS);
@@ -1289,10 +1294,12 @@ export default function App() {
 
       const userObj: AppUser = res.user || (res as any);
       setCurrentUser(userObj);
-      localStorage.setItem("serverguard_user", JSON.stringify(userObj));
+      sessionStorage.setItem("serverguard_user", JSON.stringify(userObj));
       if (res.token) {
-        localStorage.setItem("serverguard_token", res.token);
+        sessionStorage.setItem("serverguard_token", res.token);
       }
+      localStorage.removeItem("serverguard_user");
+      localStorage.removeItem("serverguard_token");
 
       if (res.require2faSetup) {
         setIs2faMandatory(true);
@@ -1319,6 +1326,8 @@ export default function App() {
       triggerNotification("success", `Signed out, goodbye ${currentUser.name}.`);
     }
     setCurrentUser(null);
+    sessionStorage.removeItem("serverguard_user");
+    sessionStorage.removeItem("serverguard_token");
     localStorage.removeItem("serverguard_user");
     localStorage.removeItem("serverguard_token");
   };
@@ -1334,7 +1343,7 @@ export default function App() {
       createdAt: new Date().toISOString()
     };
     setCurrentUser(guestUser);
-    localStorage.setItem("serverguard_user", JSON.stringify(guestUser));
+    sessionStorage.setItem("serverguard_user", JSON.stringify(guestUser));
     triggerNotification("success", "Switched to Public Guest Mode. Condensed view for general observation.");
   };
 
@@ -8956,7 +8965,7 @@ remoteapplicationmode:i:0
         currentLanguage={currentLanguage}
         onUserUpdated={(updatedUser) => {
           setCurrentUser(updatedUser);
-          localStorage.setItem("serverguard_user", JSON.stringify(updatedUser));
+          sessionStorage.setItem("serverguard_user", JSON.stringify(updatedUser));
           if (updatedUser.twoFactorEnabled) {
             setIs2faMandatory(false);
           }

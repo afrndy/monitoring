@@ -6,8 +6,8 @@ window.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
   let savedUser: string | null = null;
   let savedToken: string | null = null;
   try {
-    savedUser = localStorage.getItem("serverguard_user");
-    savedToken = localStorage.getItem("serverguard_token");
+    savedUser = sessionStorage.getItem("serverguard_user");
+    savedToken = sessionStorage.getItem("serverguard_token");
   } catch (e) {}
 
   let username = "";
