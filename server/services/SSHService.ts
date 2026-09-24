@@ -21,6 +21,8 @@ export interface LiveMetricsResult {
   error?: string;
 }
 
+import { CryptoService } from "./CryptoService";
+
 const SSH_ALGORITHMS: ConnectConfig["algorithms"] = {
   serverHostKey: [
     "ssh-rsa",
@@ -42,6 +44,7 @@ export class SSHService {
 
       const cleanIp = ip.split(":")[0].trim();
       const sshPort = parseInt(String(port || "22"), 10);
+      const plainPassword = CryptoService.decrypt(password || "");
 
       try {
         const conn = new SshClient();
@@ -72,7 +75,7 @@ export class SSHService {
           host: cleanIp,
           port: sshPort,
           username: username || "root",
-          password: password || "",
+          password: plainPassword,
           readyTimeout: 6500,
           algorithms: SSH_ALGORITHMS
         });
@@ -89,6 +92,7 @@ export class SSHService {
 
       const cleanIp = ip.split(":")[0].trim();
       const sshPort = parseInt(String(port || "22"), 10);
+      const plainPassword = CryptoService.decrypt(password || "");
 
       try {
         const conn = new SshClient();
@@ -149,7 +153,7 @@ export class SSHService {
           host: cleanIp,
           port: sshPort,
           username: username || "root",
-          password: password || "",
+          password: plainPassword,
           readyTimeout: 6000,
           algorithms: SSH_ALGORITHMS
         });

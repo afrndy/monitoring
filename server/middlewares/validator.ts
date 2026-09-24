@@ -36,4 +36,22 @@ export class InputValidator {
     if (!arg || typeof arg !== "string") return "";
     return arg.replace(/[`$&;|\\]/g, "");
   }
+
+  /**
+   * Validate password complexity (Min 8 chars, at least 1 letter, 1 number or special char)
+   */
+  public static validatePasswordStrength(password: string): { valid: boolean; reason?: string } {
+    if (!password || typeof password !== "string") {
+      return { valid: false, reason: "Password tidak boleh kosong." };
+    }
+    if (password.length < 8) {
+      return { valid: false, reason: "Password minimal harus memiliki 8 karakter." };
+    }
+    const hasLetter = /[a-zA-Z]/.test(password);
+    const hasNumberOrSymbol = /[0-9!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?]/.test(password);
+    if (!hasLetter || !hasNumberOrSymbol) {
+      return { valid: false, reason: "Password harus mengandung kombinasi huruf dan angka/simbol." };
+    }
+    return { valid: true };
+  }
 }

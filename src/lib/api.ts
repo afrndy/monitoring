@@ -11,11 +11,16 @@ window.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
   } catch (e) {}
 
   let username = "";
+  let extractedToken = savedToken;
+
   if (savedUser) {
     try {
       const user = JSON.parse(savedUser);
       if (user && user.name) {
         username = user.name;
+      }
+      if (!extractedToken && user && user.token) {
+        extractedToken = user.token;
       }
     } catch (e) {}
   }
@@ -23,8 +28,9 @@ window.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
   init = init || {};
   const headers = { ...(init.headers as Record<string, string>) };
 
-  if (savedToken) {
-    headers["Authorization"] = `Bearer ${savedToken}`;
+  if (extractedToken) {
+    headers["Authorization"] = `Bearer ${extractedToken}`;
+    headers["x-session-token"] = extractedToken;
   }
   if (username) {
     headers["X-User-Name"] = username;

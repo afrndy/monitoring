@@ -146,6 +146,35 @@ export class SecurityShieldService {
     return exists;
   }
 
+  /**
+   * Record general administrative security audit event (CRUD server, user, 2fa, exclusion, terminal, etc.)
+   */
+  public recordAuditEvent(
+    action: string,
+    username: string,
+    ip: string,
+    details?: string,
+    status: "success" | "failed" | "blocked" = "success",
+    userAgent?: string
+  ): LoginAuditRecord {
+    const cleanIp = (ip || "127.0.0.1").replace(/^.*:/, "");
+    const auditItem: LoginAuditRecord = {
+      id: `act-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`,
+      ip: cleanIp,
+      username: username || "system",
+      status,
+      reason: `[${action.toUpperCase()}] ${details || ""}`.trim(),
+      userAgent: (userAgent || "").substring(0, 150),
+      timestamp: new Date().toISOString()
+    };
+
+    this.loginHistory.unshift(auditItem);
+    if (this.loginHistory.length > 500) {
+      this.loginHistory.pop();
+    }
+    return auditItem;
+  }
+
   public getLoginAuditHistory(): LoginAuditRecord[] {
     return [...this.loginHistory];
   }

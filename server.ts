@@ -28,6 +28,11 @@ import { SslScannerService } from "./server/services/SslScannerService";
 import { TelegramBotService } from "./server/services/TelegramBotService";
 import { ReportDigestService } from "./server/services/ReportDigestService";
 import { HttpSyntheticService } from "./server/services/HttpSyntheticService";
+import { SecurityShieldService } from "./server/services/SecurityShieldService";
+import helmet from "helmet";
+import { requireAuth, requireRole, optionalAuth } from "./server/middlewares/authMiddleware";
+import { terminalRateLimiter, dbQueryRateLimiter, authRateLimiter, apiGeneralRateLimiter } from "./server/middlewares/rateLimiter";
+import { InputValidator } from "./server/middlewares/validator";
 
 const customRequire = typeof require !== "undefined" ? require : createRequire(path.resolve("server.ts"));
 const GuacamoleLite = customRequire("guacamole-lite");
@@ -38,6 +43,15 @@ const GUAC_KEY = process.env.GUAC_KEY || "12345678901234567890123456789012";
 const guacCrypt = new Crypt("AES-256-CBC", GUAC_KEY);
 
 const app = express();
+
+// HTTP Security Headers
+app.use(
+  helmet({
+    contentSecurityPolicy: false,
+    crossOriginEmbedderPolicy: false,
+    crossOriginResourcePolicy: { policy: "cross-origin" }
+  })
+);
 
 // Core Middleware
 app.use(express.json({ limit: "50mb" }));
@@ -1158,14 +1172,36 @@ setInterval(() => {
 // -----------------------------------------------------
 // Server REST API Routes
 // -----------------------------------------------------
-app.get("/api/servers", (req, res) => res.json(getDB().servers));
+app.get("/api/servers", (req, res) => {
+  const servers = (getDB().servers || []).map((s: Server) => {
+    const copy = { ...s };
+    if (copy.details && (copy.details.sshPassword || copy.details.sshPass)) {
+      copy.details = {
+        ...copy.details,
+        sshPassword: copy.details.sshPassword ? "********" : undefined,
+        sshPass: copy.details.sshPass ? "********" : undefined
+      };
+    }
+    return copy;
+  });
+  res.json(servers);
+});
 
-app.post("/api/servers", async (req, res) => {
+app.post("/api/servers", requireAuth, requireRole("super_admin", "admin"), async (req, res) => {
   const data = getDB();
   const { name, ip, group, monitoringType, details, operatingSystem, isInactive } = req.body;
   if (!name || !ip || !group || !monitoringType) {
     return res.status(400).json({ error: "Name, IP, Group, and Monitoring Type are required" });
   }
+
+  const securedDetails = { ...(details || {}) };
+  if (securedDetails.sshPassword && typeof securedDetails.sshPassword === "string") {
+    securedDetails.sshPassword = CryptoService.encrypt(securedDetails.sshPassword);
+  }
+  if (securedDetails.sshPass && typeof securedDetails.sshPass === "string") {
+    securedDetails.sshPass = CryptoService.encrypt(securedDetails.sshPass);
+  }
+
   const newServer: Server = {
     id: "srv-" + Date.now(),
     name,
@@ -1179,7 +1215,7 @@ app.post("/api/servers", async (req, res) => {
     disk: 15,
     sla: 100,
     lastChecked: new Date().toISOString(),
-    details: details || {},
+    details: securedDetails,
     operatingSystem,
     isInactive: isInactive === true,
     is_ssh_active: false,
@@ -1189,28 +1225,74 @@ app.post("/api/servers", async (req, res) => {
   };
   data.servers.push(newServer);
   saveDB(data);
+
+  const username = req.user?.username || req.headers["x-user-name"] || "admin";
+  SecurityShieldService.getInstance().recordAuditEvent(
+    "SERVER_CREATE",
+    String(username),
+    req.ip || req.socket.remoteAddress || "127.0.0.1",
+    `Server baru ditambahkan: ${name} (${ip})`
+  );
+
   res.json(newServer);
 });
 
-app.put("/api/servers/:id", (req, res) => {
+app.put("/api/servers/:id", requireAuth, requireRole("super_admin", "admin"), (req, res) => {
   const data = getDB();
   const { id } = req.params;
   const index = data.servers.findIndex(s => s.id === id);
   if (index === -1) return res.status(404).json({ error: "Server not found" });
-  data.servers[index] = { ...data.servers[index], ...req.body };
+
+  const updatedBody = { ...req.body };
+  if (updatedBody.details) {
+    const d = { ...updatedBody.details };
+    // If password is not masked placeholder, encrypt it
+    if (d.sshPassword && d.sshPassword !== "********") {
+      d.sshPassword = CryptoService.encrypt(d.sshPassword);
+    } else if (d.sshPassword === "********") {
+      d.sshPassword = data.servers[index].details?.sshPassword;
+    }
+    if (d.sshPass && d.sshPass !== "********") {
+      d.sshPass = CryptoService.encrypt(d.sshPass);
+    } else if (d.sshPass === "********") {
+      d.sshPass = data.servers[index].details?.sshPass;
+    }
+    updatedBody.details = d;
+  }
+
+  data.servers[index] = { ...data.servers[index], ...updatedBody };
   saveDB(data);
+
+  const username = req.user?.username || req.headers["x-user-name"] || "admin";
+  SecurityShieldService.getInstance().recordAuditEvent(
+    "SERVER_UPDATE",
+    String(username),
+    req.ip || req.socket.remoteAddress || "127.0.0.1",
+    `Konfigurasi server ID: ${id} diperbarui`
+  );
+
   res.json(data.servers[index]);
 });
 
-app.delete("/api/servers/:id", (req, res) => {
+app.delete("/api/servers/:id", requireAuth, requireRole("super_admin", "admin"), (req, res) => {
   const data = getDB();
   const { id } = req.params;
+  const target = data.servers.find(s => s.id === id);
   data.servers = data.servers.filter(s => s.id !== id);
   saveDB(data);
+
+  const username = req.user?.username || req.headers["x-user-name"] || "admin";
+  SecurityShieldService.getInstance().recordAuditEvent(
+    "SERVER_DELETE",
+    String(username),
+    req.ip || req.socket.remoteAddress || "127.0.0.1",
+    `Server dihapus: ${target?.name || id} (${target?.ip || "N/A"})`
+  );
+
   res.json({ success: true, deletedId: id });
 });
 
-app.post("/api/servers/:id/status", (req, res) => {
+app.post("/api/servers/:id/status", requireAuth, (req, res) => {
   const data = getDB();
   const { id } = req.params;
   const { status } = req.body;
@@ -1955,8 +2037,8 @@ app.get("/api/reports/sla", (req, res) => {
   res.json(reports);
 });
 
-app.get("/api/exclusions", (req, res) => res.json(getDB().exclusionRequests));
-app.post("/api/exclusions", (req, res) => {
+app.get("/api/exclusions", requireAuth, (req, res) => res.json(getDB().exclusionRequests));
+app.post("/api/exclusions", requireAuth, (req, res) => {
   const data = getDB();
   const { groupName, serverId, excludedMinutes, requestedSla, reason, requestedBy } = req.body;
   const newExclusion: ExclusionRequest = {
@@ -1967,55 +2049,89 @@ app.post("/api/exclusions", (req, res) => {
     requestedSla: requestedSla ? parseFloat(String(requestedSla)) : 100,
     status: "pending",
     reason: reason || "",
-    requestedBy: requestedBy || getAuditUser(req),
+    requestedBy: requestedBy || req.user?.username || req.headers["x-user-name"] || "admin",
     createdAt: new Date().toISOString()
   };
   data.exclusionRequests.unshift(newExclusion);
   saveDB(data);
+
+  SecurityShieldService.getInstance().recordAuditEvent(
+    "EXCLUSION_REQUEST",
+    String(newExclusion.requestedBy),
+    req.ip || req.socket.remoteAddress || "127.0.0.1",
+    `Pengajuan exclusion baru (${excludedMinutes} menit) untuk server: ${serverId || groupName}`
+  );
+
   res.json(newExclusion);
 });
 
-app.put("/api/exclusions/:id", (req, res) => {
+app.put("/api/exclusions/:id", requireAuth, requireRole("super_admin", "admin"), (req, res) => {
   const data = getDB();
   const { id } = req.params;
   const ex = data.exclusionRequests.find(r => r.id === id);
   if (!ex) return res.status(404).json({ error: "Exclusion not found" });
   Object.assign(ex, req.body);
   saveDB(data);
+
+  const username = req.user?.username || req.headers["x-user-name"] || "admin";
+  SecurityShieldService.getInstance().recordAuditEvent(
+    "EXCLUSION_UPDATE",
+    String(username),
+    req.ip || req.socket.remoteAddress || "127.0.0.1",
+    `Exclusion ID ${id} diperbarui: status=${ex.status}`
+  );
+
   res.json(ex);
 });
 
-app.delete("/api/exclusions/:id", (req, res) => {
+app.delete("/api/exclusions/:id", requireAuth, requireRole("super_admin", "admin"), (req, res) => {
   const data = getDB();
   const { id } = req.params;
   data.exclusionRequests = data.exclusionRequests.filter(r => r.id !== id);
   saveDB(data);
+
+  const username = req.user?.username || req.headers["x-user-name"] || "admin";
+  SecurityShieldService.getInstance().recordAuditEvent(
+    "EXCLUSION_DELETE",
+    String(username),
+    req.ip || req.socket.remoteAddress || "127.0.0.1",
+    `Exclusion ID ${id} dihapus`
+  );
+
   res.json({ success: true, message: "Exclusion deleted" });
 });
 
-app.post("/api/exclusions/:id/decide", (req, res) => {
+app.post("/api/exclusions/:id/decide", requireAuth, requireRole("super_admin", "admin"), (req, res) => {
   const data = getDB();
   const { id } = req.params;
   const { action, decidedBy } = req.body;
   const ex = data.exclusionRequests.find(r => r.id === id);
   if (!ex) return res.status(404).json({ error: "Exclusion not found" });
   ex.status = action === "approve" ? "approved" : "rejected";
-  ex.approvedBy = decidedBy;
+  ex.approvedBy = decidedBy || req.user?.username || req.headers["x-user-name"] || "admin";
   ex.decidedAt = new Date().toISOString();
   saveDB(data);
+
+  SecurityShieldService.getInstance().recordAuditEvent(
+    action === "approve" ? "EXCLUSION_APPROVE" : "EXCLUSION_REJECT",
+    String(ex.approvedBy),
+    req.ip || req.socket.remoteAddress || "127.0.0.1",
+    `Exclusion ID ${id} di-${action === "approve" ? "setujui" : "tolak"}`
+  );
+
   res.json(ex);
 });
 
-app.get("/api/audit-logs", (req, res) => res.json(getDB().auditLogs));
+app.get("/api/audit-logs", requireAuth, requireRole("super_admin", "admin"), (req, res) => res.json(getDB().auditLogs));
 
-app.get("/api/users", (req, res) => {
+app.get("/api/users", requireAuth, (req, res) => {
   const users = getDB().users.map(u => sanitizeUser(u));
   res.json(users);
 });
 
-app.post("/api/users", (req, res) => {
+app.post("/api/users", requireAuth, requireRole("super_admin"), (req, res) => {
   const data = getDB();
-  const { name, username, email, role, jabatan, password } = req.body;
+  const { name, username, email, role, jabatan, password, twoFactorEnforced } = req.body;
   if (!username) {
     return res.status(400).json({ error: "Username wajib diisi" });
   }
@@ -2023,6 +2139,13 @@ app.post("/api/users", (req, res) => {
   if (existing) {
     return res.status(400).json({ error: "Username sudah digunakan" });
   }
+
+  const rawPassword = password || "Lpdb@2026";
+  const passValidation = InputValidator.validatePasswordStrength(rawPassword);
+  if (!passValidation.valid) {
+    return res.status(400).json({ error: passValidation.reason });
+  }
+
   const newUser: AppUser = {
     id: "usr-" + Date.now(),
     name: name || username,
@@ -2030,15 +2153,25 @@ app.post("/api/users", (req, res) => {
     email: email || "",
     role: role || "user",
     jabatan: jabatan || "staf",
-    password: hashPassword(password || "Lpdb@2026"),
+    password: hashPassword(rawPassword),
+    twoFactorEnforced: Boolean(twoFactorEnforced),
     createdAt: new Date().toISOString()
   };
   data.users.push(newUser);
   saveDB(data);
+
+  const actor = req.user?.username || req.headers["x-user-name"] || "superadmin";
+  SecurityShieldService.getInstance().recordAuditEvent(
+    "USER_CREATE",
+    String(actor),
+    req.ip || req.socket.remoteAddress || "127.0.0.1",
+    `Pengguna baru dibuat: ${newUser.username} (Peran: ${newUser.role})`
+  );
+
   res.json(sanitizeUser(newUser));
 });
 
-app.put("/api/users/:id", (req, res) => {
+app.put("/api/users/:id", requireAuth, requireRole("super_admin"), (req, res) => {
   const data = getDB();
   const { id } = req.params;
   const user = data.users.find(u => u.id === id);
@@ -2046,26 +2179,44 @@ app.put("/api/users/:id", (req, res) => {
   const { password, ...otherProps } = req.body;
   Object.assign(user, otherProps);
   if (password && typeof password === "string" && password.trim()) {
+    const passValidation = InputValidator.validatePasswordStrength(password.trim());
+    if (!passValidation.valid) {
+      return res.status(400).json({ error: passValidation.reason });
+    }
     user.password = hashPassword(password.trim());
   }
   saveDB(data);
+
+  const actor = req.user?.username || req.headers["x-user-name"] || "superadmin";
+  SecurityShieldService.getInstance().recordAuditEvent(
+    "USER_UPDATE",
+    String(actor),
+    req.ip || req.socket.remoteAddress || "127.0.0.1",
+    `Pengguna ID ${id} (${user.username}) diperbarui`
+  );
+
   res.json(sanitizeUser(user));
 });
 
-app.delete("/api/users/:id", (req, res) => {
+app.delete("/api/users/:id", requireAuth, requireRole("super_admin"), (req, res) => {
   const data = getDB();
   const { id } = req.params;
+  const target = data.users.find(u => u.id === id);
   data.users = data.users.filter(u => u.id !== id);
   saveDB(data);
+
+  const actor = req.user?.username || req.headers["x-user-name"] || "superadmin";
+  SecurityShieldService.getInstance().recordAuditEvent(
+    "USER_DELETE",
+    String(actor),
+    req.ip || req.socket.remoteAddress || "127.0.0.1",
+    `Pengguna dihapus: ${target?.username || id}`
+  );
+
   res.json({ success: true, deletedId: id });
 });
 
-app.post("/api/auth/login", (req, res) => {
-  const ip = req.ip || req.socket.remoteAddress || "unknown";
-  if (!checkLoginRateLimit(ip)) {
-    return res.status(429).json({ error: "Terlalu banyak percobaan login. Silakan tunggu 1 menit." });
-  }
-
+app.post("/api/auth/login", authRateLimiter, (req, res) => {
   const data = getDB();
   const { username, password } = req.body;
   if (!username) {
@@ -2101,11 +2252,16 @@ app.post("/api/auth/login", (req, res) => {
   });
 });
 
-app.post("/api/auth/change-password", (req, res) => {
+app.post("/api/auth/change-password", requireAuth, (req, res) => {
   const data = getDB();
   const { userId, newPassword, oldPassword } = req.body;
   const user = data.users.find(u => u.id === userId);
   if (!user) return res.status(404).json({ error: "User not found" });
+
+  // Ensure user can only change their own password unless super_admin
+  if (req.user && req.user.id !== userId && req.user.role !== "super_admin") {
+    return res.status(403).json({ error: "Anda hanya dapat mengubah kata sandi akun Anda sendiri." });
+  }
 
   if (user.password && oldPassword) {
     const isValidOld = verifyPassword(oldPassword, user.password);
@@ -2114,12 +2270,21 @@ app.post("/api/auth/change-password", (req, res) => {
     }
   }
 
-  if (!newPassword || newPassword.length < 4) {
-    return res.status(400).json({ error: "Kata sandi baru minimal 4 karakter" });
+  const passValidation = InputValidator.validatePasswordStrength(newPassword);
+  if (!passValidation.valid) {
+    return res.status(400).json({ error: passValidation.reason });
   }
 
   user.password = hashPassword(newPassword);
   saveDB(data);
+
+  SecurityShieldService.getInstance().recordAuditEvent(
+    "CHANGE_PASSWORD",
+    user.username,
+    req.ip || req.socket.remoteAddress || "127.0.0.1",
+    `Kata sandi berhasil diubah untuk user ${user.username}`
+  );
+
   res.json({ message: "Password updated successfully", user: sanitizeUser(user) });
 });
 
@@ -2285,7 +2450,7 @@ function getSshConfigForTarget(serverId?: string, username?: string, password?: 
   return { host: cleanHost, port: finalPort, username: finalUser, password: finalPass };
 }
 
-app.post("/api/terminal/login", (req, res) => {
+app.post("/api/terminal/login", requireAuth, terminalRateLimiter, (req, res) => {
   const { serverId, username, password, port, ip } = req.body;
   const config = getSshConfigForTarget(serverId, username, password, ip, port);
   const ssh = new SshClient();
@@ -2345,9 +2510,17 @@ app.post("/api/terminal/login", (req, res) => {
   }
 });
 
-app.post("/api/terminal/command", (req, res) => {
+app.post("/api/terminal/command", requireAuth, terminalRateLimiter, (req, res) => {
   const { serverId, username, password, command, ip } = req.body;
   if (!command) return res.json({ stdout: "", stderr: "", error: null });
+
+  const actor = req.user?.username || req.headers["x-user-name"] || "admin";
+  SecurityShieldService.getInstance().recordAuditEvent(
+    "TERMINAL_EXECUTE",
+    String(actor),
+    req.ip || req.socket.remoteAddress || "127.0.0.1",
+    `Perintah terminal dijalankan pada [${serverId || ip || "Localhost"}]: ${String(command).substring(0, 100)}`
+  );
 
   if (serverId || ip) {
     const config = getSshConfigForTarget(serverId, username, password, ip);
@@ -2438,7 +2611,7 @@ app.post("/api/terminal/command", (req, res) => {
   }
 });
 
-app.post("/api/terminal/read-file", (req, res) => {
+app.post("/api/terminal/read-file", requireAuth, terminalRateLimiter, (req, res) => {
   const { serverId, username, password, filePath, ip } = req.body;
   if (!filePath) return res.status(400).json({ error: "filePath required" });
 
@@ -2519,7 +2692,7 @@ app.post("/api/terminal/read-file", (req, res) => {
   }
 });
 
-app.post("/api/terminal/write-file", (req, res) => {
+app.post("/api/terminal/write-file", requireAuth, terminalRateLimiter, (req, res) => {
   const { serverId, username, password, filePath, content, ip } = req.body;
   if (!filePath) return res.status(400).json({ error: "filePath required" });
 
@@ -2556,6 +2729,14 @@ app.post("/api/terminal/write-file", (req, res) => {
           if (err) {
             return res.status(500).json({ error: `Gagal menyimpan file '${filePath}': ${err.message}` });
           }
+
+          const actor = req.user?.username || req.headers["x-user-name"] || "admin";
+          SecurityShieldService.getInstance().recordAuditEvent(
+            "SFTP_WRITE_FILE",
+            String(actor),
+            req.ip || req.socket.remoteAddress || "127.0.0.1",
+            `File dimodifikasi via SFTP [${serverId || ip}]: ${filePath}`
+          );
 
           res.json({ success: true });
         }
@@ -2600,7 +2781,7 @@ app.post("/api/terminal/write-file", (req, res) => {
   }
 });
 
-app.post("/api/terminal/list-dir", (req, res) => {
+app.post("/api/terminal/list-dir", requireAuth, terminalRateLimiter, (req, res) => {
   const { serverId, username, password, dirPath, ip } = req.body;
   const config = getSshConfigForTarget(serverId, username, password, ip);
   const ssh = new SshClient();

@@ -450,6 +450,33 @@ export default function App() {
       return null;
     }
   });
+
+  // Auto-Logout Session Security: 30 minutes inactivity timeout
+  useEffect(() => {
+    if (!currentUser || currentUser.role === "guest") return;
+
+    const INACTIVITY_TIMEOUT_MS = 30 * 60 * 1000; // 30 minutes
+    let timeoutId: NodeJS.Timeout;
+
+    const resetInactivityTimer = () => {
+      clearTimeout(timeoutId);
+      timeoutId = setTimeout(() => {
+        triggerNotification("error", "Sesi Anda telah berakhir otomatis demi keamanan karena tidak ada aktivitas selama 30 menit.");
+        setCurrentUser(null);
+        localStorage.removeItem("serverguard_user");
+        localStorage.removeItem("serverguard_token");
+      }, INACTIVITY_TIMEOUT_MS);
+    };
+
+    const activityEvents = ["mousedown", "mousemove", "keydown", "scroll", "touchstart", "click"];
+    activityEvents.forEach((evt) => window.addEventListener(evt, resetInactivityTimer, { passive: true }));
+    resetInactivityTimer();
+
+    return () => {
+      clearTimeout(timeoutId);
+      activityEvents.forEach((evt) => window.removeEventListener(evt, resetInactivityTimer));
+    };
+  }, [currentUser]);
   const [loginUsernameInput, setLoginUsernameInput] = useState("");
   const [loginPasswordInput, setLoginPasswordInput] = useState("");
   const [is2faRequired, setIs2faRequired] = useState(false);
@@ -1263,6 +1290,9 @@ export default function App() {
       const userObj: AppUser = res.user || (res as any);
       setCurrentUser(userObj);
       localStorage.setItem("serverguard_user", JSON.stringify(userObj));
+      if (res.token) {
+        localStorage.setItem("serverguard_token", res.token);
+      }
 
       if (res.require2faSetup) {
         setIs2faMandatory(true);
@@ -1290,6 +1320,7 @@ export default function App() {
     }
     setCurrentUser(null);
     localStorage.removeItem("serverguard_user");
+    localStorage.removeItem("serverguard_token");
   };
 
   const handleGuestLogin = () => {

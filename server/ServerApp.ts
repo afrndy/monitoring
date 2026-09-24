@@ -15,6 +15,8 @@ import { AnomalyController } from "./controllers/AnomalyController";
 import { SecurityShieldController } from "./controllers/SecurityShieldController";
 import { HttpSyntheticController } from "./controllers/HttpSyntheticController";
 import { PrometheusController } from "./controllers/PrometheusController";
+import { requireAuth, requireRole } from "./middlewares/authMiddleware";
+import { securityActionRateLimiter, reportRateLimiter } from "./middlewares/rateLimiter";
 
 export class ServerApp {
   private app: Express;
@@ -70,33 +72,33 @@ export class ServerApp {
     this.sslController.registerRoutes(targetApp);
 
     // Register Maintenance routes
-    targetApp.get("/api/maintenance/windows", this.maintenanceController.getWindows);
-    targetApp.post("/api/maintenance/windows", this.maintenanceController.createWindow);
-    targetApp.put("/api/maintenance/windows/:id", this.maintenanceController.updateWindow);
-    targetApp.delete("/api/maintenance/windows/:id", this.maintenanceController.deleteWindow);
+    targetApp.get("/api/maintenance/windows", requireAuth, this.maintenanceController.getWindows);
+    targetApp.post("/api/maintenance/windows", requireAuth, requireRole("super_admin", "admin"), this.maintenanceController.createWindow);
+    targetApp.put("/api/maintenance/windows/:id", requireAuth, requireRole("super_admin", "admin"), this.maintenanceController.updateWindow);
+    targetApp.delete("/api/maintenance/windows/:id", requireAuth, requireRole("super_admin", "admin"), this.maintenanceController.deleteWindow);
 
     // Register Anomaly Detection routes
-    targetApp.get("/api/anomalies", this.anomalyController.getAllAnomalies);
-    targetApp.get("/api/anomalies/:serverId", this.anomalyController.getServerAnomalies);
+    targetApp.get("/api/anomalies", requireAuth, this.anomalyController.getAllAnomalies);
+    targetApp.get("/api/anomalies/:serverId", requireAuth, this.anomalyController.getServerAnomalies);
 
     // Register 2FA & Security Shield routes
-    targetApp.post("/api/auth/2fa/generate", this.securityShieldController.generate2faSecret);
-    targetApp.post("/api/auth/2fa/verify", this.securityShieldController.verifyAndEnable2fa);
-    targetApp.post("/api/auth/2fa/disable", this.securityShieldController.disable2fa);
-    targetApp.post("/api/security/reset-2fa", this.securityShieldController.resetUser2fa);
-    targetApp.get("/api/security/policy", this.securityShieldController.getSecurityPolicy);
-    targetApp.post("/api/security/policy", this.securityShieldController.updateSecurityPolicy);
-    targetApp.get("/api/security/login-audit", this.securityShieldController.getSecurityAudit);
-    targetApp.post("/api/security/unban-ip", this.securityShieldController.unbanIp);
-    targetApp.post("/api/security/ban-ip", this.securityShieldController.banIp);
-    targetApp.post("/api/reports/send-digest", this.securityShieldController.sendReportDigest);
+    targetApp.post("/api/auth/2fa/generate", requireAuth, this.securityShieldController.generate2faSecret);
+    targetApp.post("/api/auth/2fa/verify", requireAuth, this.securityShieldController.verifyAndEnable2fa);
+    targetApp.post("/api/auth/2fa/disable", requireAuth, this.securityShieldController.disable2fa);
+    targetApp.post("/api/security/reset-2fa", requireAuth, requireRole("super_admin"), securityActionRateLimiter, this.securityShieldController.resetUser2fa);
+    targetApp.get("/api/security/policy", requireAuth, this.securityShieldController.getSecurityPolicy);
+    targetApp.post("/api/security/policy", requireAuth, requireRole("super_admin"), securityActionRateLimiter, this.securityShieldController.updateSecurityPolicy);
+    targetApp.get("/api/security/login-audit", requireAuth, requireRole("super_admin", "admin"), this.securityShieldController.getSecurityAudit);
+    targetApp.post("/api/security/unban-ip", requireAuth, requireRole("super_admin", "admin"), securityActionRateLimiter, this.securityShieldController.unbanIp);
+    targetApp.post("/api/security/ban-ip", requireAuth, requireRole("super_admin", "admin"), securityActionRateLimiter, this.securityShieldController.banIp);
+    targetApp.post("/api/reports/send-digest", requireAuth, requireRole("super_admin", "admin"), reportRateLimiter, this.securityShieldController.sendReportDigest);
 
     // Register Synthetic HTTP / Microservices routes
-    targetApp.get("/api/synthetic/monitors", this.httpSyntheticController.getMonitors);
-    targetApp.post("/api/synthetic/monitors", this.httpSyntheticController.createMonitor);
-    targetApp.put("/api/synthetic/monitors/:id", this.httpSyntheticController.updateMonitor);
-    targetApp.delete("/api/synthetic/monitors/:id", this.httpSyntheticController.deleteMonitor);
-    targetApp.post("/api/synthetic/test", this.httpSyntheticController.testProbe);
+    targetApp.get("/api/synthetic/monitors", requireAuth, this.httpSyntheticController.getMonitors);
+    targetApp.post("/api/synthetic/monitors", requireAuth, requireRole("super_admin", "admin"), this.httpSyntheticController.createMonitor);
+    targetApp.put("/api/synthetic/monitors/:id", requireAuth, requireRole("super_admin", "admin"), this.httpSyntheticController.updateMonitor);
+    targetApp.delete("/api/synthetic/monitors/:id", requireAuth, requireRole("super_admin", "admin"), this.httpSyntheticController.deleteMonitor);
+    targetApp.post("/api/synthetic/test", requireAuth, this.httpSyntheticController.testProbe);
 
     // Register Prometheus Metrics Exporter route (/metrics)
     targetApp.get("/metrics", this.prometheusController.getMetrics);

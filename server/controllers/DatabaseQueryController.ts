@@ -1,6 +1,9 @@
 import { Express, Request, Response } from "express";
 import { DatabaseService } from "../services/DatabaseService";
 import { SSHService } from "../services/SSHService";
+import { CryptoService } from "../services/CryptoService";
+import { requireAuth } from "../middlewares/authMiddleware";
+import { dbQueryRateLimiter } from "../middlewares/rateLimiter";
 import { Client as SshClient } from "ssh2";
 
 export interface LiveDbQuery {
@@ -107,8 +110,8 @@ export class DatabaseQueryController {
       });
     };
 
-    app.post("/api/database/queries", handleGetQueries);
-    app.get("/api/database/queries", handleGetQueries);
+    app.post("/api/database/queries", requireAuth, dbQueryRateLimiter, handleGetQueries);
+    app.get("/api/database/queries", requireAuth, dbQueryRateLimiter, handleGetQueries);
   }
 
   private async inspectDatabaseViaSsh(
@@ -385,7 +388,7 @@ export class DatabaseQueryController {
         host,
         port,
         username: user,
-        password: pass,
+        password: CryptoService.decrypt(pass || ""),
         readyTimeout: timeout
       });
     });
