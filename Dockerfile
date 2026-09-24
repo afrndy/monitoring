@@ -1,12 +1,16 @@
 # ---------------------------------------------------
 # Stage 1: Build Frontend and Server
 # ---------------------------------------------------
-FROM node:22-alpine AS builder
+FROM node:22-bookworm-slim AS builder
 
 WORKDIR /app
 
-# Install build dependencies for native modules (e.g. better-sqlite3, ssh2)
-RUN apk add --no-cache python3 make g++
+# Install build tools for native modules if needed
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    python3 \
+    make \
+    g++ \
+    && rm -rf /var/lib/apt/lists/*
 
 # Install all dependencies (including devDependencies)
 COPY package*.json ./
@@ -21,7 +25,7 @@ RUN npm run build
 # ---------------------------------------------------
 # Stage 2: Production Runtime
 # ---------------------------------------------------
-FROM node:22-alpine AS runner
+FROM node:22-bookworm-slim AS runner
 
 WORKDIR /app
 
@@ -29,10 +33,12 @@ ENV NODE_ENV=production
 ENV PORT=3000
 
 # Install runtime utilities:
-# - iputils: Full ICMP ping with millisecond precision & standard flags
+# - iputils-ping: Full ICMP ping with millisecond precision & standard flags
 # - curl: Container healthcheck probe
-# - python3, make, g++: Native node module compilation if needed
-RUN apk add --no-cache iputils curl python3 make g++
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    iputils-ping \
+    curl \
+    && rm -rf /var/lib/apt/lists/*
 
 # Install production dependencies only
 COPY package*.json ./
