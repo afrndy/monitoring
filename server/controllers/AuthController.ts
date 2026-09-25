@@ -42,7 +42,7 @@ export class AuthController {
       username: user.username,
       name: user.name,
       role: user.role,
-      exp: Math.floor(Date.now() / 1000) + 7 * 24 * 60 * 60
+      exp: Math.floor(Date.now() / 1000) + 12 * 60 * 60 // 12 hours session token limit
     };
     const body = Buffer.from(JSON.stringify(payload)).toString("base64url");
     const signature = crypto.createHmac("sha256", JWT_SECRET).update(`${header}.${body}`).digest("base64url");

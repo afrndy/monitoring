@@ -37,7 +37,24 @@ window.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
   }
   init.headers = headers;
 
-  return originalFetch(input, init);
+  const response = await originalFetch(input, init);
+  if (response.status === 401) {
+    const urlStr = typeof input === "string" ? input : (input instanceof Request ? input.url : input.toString());
+    if (!urlStr.includes("/api/auth/login")) {
+      try {
+        sessionStorage.removeItem("serverguard_user");
+        sessionStorage.removeItem("serverguard_token");
+        sessionStorage.removeItem("serverguard_last_active");
+        localStorage.removeItem("serverguard_user");
+        localStorage.removeItem("serverguard_token");
+      } catch (e) {}
+      window.dispatchEvent(new CustomEvent("serverguard:unauthorized", {
+        detail: { message: "Sesi Anda telah berakhir. Silakan login kembali." }
+      }));
+    }
+  }
+
+  return response;
 };
 
 export async function parseSafeJson<T = any>(res: Response, fallback: T): Promise<T> {

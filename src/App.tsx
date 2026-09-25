@@ -441,45 +441,117 @@ export default function App() {
     return () => clearInterval(timer);
   }, []);
 
-  // Authentication State (SessionStorage ensures automatic logout when browser / tab is closed)
+  // Authentication State with Active Timestamp Expiry (Ensures session auto-terminates even if browser restores tabs)
   const [currentUser, setCurrentUser] = useState<AppUser | null>(() => {
     try {
-      // Clear legacy localStorage auth keys if present
+      // Clear legacy localStorage auth keys
       localStorage.removeItem("serverguard_user");
       localStorage.removeItem("serverguard_token");
+
       const saved = sessionStorage.getItem("serverguard_user");
-      return saved ? JSON.parse(saved) : null;
+      const lastActiveStr = sessionStorage.getItem("serverguard_last_active");
+
+      if (!saved) return null;
+
+      const INACTIVITY_TIMEOUT_MS = 30 * 60 * 1000; // 30 minutes
+      if (lastActiveStr) {
+        const lastActive = parseInt(lastActiveStr, 10);
+        if (isNaN(lastActive) || (Date.now() - lastActive > INACTIVITY_TIMEOUT_MS)) {
+          // Session expired while browser was closed or tab was inactive
+          sessionStorage.removeItem("serverguard_user");
+          sessionStorage.removeItem("serverguard_token");
+          sessionStorage.removeItem("serverguard_last_active");
+          return null;
+        }
+      }
+
+      sessionStorage.setItem("serverguard_last_active", String(Date.now()));
+      return JSON.parse(saved);
     } catch {
       return null;
     }
   });
 
-  // Auto-Logout Session Security: 30 minutes inactivity timeout
+  // Auto-Logout Session Security: 30 minutes inactivity timeout with tab focus & visibility verification
   useEffect(() => {
     if (!currentUser || currentUser.role === "guest") return;
 
     const INACTIVITY_TIMEOUT_MS = 30 * 60 * 1000; // 30 minutes
     let timeoutId: NodeJS.Timeout;
+    let lastStampUpdate = Date.now();
+
+    const terminateSession = (reason: string) => {
+      triggerNotification("error", reason);
+      setCurrentUser(null);
+      sessionStorage.removeItem("serverguard_user");
+      sessionStorage.removeItem("serverguard_token");
+      sessionStorage.removeItem("serverguard_last_active");
+      localStorage.removeItem("serverguard_user");
+      localStorage.removeItem("serverguard_token");
+    };
+
+    const checkTimestampExpiry = () => {
+      const lastActiveStr = sessionStorage.getItem("serverguard_last_active");
+      if (lastActiveStr) {
+        const lastActive = parseInt(lastActiveStr, 10);
+        if (!isNaN(lastActive) && (Date.now() - lastActive > INACTIVITY_TIMEOUT_MS)) {
+          terminateSession("Sesi Anda telah berakhir otomatis demi keamanan karena tidak ada aktivitas selama 30 menit.");
+          return true;
+        }
+      }
+      return false;
+    };
 
     const resetInactivityTimer = () => {
+      if (checkTimestampExpiry()) return;
+
       clearTimeout(timeoutId);
+      const now = Date.now();
+      if (now - lastStampUpdate > 5000) {
+        sessionStorage.setItem("serverguard_last_active", String(now));
+        lastStampUpdate = now;
+      }
+
       timeoutId = setTimeout(() => {
-        triggerNotification("error", "Sesi Anda telah berakhir otomatis demi keamanan karena tidak ada aktivitas selama 30 menit.");
-        setCurrentUser(null);
-        sessionStorage.removeItem("serverguard_user");
-        sessionStorage.removeItem("serverguard_token");
-        localStorage.removeItem("serverguard_user");
-        localStorage.removeItem("serverguard_token");
+        terminateSession("Sesi Anda telah berakhir otomatis demi keamanan karena tidak ada aktivitas selama 30 menit.");
       }, INACTIVITY_TIMEOUT_MS);
+    };
+
+    // Check expiry when user switches back to tab or reopens browser
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === "visible") {
+        if (!checkTimestampExpiry()) {
+          resetInactivityTimer();
+        }
+      }
+    };
+
+    const handleWindowFocus = () => {
+      if (!checkTimestampExpiry()) {
+        resetInactivityTimer();
+      }
+    };
+
+    // Catch 401 unauthorized from API interceptor
+    const handleUnauthorized = (e: any) => {
+      const msg = e?.detail?.message || "Sesi Anda telah berakhir. Silakan login kembali.";
+      terminateSession(msg);
     };
 
     const activityEvents = ["mousedown", "mousemove", "keydown", "scroll", "touchstart", "click"];
     activityEvents.forEach((evt) => window.addEventListener(evt, resetInactivityTimer, { passive: true }));
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+    window.addEventListener("focus", handleWindowFocus);
+    window.addEventListener("serverguard:unauthorized", handleUnauthorized);
+
     resetInactivityTimer();
 
     return () => {
       clearTimeout(timeoutId);
       activityEvents.forEach((evt) => window.removeEventListener(evt, resetInactivityTimer));
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
+      window.removeEventListener("focus", handleWindowFocus);
+      window.removeEventListener("serverguard:unauthorized", handleUnauthorized);
     };
   }, [currentUser]);
   const [loginUsernameInput, setLoginUsernameInput] = useState("");
@@ -1295,6 +1367,7 @@ export default function App() {
       const userObj: AppUser = res.user || (res as any);
       setCurrentUser(userObj);
       sessionStorage.setItem("serverguard_user", JSON.stringify(userObj));
+      sessionStorage.setItem("serverguard_last_active", String(Date.now()));
       if (res.token) {
         sessionStorage.setItem("serverguard_token", res.token);
       }
@@ -1328,6 +1401,7 @@ export default function App() {
     setCurrentUser(null);
     sessionStorage.removeItem("serverguard_user");
     sessionStorage.removeItem("serverguard_token");
+    sessionStorage.removeItem("serverguard_last_active");
     localStorage.removeItem("serverguard_user");
     localStorage.removeItem("serverguard_token");
   };
@@ -1344,6 +1418,7 @@ export default function App() {
     };
     setCurrentUser(guestUser);
     sessionStorage.setItem("serverguard_user", JSON.stringify(guestUser));
+    sessionStorage.setItem("serverguard_last_active", String(Date.now()));
     triggerNotification("success", "Switched to Public Guest Mode. Condensed view for general observation.");
   };
 
