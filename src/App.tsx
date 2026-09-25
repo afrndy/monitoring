@@ -453,7 +453,7 @@ export default function App() {
 
       if (!saved) return null;
 
-      const INACTIVITY_TIMEOUT_MS = 30 * 60 * 1000; // 30 minutes
+      const INACTIVITY_TIMEOUT_MS = 10 * 60 * 1000; // 10 minutes
       if (lastActiveStr) {
         const lastActive = parseInt(lastActiveStr, 10);
         if (isNaN(lastActive) || (Date.now() - lastActive > INACTIVITY_TIMEOUT_MS)) {
@@ -472,11 +472,11 @@ export default function App() {
     }
   });
 
-  // Auto-Logout Session Security: 30 minutes inactivity timeout with tab focus & visibility verification
+  // Auto-Logout Session Security: 10 minutes inactivity timeout with tab focus & visibility verification
   useEffect(() => {
     if (!currentUser || currentUser.role === "guest") return;
 
-    const INACTIVITY_TIMEOUT_MS = 30 * 60 * 1000; // 30 minutes
+    const INACTIVITY_TIMEOUT_MS = 10 * 60 * 1000; // 10 minutes
     let timeoutId: NodeJS.Timeout;
     let lastStampUpdate = Date.now();
 
@@ -495,7 +495,7 @@ export default function App() {
       if (lastActiveStr) {
         const lastActive = parseInt(lastActiveStr, 10);
         if (!isNaN(lastActive) && (Date.now() - lastActive > INACTIVITY_TIMEOUT_MS)) {
-          terminateSession("Sesi Anda telah berakhir otomatis demi keamanan karena tidak ada aktivitas selama 30 menit.");
+          terminateSession("Sesi Anda telah berakhir otomatis demi keamanan karena tidak ada aktivitas selama 10 menit.");
           return true;
         }
       }
@@ -513,7 +513,7 @@ export default function App() {
       }
 
       timeoutId = setTimeout(() => {
-        terminateSession("Sesi Anda telah berakhir otomatis demi keamanan karena tidak ada aktivitas selama 30 menit.");
+        terminateSession("Sesi Anda telah berakhir otomatis demi keamanan karena tidak ada aktivitas selama 10 menit.");
       }, INACTIVITY_TIMEOUT_MS);
     };
 
