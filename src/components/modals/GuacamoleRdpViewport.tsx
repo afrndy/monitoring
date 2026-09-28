@@ -10,7 +10,11 @@ import {
   ArrowRight,
   Download,
   Key,
-  ExternalLink
+  ExternalLink,
+  Maximize2,
+  Minimize2,
+  Maximize,
+  Monitor
 } from "lucide-react";
 
 export interface GuacamoleRdpViewportProps {
@@ -44,9 +48,10 @@ export const GuacamoleRdpViewport: React.FC<GuacamoleRdpViewportProps> = ({
   const [statusText, setStatusText] = useState<string>(`Menghubungkan ke Guacamole RDP Gateway (${cleanIp}:3389)...`);
   const [authFailed, setAuthFailed] = useState<boolean>(false);
   const [errorMessage, setErrorMessage] = useState<string>("");
-  const [resolution, setResolution] = useState({ width: 1280, height: 720 });
+  const [resolution, setResolution] = useState({ width: 1920, height: 1080 });
   const [latencyMs] = useState<number>(2);
-  const [scaleMode] = useState<"fit" | "stretch" | "native">("stretch");
+  const [scaleMode, setScaleMode] = useState<"fill" | "fit" | "native">("fill");
+  const [isFullscreen, setIsFullscreen] = useState<boolean>(false);
 
   const [typedText, setTypedText] = useState<string>("");
   const [isTextInputOpen, setIsTextInputOpen] = useState<boolean>(false);
@@ -84,8 +89,10 @@ export const GuacamoleRdpViewport: React.FC<GuacamoleRdpViewportProps> = ({
       const rawPassword = password || "";
       const cleanDomain = String(domain || "").trim();
 
-      const screenWidth = Math.max(window.innerWidth, 1280);
-      const screenHeight = Math.max(window.innerHeight - 45, 720);
+      const cw = container.clientWidth || window.innerWidth;
+      const ch = container.clientHeight || (window.innerHeight - 45);
+      const screenWidth = Math.max(cw, 1280);
+      const screenHeight = Math.max(ch, 720);
 
       const res = await fetch("/api/v1/rdp-token", {
         method: "POST",
@@ -99,7 +106,8 @@ export const GuacamoleRdpViewport: React.FC<GuacamoleRdpViewportProps> = ({
           password: rawPassword,
           domain: cleanDomain,
           width: screenWidth,
-          height: screenHeight
+          height: screenHeight,
+          dpi: 96
         })
       });
 
@@ -139,19 +147,9 @@ export const GuacamoleRdpViewport: React.FC<GuacamoleRdpViewportProps> = ({
       container.appendChild(displayElement);
 
       display.onresize = (w: number, h: number) => {
-        if (container && w > 0 && h > 0) {
-          const cw = container.clientWidth;
-          const ch = container.clientHeight;
-          const scale = Math.min(cw / w, ch / h);
-          if (scale > 0 && isFinite(scale)) {
-            display.scale(scale);
-            const el = display.getElement();
-            if (el) {
-              el.style.width = Math.round(w * scale) + "px";
-              el.style.height = Math.round(h * scale) + "px";
-            }
-            setResolution({ width: Math.round(w), height: Math.round(h) });
-          }
+        if (w > 0 && h > 0) {
+          setResolution({ width: Math.round(w), height: Math.round(h) });
+          scaleDisplay();
         }
       };
 
@@ -272,6 +270,14 @@ export const GuacamoleRdpViewport: React.FC<GuacamoleRdpViewportProps> = ({
     };
   }, [connectGuacamoleRdp]);
 
+  const toggleFullscreen = () => {
+    if (!document.fullscreenElement) {
+      document.documentElement.requestFullscreen().then(() => setIsFullscreen(true)).catch(() => {});
+    } else {
+      document.exitFullscreen().then(() => setIsFullscreen(false)).catch(() => {});
+    }
+  };
+
   const scaleDisplay = useCallback(() => {
     const container = containerRef.current;
     if (!container || !clientRef.current) return;
@@ -286,11 +292,13 @@ export const GuacamoleRdpViewport: React.FC<GuacamoleRdpViewportProps> = ({
     const dh = display.getHeight() || 720;
     const el = display.getElement();
 
-    if (scaleMode === "stretch") {
-      display.scale(Math.min(cw / dw, ch / dh));
+    if (scaleMode === "fill") {
+      // Scale to cover full width and full height (edge-to-edge without letterbox bars)
+      const scale = Math.max(cw / dw, ch / dh);
+      display.scale(scale);
       if (el) {
-        el.style.width = "100%";
-        el.style.height = "100%";
+        el.style.width = Math.round(dw * scale) + "px";
+        el.style.height = Math.round(dh * scale) + "px";
       }
     } else if (scaleMode === "native") {
       display.scale(1);
@@ -299,6 +307,7 @@ export const GuacamoleRdpViewport: React.FC<GuacamoleRdpViewportProps> = ({
         el.style.height = dh + "px";
       }
     } else {
+      // "fit" proportional aspect ratio
       const scale = Math.min(cw / dw, ch / dh);
       if (scale > 0 && isFinite(scale)) {
         display.scale(scale);
@@ -309,6 +318,15 @@ export const GuacamoleRdpViewport: React.FC<GuacamoleRdpViewportProps> = ({
       }
     }
   }, [scaleMode]);
+
+  useEffect(() => {
+    const handleFsChange = () => {
+      setIsFullscreen(!!document.fullscreenElement);
+      scaleDisplay();
+    };
+    document.addEventListener("fullscreenchange", handleFsChange);
+    return () => document.removeEventListener("fullscreenchange", handleFsChange);
+  }, [scaleDisplay]);
 
   useEffect(() => {
     const container = containerRef.current;
@@ -336,9 +354,44 @@ export const GuacamoleRdpViewport: React.FC<GuacamoleRdpViewportProps> = ({
           </div>
           <span className="text-slate-700 hidden sm:inline">|</span>
           <span className="text-slate-300 font-bold hidden sm:inline">{resolution.width}x{resolution.height}</span>
+          <span className="text-slate-700 hidden md:inline">|</span>
+          <span className="text-indigo-400 font-semibold hidden md:inline">{scaleMode === "fill" ? "FULLSCREEN (FILL)" : "ASPECT RATIO (FIT)"}</span>
         </div>
 
         <div className="flex items-center flex-wrap gap-2">
+          <button
+            type="button"
+            onClick={() => setScaleMode(prev => prev === "fill" ? "fit" : "fill")}
+            className={`px-2.5 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5 transition-all cursor-pointer border ${
+              scaleMode === "fill"
+                ? "bg-indigo-600/30 text-indigo-300 border-indigo-500/50 hover:bg-indigo-600/40"
+                : "bg-slate-800 text-slate-200 border-slate-700 hover:bg-slate-700"
+            }`}
+            title={scaleMode === "fill" ? "Tampilan Penuh Layar (Klik untuk beralih ke mode Fit proporsional)" : "Tampilan Fit Proporsional (Klik untuk mode Layar Penuh)"}
+          >
+            <Monitor className="w-3.5 h-3.5 text-indigo-400" />
+            <span className="hidden md:inline">{scaleMode === "fill" ? "Mode: Penuh (Full)" : "Mode: Fit (Proporsi)"}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={toggleFullscreen}
+            className="bg-slate-800 hover:bg-slate-700 text-slate-200 px-2.5 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5 transition-all cursor-pointer border border-slate-700"
+            title="Layar Penuh Browser (Fullscreen)"
+          >
+            {isFullscreen ? (
+              <>
+                <Minimize2 className="w-3.5 h-3.5 text-amber-400" />
+                <span className="hidden md:inline">Exit Fullscreen</span>
+              </>
+            ) : (
+              <>
+                <Maximize2 className="w-3.5 h-3.5 text-amber-400" />
+                <span className="hidden md:inline">Fullscreen</span>
+              </>
+            )}
+          </button>
+
           <button
             type="button"
             onClick={() => setIsTextInputOpen(true)}

@@ -2937,7 +2937,7 @@ app.post("/api/terminal/list-dir", requireAuth, terminalRateLimiter, (req, res) 
 
 app.post("/api/v1/rdp-token", (req, res) => {
   try {
-    const { hostname, ip, port = 3389, username = "Administrator", password = "", domain = "" } = req.body;
+    const { hostname, ip, port = 3389, username = "Administrator", password = "", domain = "", width = 1920, height = 1080, dpi = 96 } = req.body;
     const targetIp = String(hostname || ip || "127.0.0.1").split(":")[0].trim();
     const connectionPayload = {
       connection: {
@@ -2948,7 +2948,16 @@ app.post("/api/v1/rdp-token", (req, res) => {
           username: String(username).trim(),
           password: String(password),
           domain: String(domain).trim(),
-          "ignore-cert": "true"
+          "ignore-cert": "true",
+          width: String(width || 1920),
+          height: String(height || 1080),
+          dpi: String(dpi || 96),
+          "resize-method": "display-update",
+          "enable-wallpaper": "true",
+          "enable-theming": "true",
+          "enable-font-smoothing": "true",
+          "enable-full-window-drag": "true",
+          "enable-desktop-composition": "true"
         }
       }
     };
