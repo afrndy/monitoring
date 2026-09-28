@@ -14,6 +14,8 @@ import {
   Server as ServerIcon 
 } from "lucide-react";
 
+import { useLanguage } from "../../i18n";
+
 export interface MonitorServiceTabProps {
   servers: Server[];
   systemdServices: any[];
@@ -21,6 +23,7 @@ export interface MonitorServiceTabProps {
   connectedSshServers: Server[];
   handleScanSystemdServices: (serverId?: string) => void;
   handleOpenTerminal: (server: Server) => void;
+  currentLanguage?: string;
 }
 
 export const MonitorServiceTab: React.FC<MonitorServiceTabProps> = ({
@@ -29,8 +32,13 @@ export const MonitorServiceTab: React.FC<MonitorServiceTabProps> = ({
   isScanningSystemd,
   connectedSshServers,
   handleScanSystemdServices,
-  handleOpenTerminal
+  handleOpenTerminal,
+  currentLanguage
 }) => {
+  const { language } = useLanguage();
+  const activeLang = currentLanguage || language;
+  const isId = activeLang === "id";
+
   const [systemdCommandCopied, setSystemdCommandCopied] = useState<boolean>(false);
   const [systemdSearchQuery, setSystemdSearchQuery] = useState<string>("");
   const [systemdCategoryFilter, setSystemdCategoryFilter] = useState<string>("all");
@@ -62,7 +70,7 @@ export const MonitorServiceTab: React.FC<MonitorServiceTabProps> = ({
           <div className="flex items-center gap-2 flex-wrap">
             <h2 className="text-base font-bold text-white flex items-center gap-2">
               <Terminal className="w-4 h-4 text-emerald-400" />
-              Live Systemd Active Services Monitor
+              {isId ? "Monitor Layanan Aktif Systemd Real-time" : "Live Systemd Active Services Monitor"}
             </h2>
             <span className="text-[10px] font-mono font-bold bg-emerald-600 text-white px-2 py-0.5 rounded-md shadow-xs">
               SYSTEMD LIVE
@@ -81,10 +89,10 @@ export const MonitorServiceTab: React.FC<MonitorServiceTabProps> = ({
                 setTimeout(() => setSystemdCommandCopied(false), 2000);
               }}
               className="px-2.5 py-1.5 rounded-lg bg-[#21262d] hover:bg-[#30363d] text-slate-300 text-xs font-semibold border border-[#30363d] flex items-center gap-1 cursor-pointer transition-colors shrink-0"
-              title="Copy command to clipboard"
+              title={isId ? "Salin perintah ke clipboard" : "Copy command to clipboard"}
             >
               {systemdCommandCopied ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
-              <span>{systemdCommandCopied ? "Copied!" : "Copy"}</span>
+              <span>{systemdCommandCopied ? (isId ? "Tersalin!" : "Copied!") : (isId ? "Salin" : "Copy")}</span>
             </button>
           </div>
         </div>
@@ -96,14 +104,14 @@ export const MonitorServiceTab: React.FC<MonitorServiceTabProps> = ({
             className="bg-blue-600 hover:bg-blue-700 text-white font-bold px-4 py-2.5 rounded-xl flex items-center justify-center gap-2 text-xs cursor-pointer transition-all shadow-md disabled:opacity-50"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${isScanningSystemd ? "animate-spin" : ""}`} />
-            <span>{isScanningSystemd ? "Scanning Services..." : "Scan / Refresh Services"}</span>
+            <span>{isScanningSystemd ? (isId ? "Memindai Layanan..." : "Scanning Services...") : (isId ? "Pindai / Segarkan Layanan" : "Scan / Refresh Services")}</span>
           </button>
 
           <div className="bg-[#21262d] border border-[#30363d] text-slate-300 px-3 py-2 rounded-xl text-xs font-mono flex items-center justify-center gap-2">
             <span className="w-2 h-2 rounded-full bg-emerald-500" />
-            <span>{connectedSshServers.length} SSH Nodes</span>
+            <span>{connectedSshServers.length} {isId ? "Node SSH" : "SSH Nodes"}</span>
             <span className="text-slate-500">•</span>
-            <span className="text-emerald-400 font-bold">{systemdServices.length} Active Services</span>
+            <span className="text-emerald-400 font-bold">{systemdServices.length} {isId ? "Layanan Aktif" : "Active Services"}</span>
           </div>
         </div>
       </div>
@@ -112,11 +120,11 @@ export const MonitorServiceTab: React.FC<MonitorServiceTabProps> = ({
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <div className="bg-[#161b22] p-4 rounded-xl border border-[#30363d] flex items-center justify-between">
           <div>
-            <p className="text-[11px] font-semibold text-slate-400 uppercase tracking-wide">Active Daemons</p>
+            <p className="text-[11px] font-semibold text-slate-400 uppercase tracking-wide">{isId ? "Daemon Aktif" : "Active Daemons"}</p>
             <p className="text-2xl font-bold font-mono text-emerald-400 mt-0.5">
-              {systemdServices.length} <span className="text-xs font-normal font-sans text-slate-400">Services</span>
+              {systemdServices.length} <span className="text-xs font-normal font-sans text-slate-400">{isId ? "Layanan" : "Services"}</span>
             </p>
-            <p className="text-[11px] text-slate-500 mt-0.5">State: active (running)</p>
+            <p className="text-[11px] text-slate-500 mt-0.5">{isId ? "Status: aktif (running)" : "State: active (running)"}</p>
           </div>
           <div className="w-10 h-10 bg-emerald-500/10 rounded-lg flex items-center justify-center border border-emerald-500/20 text-emerald-400">
             <CheckCircle className="w-5 h-5" />
@@ -125,9 +133,9 @@ export const MonitorServiceTab: React.FC<MonitorServiceTabProps> = ({
 
         <div className="bg-[#161b22] p-4 rounded-xl border border-[#30363d] flex items-center justify-between">
           <div>
-            <p className="text-[11px] font-semibold text-slate-400 uppercase tracking-wide">Web & App Daemons</p>
+            <p className="text-[11px] font-semibold text-slate-400 uppercase tracking-wide">{isId ? "Daemon Web & Aplikasi" : "Web & App Daemons"}</p>
             <p className="text-2xl font-bold font-mono text-cyan-400 mt-0.5">
-              {systemdServices.filter(s => s.category === "Web & App").length} <span className="text-xs font-normal font-sans text-slate-400">Units</span>
+              {systemdServices.filter(s => s.category === "Web & App").length} <span className="text-xs font-normal font-sans text-slate-400">{isId ? "Unit" : "Units"}</span>
             </p>
             <p className="text-[11px] text-slate-500 mt-0.5">Nginx, Apache, PHP, Web APIs</p>
           </div>
@@ -138,9 +146,9 @@ export const MonitorServiceTab: React.FC<MonitorServiceTabProps> = ({
 
         <div className="bg-[#161b22] p-4 rounded-xl border border-[#30363d] flex items-center justify-between">
           <div>
-            <p className="text-[11px] font-semibold text-slate-400 uppercase tracking-wide">Databases & Caches</p>
+            <p className="text-[11px] font-semibold text-slate-400 uppercase tracking-wide">{isId ? "Database & Cache" : "Databases & Caches"}</p>
             <p className="text-2xl font-bold font-mono text-amber-400 mt-0.5">
-              {systemdServices.filter(s => s.category === "Database").length} <span className="text-xs font-normal font-sans text-slate-400">Engines</span>
+              {systemdServices.filter(s => s.category === "Database").length} <span className="text-xs font-normal font-sans text-slate-400">{isId ? "Mesin" : "Engines"}</span>
             </p>
             <p className="text-[11px] text-slate-500 mt-0.5">MySQL, PostgreSQL, Redis, Mongo</p>
           </div>
@@ -151,7 +159,7 @@ export const MonitorServiceTab: React.FC<MonitorServiceTabProps> = ({
 
         <div className="bg-[#161b22] p-4 rounded-xl border border-[#30363d] flex items-center justify-between">
           <div>
-            <p className="text-[11px] font-semibold text-slate-400 uppercase tracking-wide">Monitoring & Security</p>
+            <p className="text-[11px] font-semibold text-slate-400 uppercase tracking-wide">{isId ? "Monitoring & Keamanan" : "Monitoring & Security"}</p>
             <p className="text-2xl font-bold font-mono text-blue-400 mt-0.5">
               {systemdServices.filter(s => s.category === "Monitoring" || s.category === "Security").length} <span className="text-xs font-normal font-sans text-slate-400">Daemons</span>
             </p>
@@ -176,7 +184,7 @@ export const MonitorServiceTab: React.FC<MonitorServiceTabProps> = ({
                 setSystemdSearchQuery(e.target.value);
                 setSystemdPage(1);
               }}
-              placeholder="Search service by unit name, description, server node, or IP (e.g. nginx.service, ssh, mysql, zabbix)..."
+              placeholder={isId ? "Cari layanan berdasarkan nama unit, deskripsi, node server, atau IP (misal: nginx.service, ssh, mysql, zabbix)..." : "Search service by unit name, description, server node, or IP (e.g. nginx.service, ssh, mysql, zabbix)..."}
               className="w-full bg-[#0d1117] text-white text-xs pl-9 pr-4 py-2.5 rounded-lg border border-[#30363d] focus:outline-none focus:border-blue-500 placeholder:text-slate-500 font-medium"
             />
             {systemdSearchQuery && (
@@ -204,7 +212,7 @@ export const MonitorServiceTab: React.FC<MonitorServiceTabProps> = ({
               }}
               className="bg-[#0d1117] text-slate-300 text-xs px-3 py-2.5 rounded-lg border border-[#30363d] focus:outline-none font-medium cursor-pointer max-w-[240px] truncate"
             >
-              <option value="all">Server: All SSH Connected Nodes</option>
+              <option value="all">{isId ? "Server: Semua Node Terkoneksi SSH" : "Server: All SSH Connected Nodes"}</option>
               {connectedSshServers.map(s => (
                 <option key={s.id} value={s.id}>{s.name} ({s.ip})</option>
               ))}
@@ -225,7 +233,7 @@ export const MonitorServiceTab: React.FC<MonitorServiceTabProps> = ({
                 : "bg-[#21262d] text-slate-400 hover:text-slate-200 border border-[#30363d]"
             }`}
           >
-            All Categories ({systemdServices.length})
+            {isId ? "Semua Kategori" : "All Categories"} ({systemdServices.length})
           </button>
           {uniqueSystemdCategories.map(cat => {
             const count = systemdServices.filter(s => s.category === cat).length;
@@ -255,15 +263,16 @@ export const MonitorServiceTab: React.FC<MonitorServiceTabProps> = ({
           <div>
             <h2 className="text-sm font-bold text-white flex items-center gap-2">
               <Activity className="w-4 h-4 text-emerald-400" />
-              Active Systemd Units Output
+              {isId ? "Output Unit Systemd Aktif" : "Active Systemd Units Output"}
             </h2>
             <p className="text-[11px] text-slate-400 mt-0.5">
-              Fetched live via SSH from connected nodes (Command: <code className="text-emerald-400 font-mono">systemctl list-units --type=service --state=active</code>)
+              {isId ? "Diambil langsung via SSH dari node terkoneksi (Perintah: " : "Fetched live via SSH from connected nodes (Command: "}
+              <code className="text-emerald-400 font-mono">systemctl list-units --type=service --state=active</code>)
             </p>
           </div>
 
           <span className="text-xs font-mono font-semibold px-2.5 py-1 rounded-md bg-[#21262d] text-slate-300 border border-[#30363d]">
-            Page {systemdPage} of {Math.max(1, Math.ceil(filteredSystemdServices.length / 25))} ({filteredSystemdServices.length} Total)
+            {isId ? "Halaman" : "Page"} {systemdPage} {isId ? "dari" : "of"} {Math.max(1, Math.ceil(filteredSystemdServices.length / 25))} ({filteredSystemdServices.length} Total)
           </span>
         </div>
 
@@ -271,13 +280,13 @@ export const MonitorServiceTab: React.FC<MonitorServiceTabProps> = ({
           <table className="w-full text-left border-collapse">
             <thead>
               <tr className="bg-[#0d1117] text-[10px] uppercase font-mono tracking-wider text-slate-400 border-b border-[#30363d]">
-                <th className="py-3 px-4 font-bold">Target Server Node</th>
-                <th className="py-3 px-4 font-bold">Systemd Service Unit</th>
-                <th className="py-3 px-4 font-bold">Description & Purpose</th>
-                <th className="py-3 px-4 font-bold">Category</th>
-                <th className="py-3 px-4 font-bold text-center">Load / Active</th>
-                <th className="py-3 px-4 font-bold text-center">Sub State</th>
-                <th className="py-3 px-4 font-bold text-right">Actions</th>
+                <th className="py-3 px-4 font-bold">{isId ? "HOST SERVER TARGET" : "Target Server Node"}</th>
+                <th className="py-3 px-4 font-bold">{isId ? "UNIT LAYANAN SYSTEMD" : "Systemd Service Unit"}</th>
+                <th className="py-3 px-4 font-bold">{isId ? "DESKRIPSI & TUJUAN" : "Description & Purpose"}</th>
+                <th className="py-3 px-4 font-bold">{isId ? "KATEGORI" : "Category"}</th>
+                <th className="py-3 px-4 font-bold text-center">{isId ? "LOAD / AKTIF" : "Load / Active"}</th>
+                <th className="py-3 px-4 font-bold text-center">{isId ? "SUB STATE" : "Sub State"}</th>
+                <th className="py-3 px-4 font-bold text-right">{isId ? "AKSI" : "Actions"}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[#30363d]/60 text-xs">
@@ -340,7 +349,7 @@ export const MonitorServiceTab: React.FC<MonitorServiceTabProps> = ({
                           if (srvObj) handleOpenTerminal(srvObj);
                         }}
                         className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[11px] font-semibold bg-[#21262d] hover:bg-[#30363d] text-emerald-400 border border-[#30363d] transition-colors cursor-pointer"
-                        title="Open SSH Terminal Shell for this server"
+                        title={isId ? "Buka Terminal SSH Shell untuk server ini" : "Open SSH Terminal Shell for this server"}
                       >
                         <Terminal className="w-3 h-3" />
                         <span>Shell</span>
@@ -355,10 +364,16 @@ export const MonitorServiceTab: React.FC<MonitorServiceTabProps> = ({
                   <td colSpan={7} className="py-14 text-center text-slate-500">
                     <Terminal className="w-10 h-10 text-slate-600 mx-auto mb-2" />
                     <p className="font-semibold text-white">
-                      {isScanningSystemd ? "Sedang memindai systemctl list-units via SSH..." : "Belum ada data services active yang dimuat."}
+                      {isScanningSystemd 
+                        ? (isId ? "Sedang memindai systemctl list-units via SSH..." : "Scanning systemctl list-units via SSH...")
+                        : (isId ? "Belum ada data services active yang dimuat." : "No active systemd services data loaded.")}
                     </p>
                     <p className="text-xs text-slate-500 mt-1 max-w-md mx-auto">
-                      Klik tombol <strong>Scan / Refresh Services</strong> di atas untuk menjalankan perintah <code className="text-emerald-400 font-mono">systemctl list-units --type=service --state=active</code> secara live via SSH.
+                      {isId ? (
+                        <>Klik tombol <strong>Pindai / Segarkan Layanan</strong> di atas untuk menjalankan perintah <code className="text-emerald-400 font-mono">systemctl list-units --type=service --state=active</code> secara live via SSH.</>
+                      ) : (
+                        <>Click <strong>Scan / Refresh Services</strong> above to execute <code className="text-emerald-400 font-mono">systemctl list-units --type=service --state=active</code> live via SSH.</>
+                      )}
                     </p>
                   </td>
                 </tr>
@@ -371,7 +386,9 @@ export const MonitorServiceTab: React.FC<MonitorServiceTabProps> = ({
         {filteredSystemdServices.length > 25 && (
           <div className="p-3.5 border-t border-[#30363d] bg-[#0d1117] flex items-center justify-between">
             <p className="text-xs text-slate-400">
-              Showing {(systemdPage - 1) * 25 + 1} to {Math.min(systemdPage * 25, filteredSystemdServices.length)} of {filteredSystemdServices.length} active services
+              {isId 
+                ? `Menampilkan ${(systemdPage - 1) * 25 + 1} hingga ${Math.min(systemdPage * 25, filteredSystemdServices.length)} dari ${filteredSystemdServices.length} layanan aktif`
+                : `Showing ${(systemdPage - 1) * 25 + 1} to ${Math.min(systemdPage * 25, filteredSystemdServices.length)} of ${filteredSystemdServices.length} active services`}
             </p>
 
             <div className="flex items-center gap-1.5">
@@ -380,7 +397,7 @@ export const MonitorServiceTab: React.FC<MonitorServiceTabProps> = ({
                 onClick={() => setSystemdPage(p => Math.max(1, p - 1))}
                 className="px-3 py-1 rounded-md text-xs font-semibold bg-[#21262d] hover:bg-[#30363d] disabled:opacity-40 disabled:pointer-events-none text-slate-300 border border-[#30363d] cursor-pointer"
               >
-                Previous
+                {isId ? "Sebelumnya" : "Previous"}
               </button>
               <span className="text-xs font-mono font-bold text-white px-2">
                 {systemdPage} / {Math.ceil(filteredSystemdServices.length / 25)}
@@ -390,7 +407,7 @@ export const MonitorServiceTab: React.FC<MonitorServiceTabProps> = ({
                 onClick={() => setSystemdPage(p => p + 1)}
                 className="px-3 py-1 rounded-md text-xs font-semibold bg-[#21262d] hover:bg-[#30363d] disabled:opacity-40 disabled:pointer-events-none text-slate-300 border border-[#30363d] cursor-pointer"
               >
-                Next
+                {isId ? "Berikutnya" : "Next"}
               </button>
             </div>
           </div>

@@ -9,6 +9,7 @@ import {
   Pencil, 
   Trash2 
 } from "lucide-react";
+import { useLanguage } from "../../i18n";
 import { LiveDowntimeTimer } from "../common/ServerHelpers";
 
 export interface DowntimeHistoryItem {
@@ -37,6 +38,7 @@ export interface DowntimeHistoryTabProps {
   formatDateTimeWIB: (timeStr: string) => string;
   onSaveIncidentReason: (id: string, reason: string) => void;
   onDeleteDowntimeRecord: (id: string) => void;
+  currentLanguage?: string;
 }
 
 export const DowntimeHistoryTab: React.FC<DowntimeHistoryTabProps> = ({
@@ -45,8 +47,12 @@ export const DowntimeHistoryTab: React.FC<DowntimeHistoryTabProps> = ({
   downtimeCountByServer,
   formatDateTimeWIB,
   onSaveIncidentReason,
-  onDeleteDowntimeRecord
+  onDeleteDowntimeRecord,
+  currentLanguage
 }) => {
+  const { language } = useLanguage();
+  const activeLang = currentLanguage || language;
+  const isId = activeLang === "id";
   const [downtimeSearchQuery, setDowntimeSearchQuery] = useState<string>("");
   const [downtimeStatusFilter, setDowntimeStatusFilter] = useState<string>("all");
   const [editingDowntimeNoteId, setEditingDowntimeNoteId] = useState<string | null>(null);
@@ -74,8 +80,8 @@ export const DowntimeHistoryTab: React.FC<DowntimeHistoryTabProps> = ({
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <div className="bg-[#141416] p-5 rounded-2xl border border-slate-800 flex items-center justify-between">
           <div>
-            <span className="text-xs text-slate-400 font-semibold block">Total Downtime Incidents</span>
-            <span className="text-2xl font-extrabold text-white mt-1 block font-mono">{downtimeMetrics.total} Incidents</span>
+            <span className="text-xs text-slate-400 font-semibold block">{isId ? "Total Insiden Downtime" : "Total Downtime Incidents"}</span>
+            <span className="text-2xl font-extrabold text-white mt-1 block font-mono">{downtimeMetrics.total} {isId ? "Insiden" : "Incidents"}</span>
           </div>
           <div className="p-3 bg-amber-500/10 border border-amber-500/20 text-amber-400 rounded-xl">
             <History className="w-5 h-5" />
@@ -84,9 +90,9 @@ export const DowntimeHistoryTab: React.FC<DowntimeHistoryTabProps> = ({
 
         <div className="bg-[#141416] p-5 rounded-2xl border border-slate-800 flex items-center justify-between">
           <div>
-            <span className="text-xs text-slate-400 font-semibold block">Active Incidents (Ongoing)</span>
+            <span className="text-xs text-slate-400 font-semibold block">{isId ? "Insiden Aktif (Sedang Berlangsung)" : "Active Incidents (Ongoing)"}</span>
             <span className="text-2xl font-extrabold text-rose-400 mt-1 block font-mono">
-              {downtimeMetrics.ongoing} Servers
+              {downtimeMetrics.ongoing} {isId ? "Server" : "Servers"}
             </span>
           </div>
           <div className="p-3 bg-rose-500/10 border border-rose-500/20 text-rose-400 rounded-xl">
@@ -96,9 +102,9 @@ export const DowntimeHistoryTab: React.FC<DowntimeHistoryTabProps> = ({
 
         <div className="bg-[#141416] p-5 rounded-2xl border border-slate-800 flex items-center justify-between">
           <div>
-            <span className="text-xs text-slate-400 font-semibold block">Resolved Incidents</span>
+            <span className="text-xs text-slate-400 font-semibold block">{isId ? "Insiden Selesai / Pulih" : "Resolved Incidents"}</span>
             <span className="text-2xl font-extrabold text-emerald-400 mt-1 block font-mono">
-              {downtimeMetrics.resolved} Incidents
+              {downtimeMetrics.resolved} {isId ? "Insiden" : "Incidents"}
             </span>
           </div>
           <div className="p-3 bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 rounded-xl">
@@ -108,9 +114,9 @@ export const DowntimeHistoryTab: React.FC<DowntimeHistoryTabProps> = ({
 
         <div className="bg-[#141416] p-5 rounded-2xl border border-slate-800 flex items-center justify-between">
           <div>
-            <span className="text-xs text-slate-400 font-semibold block">Total Downtime Minutes</span>
+            <span className="text-xs text-slate-400 font-semibold block">{isId ? "Total Menit Downtime" : "Total Downtime Minutes"}</span>
             <span className="text-2xl font-extrabold text-blue-400 mt-1 block font-mono">
-              {downtimeMetrics.totalMinutes} Mins
+              {downtimeMetrics.totalMinutes} {isId ? "Menit" : "Mins"}
             </span>
           </div>
           <div className="p-3 bg-blue-500/10 border border-blue-500/20 text-blue-400 rounded-xl">
@@ -125,12 +131,12 @@ export const DowntimeHistoryTab: React.FC<DowntimeHistoryTabProps> = ({
           <div>
             <h3 className="text-base font-bold text-white flex items-center gap-2.5">
               <History className="w-4 h-4 text-amber-400" />
-              <span>All Servers Downtime History Log</span>
+              <span>{isId ? "Log Riwayat Downtime Seluruh Server" : "All Servers Downtime History Log"}</span>
               <span className="text-xs bg-amber-500/15 text-amber-400 border border-amber-500/30 px-2.5 py-0.5 rounded-full font-mono font-bold">
-                {downtimeHistories.length} Incidents
+                {downtimeHistories.length} {isId ? "Insiden" : "Incidents"}
               </span>
             </h3>
-            <p className="text-xs text-slate-400">Comprehensive record of downtime incidents, recovery times, and root cause notes.</p>
+            <p className="text-xs text-slate-400">{isId ? "Catatan komprehensif insiden pemadaman server, durasi pemulihan, dan penyebab kejadian." : "Comprehensive record of downtime incidents, recovery times, and root cause notes."}</p>
           </div>
 
           <div className="flex flex-wrap items-center gap-3 w-full md:w-auto">
@@ -138,7 +144,7 @@ export const DowntimeHistoryTab: React.FC<DowntimeHistoryTabProps> = ({
               <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" />
               <input
                 type="text"
-                placeholder="Search server, IP, reason..."
+                placeholder={isId ? "Cari server, IP, penyebab..." : "Search server, IP, reason..."}
                 value={downtimeSearchQuery}
                 onChange={(e) => setDowntimeSearchQuery(e.target.value)}
                 className="w-full bg-[#1e1e21] text-slate-200 pl-9 pr-3 py-2 rounded-xl text-xs border border-slate-800 focus:outline-none focus:border-amber-500/50"
@@ -150,9 +156,9 @@ export const DowntimeHistoryTab: React.FC<DowntimeHistoryTabProps> = ({
               onChange={(e) => setDowntimeStatusFilter(e.target.value)}
               className="bg-[#1e1e21] text-slate-300 py-2 px-3 rounded-xl text-xs border border-slate-800 focus:outline-none focus:border-amber-500/50 cursor-pointer"
             >
-              <option value="all">All Statuses ({downtimeHistories.length})</option>
-              <option value="ongoing">Ongoing ({downtimeHistories.filter(d => d.status === "ongoing").length})</option>
-              <option value="resolved">Resolved ({downtimeHistories.filter(d => d.status === "resolved").length})</option>
+              <option value="all">{isId ? `Semua Status (${downtimeHistories.length})` : `All Statuses (${downtimeHistories.length})`}</option>
+              <option value="ongoing">{isId ? `Sedang Berlangsung (${downtimeHistories.filter(d => d.status === "ongoing").length})` : `Ongoing (${downtimeHistories.filter(d => d.status === "ongoing").length})`}</option>
+              <option value="resolved">{isId ? `Selesai / Pulih (${downtimeHistories.filter(d => d.status === "resolved").length})` : `Resolved (${downtimeHistories.filter(d => d.status === "resolved").length})`}</option>
             </select>
           </div>
         </div>
@@ -163,28 +169,28 @@ export const DowntimeHistoryTab: React.FC<DowntimeHistoryTabProps> = ({
             <thead className="sticky top-0 bg-[#141416] text-slate-400 font-semibold uppercase tracking-wider border-b border-slate-800 z-10 shadow-sm">
               <tr className="border-b border-slate-800 text-slate-400 font-semibold uppercase tracking-wider">
                 <th className="py-3 px-3 text-center w-12">#</th>
-                <th className="py-3 px-4">Server Name & IP</th>
-                <th className="py-3 px-4">Group / Protocol</th>
-                <th className="py-3 px-4">Downtime Started</th>
-                <th className="py-3 px-4">Recovery Time</th>
-                <th className="py-3 px-4 text-center">Downtime Duration</th>
+                <th className="py-3 px-4">{isId ? "NAMA SERVER & IP" : "Server Name & IP"}</th>
+                <th className="py-3 px-4">{isId ? "GRUP / PROTOKOL" : "Group / Protocol"}</th>
+                <th className="py-3 px-4">{isId ? "WAKTU MULAI DOWN" : "Downtime Started"}</th>
+                <th className="py-3 px-4">{isId ? "WAKTU PEMULIHAN" : "Recovery Time"}</th>
+                <th className="py-3 px-4 text-center">{isId ? "DURASI DOWNTIME" : "Downtime Duration"}</th>
                 <th className="py-3 px-4 text-center">
                   <span className="inline-flex items-center gap-1">
-                    Status
+                    {isId ? "STATUS" : "Status"}
                     <span className="px-1.5 py-0.2 rounded text-[10px] font-mono font-bold bg-slate-800 text-slate-300 border border-slate-700">
                       {downtimeHistories.length}
                     </span>
                   </span>
                 </th>
-                <th className="py-3 px-4">Incident Cause / Notes</th>
-                <th className="py-3 px-4 text-right">Actions</th>
+                <th className="py-3 px-4">{isId ? "PENYEBAB / CATATAN INSIDEN" : "Incident Cause / Notes"}</th>
+                <th className="py-3 px-4 text-right">{isId ? "AKSI" : "Actions"}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-800/60 font-sans">
               {filteredGlobalDowntimeList.length === 0 ? (
                 <tr>
                   <td colSpan={9} className="text-center py-12 text-slate-500 font-mono">
-                    No downtime incident records matching your search filter.
+                    {isId ? "Tidak ada catatan insiden downtime yang sesuai filter pencarian Anda." : "No downtime incident records matching your search filter."}
                   </td>
                 </tr>
               ) : (
@@ -196,7 +202,7 @@ export const DowntimeHistoryTab: React.FC<DowntimeHistoryTabProps> = ({
                     <td className="py-3.5 px-4 font-semibold text-white">
                       <div className="font-bold text-slate-200 flex items-center gap-2">
                         <span>{dt.serverName}</span>
-                        <span className="px-1.5 py-0.2 rounded text-[10px] font-mono font-bold bg-blue-500/10 text-blue-400 border border-blue-500/20" title="Total down incidents for this node">
+                        <span className="px-1.5 py-0.2 rounded text-[10px] font-mono font-bold bg-blue-500/10 text-blue-400 border border-blue-500/20" title={isId ? "Total kejadian down untuk server ini" : "Total down incidents for this node"}>
                           {(downtimeCountByServer.get(dt.serverId || "") || downtimeCountByServer.get(dt.ip || "") || 1)}x Down
                         </span>
                       </div>
@@ -204,7 +210,7 @@ export const DowntimeHistoryTab: React.FC<DowntimeHistoryTabProps> = ({
                     </td>
                     <td className="py-3.5 px-4">
                       <span className="px-2 py-0.5 rounded-md text-[10px] font-semibold bg-slate-800 text-blue-400 uppercase">
-                        {dt.group}
+                        {dt.group || (isId ? "Tanpa Grup" : "Unassigned")}
                       </span>
                       <div className="text-[10px] text-slate-500 font-mono mt-0.5">{dt.monitoringType}</div>
                     </td>
@@ -212,20 +218,20 @@ export const DowntimeHistoryTab: React.FC<DowntimeHistoryTabProps> = ({
                       {formatDateTimeWIB(dt.startTime)}
                     </td>
                     <td className="py-3.5 px-4 font-mono text-slate-300">
-                      {dt.endTime ? formatDateTimeWIB(dt.endTime) : <span className="text-rose-400 italic font-semibold">Active (Ongoing)</span>}
+                      {dt.endTime ? formatDateTimeWIB(dt.endTime) : <span className="text-rose-400 italic font-semibold">{isId ? "Sedang Berlangsung" : "Active (Ongoing)"}</span>}
                     </td>
                     <td className="py-3.5 px-4 text-center font-mono font-bold text-amber-400">
-                      {dt.durationMinutes ? `${dt.durationMinutes} mins` : <LiveDowntimeTimer startTime={dt.startTime} />}
+                      {dt.durationMinutes ? `${dt.durationMinutes} ${isId ? "menit" : "mins"}` : <LiveDowntimeTimer startTime={dt.startTime} />}
                     </td>
                     <td className="py-3.5 px-4 text-center">
                       {dt.status === "ongoing" ? (
                         <span className="px-2.5 py-1 rounded-full text-[10px] font-bold font-mono bg-rose-500/20 text-rose-400 border border-rose-500/30 animate-pulse inline-flex items-center gap-1.5">
                           <span className="w-1.5 h-1.5 rounded-full bg-rose-500 animate-ping"></span>
-                          ONGOING
+                          {isId ? "DOWN (AKTIF)" : "ONGOING"}
                         </span>
                       ) : (
                         <span className="px-2.5 py-1 rounded-full text-[10px] font-bold font-mono bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">
-                          RESOLVED
+                          {isId ? "PULIH" : "RESOLVED"}
                         </span>
                       )}
                     </td>
@@ -236,7 +242,7 @@ export const DowntimeHistoryTab: React.FC<DowntimeHistoryTabProps> = ({
                             type="text"
                             value={editingDowntimeNoteText}
                             onChange={(e) => setEditingDowntimeNoteText(e.target.value)}
-                            placeholder="Incident root cause..."
+                            placeholder={isId ? "Penyebab insiden / catatan..." : "Incident root cause..."}
                             className="bg-slate-900 text-white text-xs px-2.5 py-1 rounded-lg border border-blue-500 focus:outline-none flex-1"
                           />
                           <button
@@ -244,15 +250,15 @@ export const DowntimeHistoryTab: React.FC<DowntimeHistoryTabProps> = ({
                               onSaveIncidentReason(dt.id, editingDowntimeNoteText);
                               setEditingDowntimeNoteId(null);
                             }}
-                            className="p-1 bg-emerald-500/20 text-emerald-400 rounded-lg hover:bg-emerald-500/30 border border-emerald-500/30"
-                            title="Save"
+                            className="p-1 bg-emerald-500/20 text-emerald-400 rounded-lg hover:bg-emerald-500/30 border border-emerald-500/30 cursor-pointer"
+                            title={isId ? "Simpan" : "Save"}
                           >
                             <Save className="w-3.5 h-3.5" />
                           </button>
                           <button
                             onClick={() => setEditingDowntimeNoteId(null)}
-                            className="p-1 bg-slate-800 text-slate-400 rounded-lg hover:bg-slate-700"
-                            title="Cancel"
+                            className="p-1 bg-slate-800 text-slate-400 rounded-lg hover:bg-slate-700 cursor-pointer"
+                            title={isId ? "Batal" : "Cancel"}
                           >
                             ✕
                           </button>
@@ -260,15 +266,15 @@ export const DowntimeHistoryTab: React.FC<DowntimeHistoryTabProps> = ({
                       ) : (
                         <div className="flex items-center justify-between gap-2 group">
                           <span className="text-slate-300 italic text-[11px] truncate">
-                            {dt.incidentReason || <span className="text-slate-600">No notes recorded</span>}
+                            {dt.incidentReason || <span className="text-slate-600">{isId ? "Tidak ada catatan" : "No notes recorded"}</span>}
                           </span>
                           <button
                             onClick={() => {
                               setEditingDowntimeNoteId(dt.id);
                               setEditingDowntimeNoteText(dt.incidentReason || "");
                             }}
-                            className="p-1 text-slate-500 hover:text-amber-400 opacity-0 group-hover:opacity-100 transition-opacity"
-                            title="Edit Incident Note"
+                            className="p-1 text-slate-500 hover:text-amber-400 opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer"
+                            title={isId ? "Ubah Catatan Insiden" : "Edit Incident Note"}
                           >
                             <Pencil className="w-3 h-3" />
                           </button>
@@ -278,8 +284,8 @@ export const DowntimeHistoryTab: React.FC<DowntimeHistoryTabProps> = ({
                     <td className="py-3.5 px-4 text-right">
                       <button
                         onClick={() => onDeleteDowntimeRecord(dt.id)}
-                        className="p-1.5 bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 rounded-lg border border-rose-500/20 transition-colors"
-                        title="Delete Record"
+                        className="p-1.5 bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 rounded-lg border border-rose-500/20 transition-colors cursor-pointer"
+                        title={isId ? "Hapus Catatan" : "Delete Record"}
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>

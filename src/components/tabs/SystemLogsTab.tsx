@@ -1,16 +1,23 @@
 import React, { useState } from "react";
 import { Server, ServerLog } from "../../types";
+import { useLanguage } from "../../i18n";
 import { Search, Server as ServerIcon, Activity } from "lucide-react";
 
 export interface SystemLogsTabProps {
   servers: Server[];
   logs: ServerLog[];
+  currentLanguage?: string;
 }
 
 export const SystemLogsTab: React.FC<SystemLogsTabProps> = ({
   servers,
-  logs
+  logs,
+  currentLanguage
 }) => {
+  const { language } = useLanguage();
+  const activeLang = currentLanguage || language;
+  const isId = activeLang === "id";
+
   const [logSearchQuery, setLogSearchQuery] = useState("");
   const [logFilterLevel, setLogFilterLevel] = useState<"all" | "info" | "warning" | "error">("all");
   const [logFilterServer, setLogFilterServer] = useState<string>("all");
@@ -69,7 +76,7 @@ export const SystemLogsTab: React.FC<SystemLogsTabProps> = ({
               type="text"
               value={logSearchQuery}
               onChange={(e) => setLogSearchQuery(e.target.value)}
-              placeholder="Search logs (e.g. error, server IP, service, event message)..."
+              placeholder={isId ? "Cari log (mis. error, IP server, service, pesan event)..." : "Search logs (e.g. error, server IP, service, event message)..."}
               className="w-full bg-slate-900/90 border border-slate-700/80 rounded-2xl pl-10 pr-4 py-2.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 transition-all font-mono"
             />
             {logSearchQuery && (
@@ -88,9 +95,9 @@ export const SystemLogsTab: React.FC<SystemLogsTabProps> = ({
               onChange={(e) => setLogFilterLevel(e.target.value as any)}
               className="bg-slate-900 text-slate-200 border border-slate-700 rounded-xl px-3 py-2 text-xs font-semibold focus:outline-none focus:border-blue-500 cursor-pointer"
             >
-              <option value="all">All Levels</option>
+              <option value="all">{isId ? "Semua Level" : "All Levels"}</option>
               <option value="info">Info</option>
-              <option value="warning">Warning</option>
+              <option value="warning">{isId ? "Peringatan" : "Warning"}</option>
               <option value="error">Error</option>
             </select>
 
@@ -103,7 +110,7 @@ export const SystemLogsTab: React.FC<SystemLogsTabProps> = ({
                     : "text-slate-400 hover:text-white"
                 }`}
               >
-                Stream Table
+                {isId ? "Tabel Stream" : "Stream Table"}
               </button>
               <button
                 onClick={() => setLogViewMode("terminal")}
@@ -113,7 +120,7 @@ export const SystemLogsTab: React.FC<SystemLogsTabProps> = ({
                     : "text-slate-400 hover:text-white"
                 }`}
               >
-                Terminal Stream
+                {isId ? "Stream Terminal" : "Terminal Stream"}
               </button>
             </div>
           </div>
@@ -124,14 +131,14 @@ export const SystemLogsTab: React.FC<SystemLogsTabProps> = ({
           <div className="flex items-center justify-between">
             <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 font-mono flex items-center gap-1.5">
               <ServerIcon className="w-3.5 h-3.5 text-blue-400" />
-              Filter Target Servers ({connectedServersWithLogs.length} Connected):
+              {isId ? `Filter Server Target (${connectedServersWithLogs.length} Terhubung):` : `Filter Target Servers (${connectedServersWithLogs.length} Connected):`}
             </span>
             {logFilterServer !== "all" && (
               <button
                 onClick={() => setLogFilterServer("all")}
                 className="text-[11px] text-blue-400 hover:text-blue-300 font-semibold underline cursor-pointer"
               >
-                Reset Server Filter
+                {isId ? "Reset Filter Server" : "Reset Server Filter"}
               </button>
             )}
           </div>
@@ -145,7 +152,7 @@ export const SystemLogsTab: React.FC<SystemLogsTabProps> = ({
                   : "bg-slate-900/90 text-slate-400 border-slate-800 hover:text-white hover:border-slate-700"
               }`}
             >
-              <span>All Servers</span>
+              <span>{isId ? "Semua Server" : "All Servers"}</span>
               <span className="text-[10px] px-1.5 py-0.2 rounded-full bg-white/20 text-white font-mono font-bold">
                 {logs.length}
               </span>
@@ -200,19 +207,19 @@ export const SystemLogsTab: React.FC<SystemLogsTabProps> = ({
             <div className="p-3 bg-blue-500/10 rounded-2xl text-blue-400 border border-blue-500/20 shadow-inner">
               <Activity className="w-6 h-6" />
             </div>
-            <h3 className="text-base font-extrabold text-white tracking-tight">Live System Log Stream Table</h3>
+            <h3 className="text-base font-extrabold text-white tracking-tight">{isId ? "Tabel Stream Log Sistem Langsung" : "Live System Log Stream Table"}</h3>
           </div>
 
           <div className="overflow-x-auto overflow-y-auto max-h-[600px] rounded-xl border border-[#30363d] bg-[#161b22]">
             <table className="w-full text-left border-collapse">
               <thead className="sticky top-0 bg-[#18181b] text-[11px] uppercase font-mono tracking-wider text-slate-400 border-b border-slate-800 z-10 shadow-md">
                 <tr>
-                  <th className="py-3 px-4 whitespace-nowrap">Timestamp</th>
-                  <th className="py-3 px-4 whitespace-nowrap">Target Server / Host</th>
-                  <th className="py-3 px-4 whitespace-nowrap">IP Address</th>
-                  <th className="py-3 px-4 whitespace-nowrap">Source Protocol</th>
-                  <th className="py-3 px-4 whitespace-nowrap">Level</th>
-                  <th className="py-3 px-4">Event / Alert Message</th>
+                  <th className="py-3 px-4 whitespace-nowrap">{isId ? "Waktu" : "Timestamp"}</th>
+                  <th className="py-3 px-4 whitespace-nowrap">{isId ? "Server / Host Target" : "Target Server / Host"}</th>
+                  <th className="py-3 px-4 whitespace-nowrap">{isId ? "Alamat IP" : "IP Address"}</th>
+                  <th className="py-3 px-4 whitespace-nowrap">{isId ? "Protokol Asal" : "Source Protocol"}</th>
+                  <th className="py-3 px-4 whitespace-nowrap">{isId ? "Level" : "Level"}</th>
+                  <th className="py-3 px-4">{isId ? "Pesan Event / Peringatan" : "Event / Alert Message"}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-800/60 text-xs font-mono">
@@ -220,7 +227,7 @@ export const SystemLogsTab: React.FC<SystemLogsTabProps> = ({
                   const displayIp = (log as any).ip_address || log.ipAddress || 
                                     servers.find(s => s.id === log.serverId || s.name === log.serverName)?.ip?.split(":")[0] ||
                                     "127.0.0.1";
-                  const displayTime = (log as any).displayTimestamp || (isNaN(new Date(log.timestamp).getTime()) ? log.timestamp : new Date(log.timestamp).toLocaleString());
+                  const displayTime = (log as any).displayTimestamp || (isNaN(new Date(log.timestamp).getTime()) ? log.timestamp : new Date(log.timestamp).toLocaleString(isId ? "id-ID" : "en-US"));
                   const displayLevel = (log as any).rawLevel || log.level?.toUpperCase() || "INFO";
                   const displayProtocol = log.protocol || log.logSource || "SSH JOURNAL REMOTE";
                   const displayServerName = (log as any).server_name || log.serverName || "System Host";
@@ -265,7 +272,7 @@ export const SystemLogsTab: React.FC<SystemLogsTabProps> = ({
                 {filteredLogs.length === 0 && (
                   <tr>
                     <td colSpan={6} className="py-12 text-center text-slate-500 italic">
-                      No server logs matching your current search query or filter.
+                      {isId ? "Tidak ada log server yang cocok dengan pencarian atau filter saat ini." : "No server logs matching your current search query or filter."}
                     </td>
                   </tr>
                 )}
@@ -283,14 +290,14 @@ export const SystemLogsTab: React.FC<SystemLogsTabProps> = ({
                 <span className="w-3 h-3 rounded-full bg-amber-500 block"></span>
                 <span className="w-3 h-3 rounded-full bg-emerald-500 block"></span>
               </div>
-              <span className="text-xs font-mono text-slate-400 ml-4">Terminal Output Stream (Real-Time Output)</span>
+              <span className="text-xs font-mono text-slate-400 ml-4">{isId ? "Stream Output Terminal (Keluaran Waktu Nyata)" : "Terminal Output Stream (Real-Time Output)"}</span>
             </div>
-            <span className="text-xs font-mono font-bold text-emerald-400">Stream Active</span>
+            <span className="text-xs font-mono font-bold text-emerald-400">{isId ? "Stream Aktif" : "Stream Active"}</span>
           </div>
 
           <div className="p-6 bg-black/60 font-mono text-xs text-slate-300 min-h-[450px] max-h-[600px] overflow-y-auto space-y-3">
             {filteredLogs.map((log) => {
-              const displayTime = (log as any).displayTimestamp || (isNaN(new Date(log.timestamp).getTime()) ? log.timestamp : new Date(log.timestamp).toLocaleString());
+              const displayTime = (log as any).displayTimestamp || (isNaN(new Date(log.timestamp).getTime()) ? log.timestamp : new Date(log.timestamp).toLocaleString(isId ? "id-ID" : "en-US"));
               const displayLevel = (log as any).rawLevel || log.level?.toUpperCase() || "INFO";
               const displayServerName = (log as any).server_name || log.serverName || "System Host";
               const displayIp = (log as any).ip_address || log.ipAddress || servers.find(s => s.id === log.serverId || s.name === log.serverName)?.ip?.split(":")[0] || "127.0.0.1";
@@ -312,7 +319,7 @@ export const SystemLogsTab: React.FC<SystemLogsTabProps> = ({
             })}
             {filteredLogs.length === 0 && (
               <div className="text-center py-20 text-slate-500 italic">
-                No server logs found matching active stream filters.
+                {isId ? "Tidak ada log server yang cocok dengan filter stream aktif." : "No server logs found matching active stream filters."}
               </div>
             )}
           </div>

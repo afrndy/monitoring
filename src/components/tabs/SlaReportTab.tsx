@@ -10,6 +10,8 @@ import {
   AlertCircle 
 } from "lucide-react";
 
+import { useLanguage } from "../../i18n";
+
 export interface SlaReportTabProps {
   servers: Server[];
   exclusions: any[];
@@ -39,6 +41,7 @@ export interface SlaReportTabProps {
   handlePrintSlaReport: () => void;
   setEditingServerCommentId: (id: string | null) => void;
   setServerCommentText: (txt: string) => void;
+  currentLanguage?: string;
 }
 
 export const SlaReportTab: React.FC<SlaReportTabProps> = ({
@@ -67,8 +70,12 @@ export const SlaReportTab: React.FC<SlaReportTabProps> = ({
   formatMinutesToDuration,
   handlePrintSlaReport,
   setEditingServerCommentId,
-  setServerCommentText
+  setServerCommentText,
+  currentLanguage
 }) => {
+  const { language } = useLanguage();
+  const activeLang = currentLanguage || language;
+  const isId = activeLang === "id";
   const [isGroupDropdownOpen, setIsGroupDropdownOpen] = useState(false);
 
   return (
@@ -78,10 +85,10 @@ export const SlaReportTab: React.FC<SlaReportTabProps> = ({
         <div>
           <h2 className="text-lg font-bold text-white flex items-center gap-2">
             <FileText className="w-5 h-5 text-blue-400" />
-            Server Cluster SLA Report (PDF Export)
+            {isId ? "Laporan SLA Kluster Server (Ekspor PDF)" : "Server Cluster SLA Report (PDF Export)"}
           </h2>
           <p className="text-xs text-slate-400 mt-1">
-            Formatted with print-optimized stylesheets. Exporting produces an enterprise A4 report layout grouped by cluster.
+            {isId ? "Diformat dengan tata letak siap cetak standar A4 enterprise yang dikelompokkan berdasarkan kluster server." : "Formatted with print-optimized stylesheets. Exporting produces an enterprise A4 report layout grouped by cluster."}
           </p>
         </div>
         <div className="flex flex-wrap gap-3 w-full md:w-auto justify-end shrink-0">
@@ -90,7 +97,7 @@ export const SlaReportTab: React.FC<SlaReportTabProps> = ({
             className="bg-blue-600 hover:bg-blue-500 text-white px-5 py-2.5 rounded-xl flex items-center gap-2 font-semibold text-sm shadow-lg shadow-blue-500/20 cursor-pointer transition-all hover:scale-[1.02]"
           >
             <Printer className="w-4 h-4" />
-            Print Report
+            {isId ? "Cetak Laporan" : "Print Report"}
           </button>
         </div>
       </div>
@@ -100,11 +107,11 @@ export const SlaReportTab: React.FC<SlaReportTabProps> = ({
         <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 pb-3 border-b border-slate-800/60">
           <div className="flex items-center gap-2">
             <Calendar className="w-5 h-5 text-blue-400" />
-            <h3 className="text-sm font-bold text-white">Filter & SLA Report Export Options</h3>
+            <h3 className="text-sm font-bold text-white">{isId ? "Opsi Filter & Ekspor Laporan SLA" : "Filter & SLA Report Export Options"}</h3>
           </div>
           {/* Date Picker Quick Presets */}
           <div className="flex items-center gap-1.5 flex-wrap">
-            <span className="text-[10px] text-slate-500 font-semibold uppercase tracking-wider mr-1">Presets:</span>
+            <span className="text-[10px] text-slate-500 font-semibold uppercase tracking-wider mr-1">{isId ? "Pilihan Cepat:" : "Presets:"}</span>
             <button
               type="button"
               onClick={() => {
@@ -119,7 +126,7 @@ export const SlaReportTab: React.FC<SlaReportTabProps> = ({
               }}
               className="text-[11px] bg-blue-500/10 text-blue-400 hover:bg-blue-500/20 px-2.5 py-1 rounded-lg font-medium transition-colors cursor-pointer border border-blue-500/20"
             >
-              This Month
+              {isId ? "Bulan Ini" : "This Month"}
             </button>
             <button
               type="button"
@@ -136,7 +143,7 @@ export const SlaReportTab: React.FC<SlaReportTabProps> = ({
               }}
               className="text-[11px] bg-slate-800 text-slate-300 hover:bg-slate-700 px-2.5 py-1 rounded-lg font-medium transition-colors cursor-pointer border border-slate-700"
             >
-              Last Month
+              {isId ? "Bulan Lalu" : "Last Month"}
             </button>
             <button
               type="button"
@@ -150,7 +157,7 @@ export const SlaReportTab: React.FC<SlaReportTabProps> = ({
               }}
               className="text-[11px] bg-slate-800 text-slate-300 hover:bg-slate-700 px-2.5 py-1 rounded-lg font-medium transition-colors cursor-pointer border border-slate-700"
             >
-              Last 30 Days
+              {isId ? "30 Hari Terakhir" : "Last 30 Days"}
             </button>
             <button
               type="button"
@@ -162,27 +169,27 @@ export const SlaReportTab: React.FC<SlaReportTabProps> = ({
               }}
               className="text-[11px] bg-slate-800 text-slate-300 hover:bg-slate-700 px-2.5 py-1 rounded-lg font-medium transition-colors cursor-pointer border border-slate-700"
             >
-              This Year
+              {isId ? "Tahun Ini" : "This Year"}
             </button>
           </div>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           <SlaDatePickerInput
-            label="Start Date"
+            label={isId ? "Tanggal Mulai" : "Start Date"}
             value={selectedSlaStartDate}
             onChange={(val) => setSelectedSlaStartDate(val)}
           />
 
           <SlaDatePickerInput
-            label="End Date"
+            label={isId ? "Tanggal Akhir" : "End Date"}
             value={selectedSlaEndDate}
             onChange={(val) => setSelectedSlaEndDate(val)}
           />
 
           {/* Grup Server (Custom Multi-Select) */}
           <div className="space-y-1.5 relative">
-            <label className="text-xs text-slate-400 font-semibold block">Cluster Groups (Multi-Select)</label>
+            <label className="text-xs text-slate-400 font-semibold block">{isId ? "Grup Kluster (Pilih Ganda)" : "Cluster Groups (Multi-Select)"}</label>
             <div className="relative">
               <button
                 type="button"
@@ -191,12 +198,12 @@ export const SlaReportTab: React.FC<SlaReportTabProps> = ({
               >
                 <span className="truncate">
                   {selectedSlaGroups.includes("all")
-                    ? "All Groups"
+                    ? (isId ? "Semua Grup" : "All Groups")
                     : selectedSlaGroups.length === 0
-                    ? "Select Cluster Groups..."
+                    ? (isId ? "Pilih Grup Kluster..." : "Select Cluster Groups...")
                     : selectedSlaGroups.length === 1
                     ? selectedSlaGroups[0]
-                    : `${selectedSlaGroups.length} Groups Selected (${selectedSlaGroups.join(", ")})`}
+                    : `${selectedSlaGroups.length} ${isId ? "Grup Terpilih" : "Groups Selected"} (${selectedSlaGroups.join(", ")})`}
                 </span>
                 <ChevronDown className={`w-4 h-4 text-slate-400 shrink-0 transition-transform ${isGroupDropdownOpen ? "rotate-180" : ""}`} />
               </button>
@@ -221,7 +228,7 @@ export const SlaReportTab: React.FC<SlaReportTabProps> = ({
                         }}
                         className="rounded border-slate-700 text-blue-600 focus:ring-blue-500 bg-slate-900 w-4 h-4 cursor-pointer"
                       />
-                      <span>All Groups</span>
+                      <span>{isId ? "Semua Grup" : "All Groups"}</span>
                     </label>
                     <div className="border-t border-slate-800 my-1" />
                     {Array.from(new Set(servers.map(s => s.group))).filter(Boolean).map(groupName => {
@@ -265,7 +272,11 @@ export const SlaReportTab: React.FC<SlaReportTabProps> = ({
         <div className="text-[10px] text-slate-500 leading-normal bg-black/20 p-3 rounded-2xl border border-slate-800/50 flex items-center gap-2">
           <Info className="w-4 h-4 text-blue-400 shrink-0" />
           <span>
-            Click on <strong>Start Date / End Date</strong> to open interactive calendars, or use quick presets (<em>This Month, Last Month, Last 30 Days, This Year</em>). Total selected timeframe: <strong>{Math.max(1, Math.ceil((new Date(selectedSlaEndDate).getTime() - new Date(selectedSlaStartDate).getTime()) / (1000 * 60 * 60 * 24)) + 1)} days ({formatMinutesToDuration(slaTotalMinutes)})</strong>.
+            {isId ? (
+              <>Klik <strong>Tanggal Mulai / Tanggal Akhir</strong> untuk memilih rentang kalender, atau gunakan pilihan cepat (<em>Bulan Ini, Bulan Lalu, 30 Hari Terakhir, Tahun Ini</em>). Total rentang waktu terpilih: <strong>{Math.max(1, Math.ceil((new Date(selectedSlaEndDate).getTime() - new Date(selectedSlaStartDate).getTime()) / (1000 * 60 * 60 * 24)) + 1)} hari ({formatMinutesToDuration(slaTotalMinutes)})</strong>.</>
+            ) : (
+              <>Click on <strong>Start Date / End Date</strong> to open interactive calendars, or use quick presets (<em>This Month, Last Month, Last 30 Days, This Year</em>). Total selected timeframe: <strong>{Math.max(1, Math.ceil((new Date(selectedSlaEndDate).getTime() - new Date(selectedSlaStartDate).getTime()) / (1000 * 60 * 60 * 24)) + 1)} days ({formatMinutesToDuration(slaTotalMinutes)})</strong>.</>
+            )}
           </span>
         </div>
       </div>
@@ -276,17 +287,17 @@ export const SlaReportTab: React.FC<SlaReportTabProps> = ({
           {/* Header Report */}
           <div className="border-b-2 border-slate-800 pb-6 flex flex-col sm:flex-row justify-between items-start gap-4">
             <div>
-              <h2 className="text-2xl font-extrabold text-slate-900 uppercase tracking-tight">Server Infrastructure Availability SLA Report</h2>
-              <p className="text-xs text-slate-600 mt-1 font-mono">Generated automatically by ServerGuard Suite System</p>
+              <h2 className="text-2xl font-extrabold text-slate-900 uppercase tracking-tight">{isId ? "Laporan SLA Ketersediaan Infrastruktur Server" : "Server Infrastructure Availability SLA Report"}</h2>
+              <p className="text-xs text-slate-600 mt-1 font-mono">{isId ? "Dihasilkan secara otomatis oleh Sistem ServerGuard Suite" : "Generated automatically by ServerGuard Suite System"}</p>
               <div className="mt-2 space-y-0.5 text-xs text-slate-600 font-medium">
-                <p>SLA Period: <span className="font-bold text-slate-800">{new Date(selectedSlaStartDate).toLocaleDateString("en-US", { day: "numeric", month: "long", year: "numeric" })} to {new Date(selectedSlaEndDate).toLocaleDateString("en-US", { day: "numeric", month: "long", year: "numeric" })}</span></p>
-                <p>Cluster Groups: <span className="font-bold text-slate-800">{selectedSlaGroups.includes("all") ? "All Groups" : selectedSlaGroups.join(", ")}</span></p>
-                <p>Print Date: {new Date().toLocaleDateString("en-US", { weekday: "long", year: "numeric", month: "long", day: "numeric" })}</p>
+                <p>{isId ? "Periode SLA:" : "SLA Period:"} <span className="font-bold text-slate-800">{new Date(selectedSlaStartDate).toLocaleDateString(isId ? "id-ID" : "en-US", { day: "numeric", month: "long", year: "numeric" })} {isId ? "sampai" : "to"} {new Date(selectedSlaEndDate).toLocaleDateString(isId ? "id-ID" : "en-US", { day: "numeric", month: "long", year: "numeric" })}</span></p>
+                <p>{isId ? "Grup Kluster:" : "Cluster Groups:"} <span className="font-bold text-slate-800">{selectedSlaGroups.includes("all") ? (isId ? "Semua Grup" : "All Groups") : selectedSlaGroups.join(", ")}</span></p>
+                <p>{isId ? "Tanggal Cetak:" : "Print Date:"} {new Date().toLocaleDateString(isId ? "id-ID" : "en-US", { weekday: "long", year: "numeric", month: "long", day: "numeric" })}</p>
               </div>
             </div>
             <div className="text-right font-mono">
               <div className="text-3xl font-bold text-blue-600">{filteredAverageSla}%</div>
-              <p className="text-[10px] text-slate-500 font-semibold uppercase tracking-wider">Average System Availability (%)</p>
+              <p className="text-[10px] text-slate-500 font-semibold uppercase tracking-wider">{isId ? "Rata-rata Ketersediaan Sistem (%)" : "Average System Availability (%)"}</p>
             </div>
           </div>
 
@@ -294,13 +305,13 @@ export const SlaReportTab: React.FC<SlaReportTabProps> = ({
           {selectedSlaGroups.includes("all") && (
             <div className="bg-slate-50 p-4 rounded-xl border border-slate-200 text-xs font-mono text-slate-700 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="font-bold text-slate-900">Data Center Availability Formula:</span>
+                <span className="font-bold text-slate-900">{isId ? "Rumus Ketersediaan Data Center:" : "Data Center Availability Formula:"}</span>
                 <span className="inline-block whitespace-nowrap text-blue-700 font-bold text-sm bg-blue-50 px-2.5 py-1 rounded border border-blue-200">% L_dc = ((x - dt) / x) × 100%</span>
               </div>
               <div className="text-[11px] text-slate-600 leading-snug">
-                <strong>Formula Notes:</strong><br />
-                • <strong>x</strong> = {Math.max(1, Math.ceil((new Date(selectedSlaEndDate).getTime() - new Date(selectedSlaStartDate).getTime()) / (1000 * 60 * 60 * 24)) + 1) * 24} Hours (Operational period duration)<br />
-                • <strong>dt</strong> = Total downtime duration in period (Hours)
+                <strong>{isId ? "Keterangan Rumus:" : "Formula Notes:"}</strong><br />
+                • <strong>x</strong> = {Math.max(1, Math.ceil((new Date(selectedSlaEndDate).getTime() - new Date(selectedSlaStartDate).getTime()) / (1000 * 60 * 60 * 24)) + 1) * 24} {isId ? "Jam (Total durasi periode operasional)" : "Hours (Operational period duration)"}<br />
+                • <strong>dt</strong> = {isId ? "Total durasi downtime dalam periode (Jam)" : "Total downtime duration in period (Hours)"}
               </div>
             </div>
           )}
@@ -318,22 +329,22 @@ export const SlaReportTab: React.FC<SlaReportTabProps> = ({
                   <div className="flex flex-col sm:flex-row justify-between items-start sm:items-end border-b border-slate-300 pb-1">
                     <h3 className="font-extrabold text-slate-800 text-sm uppercase tracking-wide">{groupName}</h3>
                     <div className="text-xs space-x-4">
-                      <span className="font-semibold text-blue-600">Gross Avg: {parseFloat(groupAvgGrossSla.toFixed(4))}%</span>
-                      <span className="font-bold text-emerald-600">Net Avg: {parseFloat(groupAvgNetSla.toFixed(4))}%</span>
+                      <span className="font-semibold text-blue-600">{isId ? "Rata-rata Kotor:" : "Gross Avg:"} {parseFloat(groupAvgGrossSla.toFixed(4))}%</span>
+                      <span className="font-bold text-emerald-600">{isId ? "Rata-rata Bersih:" : "Net Avg:"} {parseFloat(groupAvgNetSla.toFixed(4))}%</span>
                     </div>
                   </div>
 
                   <table className="w-full text-xs text-left">
                     <thead>
                       <tr className="bg-slate-100 text-slate-700 font-bold border-b border-slate-300">
-                        <th className="py-2 px-3">Server Node Name</th>
-                        <th className="py-2 px-3">IP Address</th>
-                        <th className="py-2 px-3 text-center">Total Hours (x)</th>
-                        <th className="py-2 px-3 text-center">Downtime (dt)</th>
-                        <th className="py-2 px-3 text-center">Gross SLA %</th>
-                        <th className="py-2 px-3 text-center">Approved Exclusions (Minutes)</th>
-                        <th className="py-2 px-3 text-center">Exclusion Status</th>
-                        <th className="py-2 px-3 text-right">Adjusted Net SLA (%)</th>
+                        <th className="py-2 px-3">{isId ? "Nama Server Node" : "Server Node Name"}</th>
+                        <th className="py-2 px-3">{isId ? "Alamat IP" : "IP Address"}</th>
+                        <th className="py-2 px-3 text-center">{isId ? "Total Jam (x)" : "Total Hours (x)"}</th>
+                        <th className="py-2 px-3 text-center">{isId ? "Downtime (dt)" : "Downtime (dt)"}</th>
+                        <th className="py-2 px-3 text-center">{isId ? "SLA Kotor %" : "Gross SLA %"}</th>
+                        <th className="py-2 px-3 text-center">{isId ? "Pengecualian Disetujui (Menit)" : "Approved Exclusions (Minutes)"}</th>
+                        <th className="py-2 px-3 text-center">{isId ? "Status Pengecualian" : "Exclusion Status"}</th>
+                        <th className="py-2 px-3 text-right">{isId ? "SLA Bersih Disesuaikan (%)" : "Adjusted Net SLA (%)"}</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-200">
@@ -360,19 +371,19 @@ export const SlaReportTab: React.FC<SlaReportTabProps> = ({
                                       data-html2canvas-ignore="true"
                                       className="print:hidden text-[9px] bg-amber-500/10 text-amber-600 hover:bg-amber-500/20 px-2 py-0.5 rounded font-bold cursor-pointer transition-colors"
                                     >
-                                      + Incident Note
+                                      {isId ? "+ Catatan Insiden" : "+ Incident Note"}
                                     </button>
                                   )}
                                 </div>
                               </td>
                               <td className="py-2.5 px-3 font-mono">{s.ip}</td>
-                              <td className="py-2.5 px-3 text-center font-mono text-slate-700 font-semibold">{totalPeriodHours} Hours</td>
+                              <td className="py-2.5 px-3 text-center font-mono text-slate-700 font-semibold">{totalPeriodHours} {isId ? "Jam" : "Hours"}</td>
                               <td className={`py-2.5 px-3 text-center font-medium ${downtimeMins > 0 ? "text-amber-700 font-bold" : "text-slate-400"}`}>
                                 {formatMinutesToDuration(downtimeMins)}
                               </td>
                               <td className="py-2.5 px-3 text-center font-mono text-blue-600 font-medium">{grossPercent}%</td>
                               <td className={`py-2.5 px-3 text-center font-mono text-xs font-semibold ${excludedMins > 0 ? "text-emerald-700 font-bold" : "text-slate-400"}`}>
-                                {excludedMins > 0 ? `${excludedMins} mins` : "0 mins"}
+                                {excludedMins > 0 ? `${excludedMins} ${isId ? "menit" : "mins"}` : (isId ? "0 menit" : "0 mins")}
                               </td>
                               <td className="py-2.5 px-4 text-center">
                                 {sEx ? (
@@ -380,7 +391,7 @@ export const SlaReportTab: React.FC<SlaReportTabProps> = ({
                                     sEx.status === "approved" ? "bg-emerald-100 text-emerald-800 border border-emerald-200" :
                                     sEx.status === "pending" ? "bg-amber-100 text-amber-800 border border-amber-200" : "bg-rose-100 text-rose-800 border border-rose-200"
                                   }`}>
-                                    {sEx.status.toUpperCase()}
+                                    {sEx.status === "approved" ? (isId ? "DISETUJUI" : "APPROVED") : sEx.status === "pending" ? (isId ? "MENUNGGU" : "PENDING") : (isId ? "DITOLAK" : "REJECTED")}
                                   </span>
                                 ) : (
                                   <span className="text-slate-400">-</span>
@@ -395,7 +406,7 @@ export const SlaReportTab: React.FC<SlaReportTabProps> = ({
                                 <td colSpan={8} className="py-2 px-3 text-[11px] text-amber-800 italic border-b border-slate-200">
                                   <div className="flex justify-between items-center">
                                     <div className="flex items-center gap-1.5 leading-normal">
-                                      <span className="font-bold uppercase tracking-wider text-[8px] bg-amber-100 text-amber-700 px-1.5 py-0.5 rounded shrink-0 not-italic">Incident Note:</span>
+                                      <span className="font-bold uppercase tracking-wider text-[8px] bg-amber-100 text-amber-700 px-1.5 py-0.5 rounded shrink-0 not-italic">{isId ? "Catatan Insiden:" : "Incident Note:"}</span>
                                       <span>"{s.incidentComment}"</span>
                                     </div>
                                     <button
@@ -407,7 +418,7 @@ export const SlaReportTab: React.FC<SlaReportTabProps> = ({
                                       data-html2canvas-ignore="true"
                                       className="print:hidden text-blue-600 hover:text-blue-800 text-[10px] font-bold cursor-pointer"
                                     >
-                                      Edit
+                                      {isId ? "Ubah" : "Edit"}
                                     </button>
                                   </div>
                                 </td>
@@ -426,12 +437,14 @@ export const SlaReportTab: React.FC<SlaReportTabProps> = ({
                 <div className="w-14 h-14 bg-amber-100 text-amber-600 rounded-2xl flex items-center justify-center mx-auto mb-3 shadow-sm">
                   <AlertCircle className="w-7 h-7" />
                 </div>
-                <h3 className="text-base font-extrabold text-slate-800 uppercase tracking-wide">No Data Found</h3>
+                <h3 className="text-base font-extrabold text-slate-800 uppercase tracking-wide">{isId ? "Data Tidak Ditemukan" : "No Data Found"}</h3>
                 <p className="text-xs text-slate-600 max-w-lg mx-auto mt-1.5 leading-relaxed">
-                  The selected server nodes or cluster groups were not registered or operational during the chosen period from <strong>{new Date(selectedSlaStartDate).toLocaleDateString("en-US", { day: "numeric", month: "long", year: "numeric" })} to {new Date(selectedSlaEndDate).toLocaleDateString("en-US", { day: "numeric", month: "long", year: "numeric" })}</strong>.
+                  {isId 
+                    ? <>Node server atau grup kluster yang dipilih belum terdaftar atau belum beroperasi selama periode dari <strong>{new Date(selectedSlaStartDate).toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" })} sampai {new Date(selectedSlaEndDate).toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" })}</strong>.</>
+                    : <>The selected server nodes or cluster groups were not registered or operational during the chosen period from <strong>{new Date(selectedSlaStartDate).toLocaleDateString("en-US", { day: "numeric", month: "long", year: "numeric" })} to {new Date(selectedSlaEndDate).toLocaleDateString("en-US", { day: "numeric", month: "long", year: "numeric" })}</strong>.</>}
                 </p>
                 <div className="mt-3 inline-block bg-amber-100/80 text-amber-800 text-[11px] font-mono px-3 py-1 rounded-lg border border-amber-300/80 font-semibold">
-                  Selected period precedes registered node setup date.
+                  {isId ? "Periode yang dipilih mendahului tanggal pendaftaran node server." : "Selected period precedes registered node setup date."}
                 </div>
               </div>
             )}
@@ -440,37 +453,37 @@ export const SlaReportTab: React.FC<SlaReportTabProps> = ({
           {/* Summary calculations block */}
           {filteredSlaServers.length > 0 && (
             <div className="bg-slate-50 p-5 rounded-2xl border border-slate-200 space-y-3">
-              <h4 className="text-xs font-bold text-slate-800 uppercase tracking-wider font-sans">Transparent Reliability Analysis Summary (SLA & KPI Comparison)</h4>
+              <h4 className="text-xs font-bold text-slate-800 uppercase tracking-wider font-sans">{isId ? "Ringkasan Analisis Keandalan Transparan (Perbandingan SLA & KPI)" : "Transparent Reliability Analysis Summary (SLA & KPI Comparison)"}</h4>
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
                 
                 <div className="p-3.5 bg-white rounded-xl border border-slate-200 space-y-1">
-                  <span className="text-slate-500 block font-medium">Gross SLA (Unadjusted Actual)</span>
+                  <span className="text-slate-500 block font-medium">{isId ? "SLA Kotor (Aktual Tanpa Penyesuaian)" : "Gross SLA (Unadjusted Actual)"}</span>
                   <div className="flex items-baseline gap-2">
                     <span className="text-lg font-extrabold text-blue-600 font-mono">
                       {filteredAverageGrossSla.toFixed(2)}%
                     </span>
-                    <span className="text-slate-400">Availability</span>
+                    <span className="text-slate-400">{isId ? "Ketersediaan" : "Availability"}</span>
                   </div>
                   <span className="text-[10px] text-slate-400 block leading-normal">
-                    Physical infrastructure actual uptime without excluding force majeure or planned maintenance.
+                    {isId ? "Uptime aktual infrastruktur fisik tanpa mengecualikan force majeure atau pemeliharaan terjadwal." : "Physical infrastructure actual uptime without excluding force majeure or planned maintenance."}
                   </span>
                 </div>
 
                 <div className="p-3.5 bg-white rounded-xl border border-slate-200 space-y-1">
-                  <span className="text-slate-500 block font-medium">Net SLA (Official KPI Score)</span>
+                  <span className="text-slate-500 block font-medium">{isId ? "SLA Bersih (Skor KPI Resmi)" : "Net SLA (Official KPI Score)"}</span>
                   <div className="flex items-baseline gap-2">
                     <span className="text-lg font-extrabold text-emerald-600 font-mono">
                       {filteredAverageNetSla.toFixed(2)}%
                     </span>
-                    <span className="text-slate-400">KPI Score</span>
+                    <span className="text-slate-400">{isId ? "Skor KPI" : "KPI Score"}</span>
                   </div>
                   <span className="text-[10px] text-slate-400 block leading-normal">
-                    Final KPI availability score after incorporating managerial approved SLA downtime exclusions.
+                    {isId ? "Skor akhir ketersediaan KPI setelah memperhitungkan pengecualian downtime SLA yang disetujui manajer." : "Final KPI availability score after incorporating managerial approved SLA downtime exclusions."}
                   </span>
                 </div>
 
                 <div className="p-3.5 bg-white rounded-xl border border-slate-200 space-y-1">
-                  <span className="text-slate-500 block font-medium font-sans">Average Downtime</span>
+                  <span className="text-slate-500 block font-medium font-sans">{isId ? "Rata-rata Downtime" : "Average Downtime"}</span>
                   <div className="flex items-baseline gap-2">
                     <span className="text-lg font-extrabold text-amber-600 font-mono">
                       {filteredAverageDowntimePercent}%
@@ -480,7 +493,7 @@ export const SlaReportTab: React.FC<SlaReportTabProps> = ({
                     </span>
                   </div>
                   <span className="text-[10px] text-slate-400 block leading-normal">
-                    Average system outage duration based on selected date range telemetry.
+                    {isId ? "Rata-rata durasi pemadaman sistem berdasarkan rentang tanggal telemetri yang dipilih." : "Average system outage duration based on selected date range telemetry."}
                   </span>
                 </div>
 
@@ -491,12 +504,12 @@ export const SlaReportTab: React.FC<SlaReportTabProps> = ({
           {/* Sign-off bottom area */}
           <div className="pt-12 flex justify-between items-end text-xs text-slate-500">
             <div>
-              <p className="font-semibold text-slate-700">IT Infrastructure & Systems Group</p>
-              <p className="mt-1">ServerGuard Monitoring Platform</p>
+              <p className="font-semibold text-slate-700">{isId ? "Tim Infrastruktur IT & Sistem" : "IT Infrastructure & Systems Group"}</p>
+              <p className="mt-1">{isId ? "Platform Monitoring ServerGuard" : "ServerGuard Monitoring Platform"}</p>
             </div>
             <div className="text-right">
-              <p className="italic">Synchronized in real-time via telemetry poller</p>
-              <p className="mt-1 text-[10px] text-slate-400">Document ID: SLA-REP-{Date.now().toString().slice(-6)}</p>
+              <p className="italic">{isId ? "Disinkronkan secara real-time via poller telemetri" : "Synchronized in real-time via telemetry poller"}</p>
+              <p className="mt-1 text-[10px] text-slate-400">{isId ? "ID Dokumen:" : "Document ID:"} SLA-REP-{Date.now().toString().slice(-6)}</p>
             </div>
           </div>
 

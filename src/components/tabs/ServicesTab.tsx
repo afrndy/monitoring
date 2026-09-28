@@ -1,6 +1,7 @@
 import React from "react";
 import { Server } from "../../types";
 import { Server as ServerIcon, RefreshCw } from "lucide-react";
+import { useLanguage } from "../../i18n";
 
 export interface ServicesTabProps {
   servers: Server[];
@@ -9,6 +10,7 @@ export interface ServicesTabProps {
   setSelectedServiceFilterServer: (id: string) => void;
   isScanningServices: boolean;
   handleScanRealServices: () => void;
+  currentLanguage?: string;
 }
 
 export const ServicesTab: React.FC<ServicesTabProps> = ({
@@ -17,25 +19,30 @@ export const ServicesTab: React.FC<ServicesTabProps> = ({
   selectedServiceFilterServer,
   setSelectedServiceFilterServer,
   isScanningServices,
-  handleScanRealServices
+  handleScanRealServices,
+  currentLanguage
 }) => {
-    const connectedServers = servers.filter(srv => !srv.isInactive && (srv.status === "online" || srv.status === "warning"));
-    const connectedServerIds = new Set(connectedServers.map(s => s.id));
+  const { language } = useLanguage();
+  const activeLang = currentLanguage || language;
+  const isId = activeLang === "id";
 
-    const filteredServices = services.filter(svc => {
-      if (selectedServiceFilterServer === "all") {
-        if (!svc.serverId) return true;
-        return connectedServerIds.has(svc.serverId) || connectedServers.some(s => s.name.toLowerCase().includes((svc.serverName || "").toLowerCase()) || s.ip.includes(svc.serverName || ""));
-      }
+  const connectedServers = servers.filter(srv => !srv.isInactive && (srv.status === "online" || srv.status === "warning"));
+  const connectedServerIds = new Set(connectedServers.map(s => s.id));
 
-      const matchServer = servers.find(s => s.id === selectedServiceFilterServer);
-      if (!matchServer) return true;
+  const filteredServices = services.filter(svc => {
+    if (selectedServiceFilterServer === "all") {
+      if (!svc.serverId) return true;
+      return connectedServerIds.has(svc.serverId) || connectedServers.some(s => s.name.toLowerCase().includes((svc.serverName || "").toLowerCase()) || s.ip.includes(svc.serverName || ""));
+    }
 
-      return svc.serverId === matchServer.id || 
-        (svc.serverName || "").toLowerCase().includes(matchServer.name.toLowerCase()) ||
-        (svc.serverIp || "").includes(matchServer.ip.split(":")[0]) ||
-        (svc.serverName || "").includes(matchServer.ip.split(":")[0]);
-    });
+    const matchServer = servers.find(s => s.id === selectedServiceFilterServer);
+    if (!matchServer) return true;
+
+    return svc.serverId === matchServer.id || 
+      (svc.serverName || "").toLowerCase().includes(matchServer.name.toLowerCase()) ||
+      (svc.serverIp || "").includes(matchServer.ip.split(":")[0]) ||
+      (svc.serverName || "").includes(matchServer.ip.split(":")[0]);
+  });
 
   return (
     <div id="tab-services-content" className="space-y-6">
@@ -44,7 +51,7 @@ export const ServicesTab: React.FC<ServicesTabProps> = ({
           <div className="flex items-center justify-between">
             <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 font-mono flex items-center gap-1.5">
               <ServerIcon className="w-3.5 h-3.5 text-blue-400" />
-              Filter Services ({connectedServers.length} Connected Servers):
+              {isId ? `Filter Layanan (${connectedServers.length} Server Terkoneksi):` : `Filter Services (${connectedServers.length} Connected Servers):`}
             </span>
             <div className="flex items-center gap-3">
               {selectedServiceFilterServer !== "all" && (
@@ -52,17 +59,17 @@ export const ServicesTab: React.FC<ServicesTabProps> = ({
                   onClick={() => setSelectedServiceFilterServer("all")}
                   className="text-[11px] text-blue-400 hover:text-blue-300 font-semibold underline cursor-pointer"
                 >
-                  Reset Filter
+                  {isId ? "Reset Filter" : "Reset Filter"}
                 </button>
               )}
               <button 
                 onClick={handleScanRealServices}
                 disabled={isScanningServices}
                 className="bg-blue-600 hover:bg-blue-500 !text-white px-3.5 py-1.5 rounded-xl flex items-center justify-center gap-2 font-semibold text-xs shadow-lg shadow-blue-500/20 cursor-pointer transition-all active:scale-95 disabled:opacity-50"
-                title="Scan Live Service States via SSH"
+                title={isId ? "Pindai Status Layanan Langsung via SSH" : "Scan Live Service States via SSH"}
               >
                 <RefreshCw className={`w-3.5 h-3.5 ${isScanningServices ? "animate-spin" : ""}`} />
-                {isScanningServices ? "Scanning SSH..." : "Scan Services (SSH)"}
+                {isScanningServices ? (isId ? "Memindai SSH..." : "Scanning SSH...") : (isId ? "Pindai Layanan (SSH)" : "Scan Services (SSH)")}
               </button>
             </div>
           </div>
@@ -76,7 +83,7 @@ export const ServicesTab: React.FC<ServicesTabProps> = ({
                   : "bg-slate-900/90 text-slate-400 border-slate-800 hover:text-white hover:border-slate-700"
               }`}
             >
-              <span>All Connected Servers</span>
+              <span>{isId ? "Semua Server Terkoneksi" : "All Connected Servers"}</span>
               <span className={`text-[10px] px-2 py-0.5 rounded-full font-mono font-bold leading-none ${
                 selectedServiceFilterServer === "all"
                   ? "bg-black/30 text-white border border-white/20"
@@ -135,11 +142,11 @@ export const ServicesTab: React.FC<ServicesTabProps> = ({
             <div className="flex items-center gap-2">
               <div className="w-2.5 h-2.5 rounded-full bg-blue-400"></div>
               <h3 className="text-sm font-bold text-white uppercase tracking-wider font-mono">
-                Systemd Services Status ({filteredServices.length} Tracked Services)
+                {isId ? `Status Layanan Systemd (${filteredServices.length} Layanan Terpantau)` : `Systemd Services Status (${filteredServices.length} Tracked Services)`}
               </h3>
             </div>
             <span className="text-xs text-slate-400 font-mono">
-              Live SSH Telemetry
+              {isId ? "Telemetri Langsung SSH" : "Live SSH Telemetry"}
             </span>
           </div>
 
@@ -147,11 +154,11 @@ export const ServicesTab: React.FC<ServicesTabProps> = ({
             <table className="w-full text-left border-collapse">
               <thead>
                 <tr className="bg-slate-950/60 text-[11px] font-mono font-bold text-slate-400 border-b border-slate-800 uppercase tracking-wider">
-                  <th className="py-3.5 px-5">STATUS</th>
-                  <th className="py-3.5 px-5">SYSTEMD SERVICE UNIT</th>
-                  <th className="py-3.5 px-5">DESCRIPTION / SERVICE ROLE</th>
-                  <th className="py-3.5 px-5">TARGET HOST SERVER</th>
-                  <th className="py-3.5 px-5 text-right">LAST CHECKED</th>
+                  <th className="py-3.5 px-5">{isId ? "STATUS" : "STATUS"}</th>
+                  <th className="py-3.5 px-5">{isId ? "UNIT LAYANAN SYSTEMD" : "SYSTEMD SERVICE UNIT"}</th>
+                  <th className="py-3.5 px-5">{isId ? "DESKRIPSI / PERAN LAYANAN" : "DESCRIPTION / SERVICE ROLE"}</th>
+                  <th className="py-3.5 px-5">{isId ? "HOST SERVER TARGET" : "TARGET HOST SERVER"}</th>
+                  <th className="py-3.5 px-5 text-right">{isId ? "TERAKHIR DIPERIKSA" : "LAST CHECKED"}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-800/60 text-xs font-medium">
@@ -167,7 +174,7 @@ export const ServicesTab: React.FC<ServicesTabProps> = ({
                           "bg-amber-500/10 text-amber-400 border border-amber-500/20"
                         }`}>
                           <span className={`w-1.5 h-1.5 rounded-full ${isRunning ? "bg-blue-400" : "bg-rose-400 animate-pulse"}`}></span>
-                          {status} ({svc.subState || "running"})
+                          {isRunning ? (isId ? "BERJALAN" : "RUNNING") : status === "failed" ? (isId ? "GAGAL" : "FAILED") : status} ({svc.subState || "running"})
                         </span>
                       </td>
                       <td className="py-3.5 px-5 whitespace-nowrap font-mono font-bold text-white">
@@ -179,11 +186,11 @@ export const ServicesTab: React.FC<ServicesTabProps> = ({
                       <td className="py-3.5 px-5 whitespace-nowrap">
                         <div className="flex items-center gap-2">
                           <ServerIcon className="w-3.5 h-3.5 text-blue-400" />
-                          <span className="font-semibold text-slate-200">{svc.serverName || svc.serverIp || "Cluster Node"}</span>
+                          <span className="font-semibold text-slate-200">{svc.serverName || svc.serverIp || (isId ? "Node Kluster" : "Cluster Node")}</span>
                         </div>
                       </td>
                       <td className="py-3.5 px-5 whitespace-nowrap text-right font-mono text-slate-400 text-[11px]">
-                        {svc.lastChecked ? new Date(svc.lastChecked).toLocaleTimeString() : "Just Now"}
+                        {svc.lastChecked ? new Date(svc.lastChecked).toLocaleTimeString(isId ? "id-ID" : "en-US") : (isId ? "Baru Saja" : "Just Now")}
                       </td>
                     </tr>
                   );
@@ -191,7 +198,9 @@ export const ServicesTab: React.FC<ServicesTabProps> = ({
                 {filteredServices.length === 0 && (
                   <tr>
                     <td colSpan={5} className="text-center py-12 text-slate-500">
-                      No services scanned on this connected server. Click "Scan Services (SSH)" to probe live daemon states.
+                      {isId 
+                        ? 'Belum ada layanan yang terpindai di server ini. Klik "Pindai Layanan (SSH)" untuk memeriksa status daemon secara langsung.'
+                        : 'No services scanned on this connected server. Click "Scan Services (SSH)" to probe live daemon states.'}
                     </td>
                   </tr>
                 )}

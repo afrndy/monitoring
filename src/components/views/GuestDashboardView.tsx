@@ -46,17 +46,24 @@ import {
   HardDrive,
   Radio
 } from "lucide-react";
+import { useLanguage } from "../../i18n";
 
 export interface GuestDashboardViewProps {
   servers: Server[];
   currentUser?: AppUser | null;
   onLogout: () => void;
+  currentLanguage?: string;
 }
 
 export const GuestDashboardView: React.FC<GuestDashboardViewProps> = ({
   servers,
-  onLogout
+  onLogout,
+  currentLanguage
 }) => {
+  const { language } = useLanguage();
+  const activeLang = currentLanguage || language;
+  const isId = activeLang === "id";
+
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedGroup, setSelectedGroup] = useState<string>("all");
   const [selectedProtocol, setSelectedProtocol] = useState<string>("all");
@@ -186,7 +193,7 @@ export const GuestDashboardView: React.FC<GuestDashboardViewProps> = ({
           type="button"
           onClick={toggleGuestTheme}
           className="p-2.5 bg-slate-900/80 hover:bg-slate-800 rounded-xl border border-slate-800 text-slate-300 hover:text-white transition-all cursor-pointer flex items-center justify-center shadow-sm"
-          title={guestTheme === "light" ? "Switch to Dark Mode" : "Switch to Light Mode"}
+          title={guestTheme === "light" ? (isId ? "Ganti ke Mode Gelap" : "Switch to Dark Mode") : (isId ? "Ganti ke Mode Terang" : "Switch to Light Mode")}
         >
           {guestTheme === "light" ? (
             <Moon className="w-4 h-4 text-blue-400" />
@@ -198,10 +205,10 @@ export const GuestDashboardView: React.FC<GuestDashboardViewProps> = ({
         <button
           onClick={onLogout}
           className="flex items-center gap-2 px-4 py-2 bg-blue-600 hover:bg-blue-500 active:scale-95 text-white rounded-xl text-xs font-bold transition-all cursor-pointer shadow-md shadow-blue-500/20"
-          title="Exit Guest Mode for Administrator Sign-In"
+          title={isId ? "Keluar Mode Tamu untuk Masuk Administrator" : "Exit Guest Mode for Administrator Sign-In"}
         >
           <Key className="w-3.5 h-3.5" />
-          <span>Sign In</span>
+          <span>{isId ? "Masuk" : "Sign In"}</span>
         </button>
       </div>
 
@@ -211,9 +218,9 @@ export const GuestDashboardView: React.FC<GuestDashboardViewProps> = ({
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           <div className="bg-[#141416] p-5 rounded-2xl border border-slate-800 flex items-center justify-between shadow-xl shadow-black/40">
             <div>
-              <p className="text-xs font-semibold text-slate-400 uppercase tracking-wider">Active Nodes</p>
-              <p className="text-2xl font-black text-white mt-1">{totalServers} <span className="text-xs font-normal text-slate-400">Nodes</span></p>
-              <p className="text-[10px] text-slate-500 mt-1">Connected in monitoring network</p>
+              <p className="text-xs font-semibold text-slate-400 uppercase tracking-wider">{isId ? "Node Aktif" : "Active Nodes"}</p>
+              <p className="text-2xl font-black text-white mt-1">{totalServers} <span className="text-xs font-normal text-slate-400">Node</span></p>
+              <p className="text-[10px] text-slate-500 mt-1">{isId ? "Terhubung dalam jaringan monitoring" : "Connected in monitoring network"}</p>
             </div>
             <div className="w-11 h-11 bg-blue-500/10 rounded-xl flex items-center justify-center border border-blue-500/20 text-blue-400">
               <ServerIcon className="w-5.5 h-5.5" />
@@ -225,13 +232,13 @@ export const GuestDashboardView: React.FC<GuestDashboardViewProps> = ({
             className="bg-[#141416] p-5 rounded-2xl border border-slate-800/80 hover:border-rose-500/40 flex items-center justify-between shadow-xl shadow-black/40 transition-all cursor-pointer group"
           >
             <div className="space-y-1">
-              <p className="text-xs font-semibold text-slate-400 uppercase tracking-wider">OFFLINE STATUS</p>
+              <p className="text-xs font-semibold text-slate-400 uppercase tracking-wider">{isId ? "STATUS OFFLINE" : "OFFLINE STATUS"}</p>
               <div className="flex items-center gap-3">
                 <p className="text-2xl font-black text-rose-400">
-                  {servers.filter(s => !isServerInactive(s) && isServerDown(s)).length} <span className="text-xs font-normal text-slate-400">Nodes</span>
+                  {servers.filter(s => !isServerInactive(s) && isServerDown(s)).length} <span className="text-xs font-normal text-slate-400">Node</span>
                 </p>
               </div>
-              <p className="text-[10px] text-slate-500">Experiencing connection or daemon outages</p>
+              <p className="text-[10px] text-slate-500">{isId ? "Mengalami kendala koneksi atau kegagalan daemon" : "Experiencing connection or daemon outages"}</p>
             </div>
             <div className="w-11 h-11 bg-rose-500/10 rounded-xl flex items-center justify-center border border-rose-500/20 text-rose-400 group-hover:scale-105 transition-transform">
               <XCircle className="w-5.5 h-5.5" />
@@ -243,11 +250,11 @@ export const GuestDashboardView: React.FC<GuestDashboardViewProps> = ({
             className="bg-[#141416] p-5 rounded-2xl border border-slate-800/80 hover:border-amber-500/40 flex items-center justify-between shadow-xl shadow-black/40 transition-all cursor-pointer group"
           >
             <div>
-              <p className="text-xs font-semibold text-slate-400 uppercase tracking-wider">WARNING STATUS</p>
+              <p className="text-xs font-semibold text-slate-400 uppercase tracking-wider">{isId ? "STATUS PERINGATAN" : "WARNING STATUS"}</p>
               <p className="text-2xl font-black text-amber-400 mt-1">
-                {servers.filter(s => !isServerInactive(s) && isServerWarning(s)).length} <span className="text-xs font-normal text-slate-400">Nodes</span>
+                {servers.filter(s => !isServerInactive(s) && isServerWarning(s)).length} <span className="text-xs font-normal text-slate-400">Node</span>
               </p>
-              <p className="text-[10px] text-slate-500 mt-1">High latency or heavy load warning</p>
+              <p className="text-[10px] text-slate-500 mt-1">{isId ? "Peringatan latensi tinggi atau beban berat" : "High latency or heavy load warning"}</p>
             </div>
             <div className="w-11 h-11 bg-amber-500/10 rounded-xl flex items-center justify-center border border-amber-500/20 text-amber-400 group-hover:scale-105 transition-transform">
               <AlertTriangle className="w-5.5 h-5.5" />
@@ -259,11 +266,11 @@ export const GuestDashboardView: React.FC<GuestDashboardViewProps> = ({
             className="bg-[#141416] p-5 rounded-2xl border border-slate-800/80 hover:border-emerald-500/40 flex items-center justify-between shadow-xl shadow-black/40 transition-all cursor-pointer group"
           >
             <div>
-              <p className="text-xs font-semibold text-slate-400 uppercase tracking-wider">HEALTHY OPERATIONAL STATUS</p>
+              <p className="text-xs font-semibold text-slate-400 uppercase tracking-wider">{isId ? "STATUS OPERASIONAL SEHAT" : "HEALTHY OPERATIONAL STATUS"}</p>
               <p className="text-2xl font-black text-emerald-400 mt-1">
-                {servers.filter(s => !isServerInactive(s) && !isServerDown(s) && !isServerWarning(s)).length} <span className="text-xs font-normal text-slate-400">Nodes</span>
+                {servers.filter(s => !isServerInactive(s) && !isServerDown(s) && !isServerWarning(s)).length} <span className="text-xs font-normal text-slate-400">Node</span>
               </p>
-              <p className="text-[10px] text-slate-500 mt-1">Operating smoothly within thresholds</p>
+              <p className="text-[10px] text-slate-500 mt-1">{isId ? "Beroperasi lancar dalam batas ambang" : "Operating smoothly within thresholds"}</p>
             </div>
             <div className="w-11 h-11 bg-emerald-500/10 rounded-xl flex items-center justify-center border border-emerald-500/20 text-emerald-400 group-hover:scale-105 transition-transform">
               <CheckCircle className="w-5.5 h-5.5" />
@@ -278,7 +285,7 @@ export const GuestDashboardView: React.FC<GuestDashboardViewProps> = ({
             <div className="pb-3 border-b border-slate-800/80 flex items-center justify-between">
               <h2 className="text-lg font-bold text-white flex items-center gap-2">
                 <LayoutGrid className="w-5 h-5 text-blue-400" />
-                Real-time Node Status Heatmap
+                {isId ? "Heatmap Status Node Real-time" : "Real-time Node Status Heatmap"}
               </h2>
             </div>
 
@@ -313,7 +320,7 @@ export const GuestDashboardView: React.FC<GuestDashboardViewProps> = ({
                     return (
                       <div
                         key={srv.id || srv.ip}
-                        title={`${srv.name} (${srv.ip}) - ${isDown ? "DOWN" : isWarn ? "WARNING" : "NORMAL"}`}
+                        title={`${srv.name} (${srv.ip}) - ${isDown ? (isId ? "MATI" : "DOWN") : isWarn ? (isId ? "PERINGATAN" : "WARNING") : (isId ? "NORMAL" : "NORMAL")}`}
                         className={`relative w-full h-[26px] ${roundedClass} border flex flex-col items-center justify-center transition-all duration-200 hover:scale-110 hover:z-10 shadow-md ${
                           isDown
                             ? "bg-red-600 border-red-500 shadow-red-950/40 hover:bg-red-500 animate-pulse"
@@ -342,12 +349,12 @@ export const GuestDashboardView: React.FC<GuestDashboardViewProps> = ({
               const downPct = totalNodes > 0 ? parseFloat(((downNodes / totalNodes) * 100).toFixed(1)) : 0;
 
               const pieData = [
-                { name: "Healthy Nodes", value: normalNodes, pct: normalPct, color: "#10b981" },
-                { name: "Warning Nodes", value: warningNodes, pct: warningPct, color: "#f59e0b" },
-                { name: "Offline Nodes", value: downNodes, pct: downPct, color: "#f43f5e" }
+                { name: isId ? "Node Sehat" : "Healthy Nodes", value: normalNodes, pct: normalPct, color: "#10b981" },
+                { name: isId ? "Node Peringatan" : "Warning Nodes", value: warningNodes, pct: warningPct, color: "#f59e0b" },
+                { name: isId ? "Node Mati" : "Offline Nodes", value: downNodes, pct: downPct, color: "#f43f5e" }
               ].filter(item => item.value > 0 || totalNodes === 0);
 
-              const chartData = pieData.length > 0 ? pieData : [{ name: "Healthy Nodes", value: 1, pct: 100, color: "#10b981" }];
+              const chartData = pieData.length > 0 ? pieData : [{ name: isId ? "Node Sehat" : "Healthy Nodes", value: 1, pct: 100, color: "#10b981" }];
 
               return (
                 <>
@@ -355,11 +362,11 @@ export const GuestDashboardView: React.FC<GuestDashboardViewProps> = ({
                     <div>
                       <h2 className="text-lg font-bold text-white flex items-center gap-2">
                         <PieChartIcon className="w-5 h-5 text-blue-400" />
-                        Node Health Status
+                        {isId ? "Status Kesehatan Node" : "Node Health Status"}
                       </h2>
                     </div>
                     <span className="text-xs font-mono font-bold px-2.5 py-1 rounded-xl bg-blue-500/10 text-blue-300 border border-blue-500/20">
-                      {totalNodes} Active Nodes
+                      {totalNodes} {isId ? "Node Aktif" : "Active Nodes"}
                     </span>
                   </div>
 
@@ -368,7 +375,7 @@ export const GuestDashboardView: React.FC<GuestDashboardViewProps> = ({
                       <div 
                         onClick={() => setSelectedStatus("online")}
                         className="p-2 rounded-xl flex items-center justify-between bg-emerald-500/10 border border-emerald-500/20 hover:bg-emerald-500/25 hover:border-emerald-500/40 transition-all cursor-pointer group shadow-sm hover:shadow-emerald-500/10"
-                        title="Filter healthy nodes"
+                        title={isId ? "Filter node sehat" : "Filter healthy nodes"}
                       >
                         <div className="flex items-center gap-1.5 min-w-0">
                           <div className="w-2 h-2 rounded-full bg-emerald-500 shrink-0 shadow-sm shadow-emerald-500/50 group-hover:scale-125 transition-transform"></div>
@@ -387,12 +394,12 @@ export const GuestDashboardView: React.FC<GuestDashboardViewProps> = ({
                       <div 
                         onClick={() => setSelectedStatus("peringatan")}
                         className="p-2 rounded-xl flex items-center justify-between bg-amber-500/10 border border-amber-500/20 hover:bg-amber-500/25 hover:border-amber-500/40 transition-all cursor-pointer group shadow-sm hover:shadow-amber-500/10"
-                        title="Filter warning nodes"
+                        title={isId ? "Filter node peringatan" : "Filter warning nodes"}
                       >
                         <div className="flex items-center gap-1.5 min-w-0">
                           <div className="w-2 h-2 rounded-full bg-amber-500 shrink-0 shadow-sm shadow-amber-500/50 group-hover:scale-125 transition-transform"></div>
                           <div className="min-w-0">
-                            <p className="text-[9px] text-slate-400 font-bold uppercase truncate">Warning</p>
+                            <p className="text-[9px] text-slate-400 font-bold uppercase truncate">{isId ? "Peringatan" : "Warning"}</p>
                             <p className="text-xs font-mono font-bold text-amber-300">
                               {warningNodes} Nodes
                             </p>
@@ -406,12 +413,12 @@ export const GuestDashboardView: React.FC<GuestDashboardViewProps> = ({
                       <div 
                         onClick={() => setSelectedStatus("bermasalah")}
                         className="p-2 rounded-xl flex items-center justify-between bg-rose-500/10 border border-rose-500/20 hover:bg-rose-500/25 hover:border-rose-500/40 transition-all cursor-pointer group shadow-sm hover:shadow-rose-500/10"
-                        title="Filter offline nodes"
+                        title={isId ? "Filter node offline" : "Filter offline nodes"}
                       >
                         <div className="flex items-center gap-1.5 min-w-0">
                           <div className="w-2 h-2 rounded-full bg-rose-500 shrink-0 shadow-sm shadow-rose-500/50 group-hover:scale-125 transition-transform"></div>
                           <div className="min-w-0">
-                            <p className="text-[9px] text-slate-400 font-bold uppercase truncate">Down</p>
+                            <p className="text-[9px] text-slate-400 font-bold uppercase truncate">{isId ? "Mati" : "Down"}</p>
                             <p className="text-xs font-mono font-bold text-rose-300">
                               {downNodes} Nodes
                             </p>
@@ -490,7 +497,7 @@ export const GuestDashboardView: React.FC<GuestDashboardViewProps> = ({
                           {normalPct}%
                         </span>
                         <span className="text-[10px] font-extrabold text-emerald-400 uppercase tracking-widest block mt-0.5">
-                          HEALTH
+                          {isId ? "SEHAT" : "HEALTH"}
                         </span>
                       </div>
                     </div>
@@ -507,7 +514,7 @@ export const GuestDashboardView: React.FC<GuestDashboardViewProps> = ({
               const isNtiOnline = ntiSrv && ntiSrv.status !== "offline";
               const tempVal = isNtiOnline && ntiSrv.temperature !== undefined ? ntiSrv.temperature : 0;
               const humVal = isNtiOnline && ntiSrv.humidity !== undefined ? ntiSrv.humidity : 0;
-              const gaugeStatus = !ntiSrv ? "NOT CONNECTED" : (ntiSrv.status === "offline" ? "OFFLINE" : undefined);
+              const gaugeStatus = !ntiSrv ? (isId ? "TIDAK TERHUBUNG" : "NOT CONNECTED") : (ntiSrv.status === "offline" ? "OFFLINE" : undefined);
 
               return (
                 <>
@@ -515,7 +522,7 @@ export const GuestDashboardView: React.FC<GuestDashboardViewProps> = ({
                     <div>
                       <h2 className="text-lg font-bold text-white flex items-center gap-2">
                         <Thermometer className="w-5 h-5 text-amber-400" />
-                        NTI Environmental Telemetry
+                        {isId ? "Telemetri Lingkungan NTI" : "NTI Environmental Telemetry"}
                       </h2>
                     </div>
                     <button 
@@ -529,7 +536,7 @@ export const GuestDashboardView: React.FC<GuestDashboardViewProps> = ({
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 flex-1 items-center">
                     <SpeedometerGauge
-                      title="Internal Temp"
+                      title={isId ? "Suhu Internal" : "Internal Temp"}
                       value={tempVal}
                       min={0}
                       max={50}
@@ -545,7 +552,7 @@ export const GuestDashboardView: React.FC<GuestDashboardViewProps> = ({
                       }}
                     />
                     <SpeedometerGauge
-                      title="Internal Humidity"
+                      title={isId ? "Kelembaban Internal" : "Internal Humidity"}
                       value={humVal}
                       min={0}
                       max={100}
@@ -587,7 +594,7 @@ export const GuestDashboardView: React.FC<GuestDashboardViewProps> = ({
                 else if (osLower.includes("windows")) key = "Windows Server";
                 else if (osLower.includes("esxi") || osLower.includes("vmware")) key = "VMware ESXi";
                 else if (osLower.includes("fedora")) key = "Fedora";
-                else if (osLower.includes("absen")) key = "Attendance Device";
+                else if (osLower.includes("absen")) key = isId ? "Mesin Absensi" : "Attendance Device";
                 else if (osLower.includes("nas")) key = "NAS";
                 else if (osLower.includes("nutanix")) key = "Nutanix AHV";
                 else if (osLower.includes("centos")) key = "CentOS";
@@ -630,12 +637,12 @@ export const GuestDashboardView: React.FC<GuestDashboardViewProps> = ({
                     <div>
                       <h2 className="text-lg font-bold text-white flex items-center gap-2">
                         <Monitor className="w-5 h-5 text-blue-400" />
-                        Server Operating System (OS) Distribution
+                        {isId ? "Distribusi Sistem Operasi (OS) Server" : "Server Operating System (OS) Distribution"}
                       </h2>
-                      <p className="text-xs text-slate-400 mt-0.5">Server node distribution grouped by Operating System type</p>
+                      <p className="text-xs text-slate-400 mt-0.5">{isId ? "Distribusi node server yang dikelompokkan menurut tipe Sistem Operasi" : "Server node distribution grouped by Operating System type"}</p>
                     </div>
                     <span className="text-xs font-mono font-bold px-2.5 py-1 rounded-xl bg-blue-500/10 text-blue-300 border border-blue-500/20">
-                      {chartData.length} OS Types
+                      {chartData.length} {isId ? "Tipe OS" : "OS Types"}
                     </span>
                   </div>
 
@@ -713,7 +720,7 @@ export const GuestDashboardView: React.FC<GuestDashboardViewProps> = ({
 
               const groupSlaMap: { [groupName: string]: { totalSla: number; count: number } } = {};
               activeList.forEach(s => {
-                const gName = s.group || "Unassigned";
+                const gName = s.group || (isId ? "Tanpa Grup" : "Unassigned");
                 if (!groupSlaMap[gName]) {
                   groupSlaMap[gName] = { totalSla: 0, count: 0 };
                 }
@@ -735,14 +742,14 @@ export const GuestDashboardView: React.FC<GuestDashboardViewProps> = ({
                     <div>
                       <h2 className="text-lg font-bold text-white flex items-center gap-2">
                         <Activity className="w-5 h-5 text-blue-400" />
-                        Global SLA & Cluster Groups
+                        {isId ? "SLA Global & Klaster Grup" : "Global SLA & Cluster Groups"}
                       </h2>
-                      <p className="text-xs text-slate-400 mt-0.5">Network availability overview aggregated across cluster groups.</p>
+                      <p className="text-xs text-slate-400 mt-0.5">{isId ? "Ringkasan ketersediaan jaringan yang diagregasikan di seluruh grup klaster." : "Network availability overview aggregated across cluster groups."}</p>
                     </div>
 
                     <div className="flex items-center gap-4 bg-blue-500/10 border border-blue-500/20 px-5 py-2 rounded-2xl shrink-0">
                       <div className="text-right">
-                        <span className="text-[9px] font-bold uppercase tracking-wider text-slate-400 block">GLOBAL AVERAGE SLA</span>
+                        <span className="text-[9px] font-bold uppercase tracking-wider text-slate-400 block">{isId ? "RATA-RATA SLA GLOBAL" : "GLOBAL AVERAGE SLA"}</span>
                         <span className="text-2xl font-extrabold text-emerald-400 font-mono">{globalAvgSla}%</span>
                       </div>
                       <div className="w-9 h-9 rounded-xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-400">
@@ -755,10 +762,10 @@ export const GuestDashboardView: React.FC<GuestDashboardViewProps> = ({
                     <table className="w-full text-left border-collapse">
                       <thead className="sticky top-0 z-10">
                         <tr className="bg-[#18181b] text-[10px] uppercase font-mono tracking-wider text-slate-400 border-b border-slate-800/80">
-                          <th className="py-2.5 px-4">Cluster Group Name</th>
-                          <th className="py-2.5 px-4">Node Count</th>
-                          <th className="py-2.5 px-4">SLA Status</th>
-                          <th className="py-2.5 px-4 text-right">SLA Score</th>
+                          <th className="py-2.5 px-4">{isId ? "Nama Grup Klaster" : "Cluster Group Name"}</th>
+                          <th className="py-2.5 px-4">{isId ? "Jumlah Node" : "Node Count"}</th>
+                          <th className="py-2.5 px-4">{isId ? "Status SLA" : "SLA Status"}</th>
+                          <th className="py-2.5 px-4 text-right">{isId ? "Skor SLA" : "SLA Score"}</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-slate-800/50 text-xs font-medium">
@@ -770,7 +777,7 @@ export const GuestDashboardView: React.FC<GuestDashboardViewProps> = ({
                                 <span className="w-2 h-2 rounded-full bg-blue-500"></span>
                                 {grp.groupName}
                               </td>
-                              <td className="py-2.5 px-4 text-slate-400 font-mono">{grp.count} Nodes</td>
+                              <td className="py-2.5 px-4 text-slate-400 font-mono">{grp.count} {isId ? "Node" : "Nodes"}</td>
                               <td className="py-2.5 px-4">
                                 <div className="w-full bg-slate-800/80 h-2 rounded-full overflow-hidden border border-slate-700/50">
                                   <div 
@@ -805,9 +812,9 @@ export const GuestDashboardView: React.FC<GuestDashboardViewProps> = ({
           {filteredServers.length === 0 ? (
             <div className="bg-[#141416] p-12 rounded-3xl border border-slate-800 text-center space-y-3">
               <Search className="w-10 h-10 text-slate-600 mx-auto" />
-              <h4 className="text-base font-bold text-white">No Matching Servers Found</h4>
+              <h4 className="text-base font-bold text-white">{isId ? "Tidak Ada Server yang Sesuai Ditemukan" : "No Matching Servers Found"}</h4>
               <p className="text-xs text-slate-400 max-w-md mx-auto">
-                Try modifying your search query or reset status, protocol, and group filters.
+                {isId ? "Coba ubah kata kunci pencarian Anda atau reset filter status, protokol, dan grup." : "Try modifying your search query or reset status, protocol, and group filters."}
               </p>
               <button
                 onClick={() => {
@@ -818,7 +825,7 @@ export const GuestDashboardView: React.FC<GuestDashboardViewProps> = ({
                 }}
                 className="px-4 py-2 bg-blue-500/20 text-blue-300 border border-blue-500/30 rounded-xl text-xs font-semibold cursor-pointer hover:bg-blue-500/30 transition-all"
               >
-                Reset Search Filters
+                {isId ? "Reset Filter Pencarian" : "Reset Search Filters"}
               </button>
             </div>
           ) : (
@@ -829,9 +836,9 @@ export const GuestDashboardView: React.FC<GuestDashboardViewProps> = ({
                   <div className="flex items-center justify-between pb-2 border-b border-slate-800/50">
                     <h3 className="text-xs font-extrabold text-cyan-400 uppercase tracking-wider flex items-center gap-2">
                       <Activity className="w-4 h-4 text-cyan-400" />
-                      1. ICMP Ping Protocol ({pingServers.length} Nodes)
+                      {isId ? `1. Protokol ICMP Ping (${pingServers.length} Node)` : `1. ICMP Ping Protocol (${pingServers.length} Nodes)`}
                     </h3>
-                    <span className="text-[11px] text-slate-500">Monitors ICMP Latency & Reachability</span>
+                    <span className="text-[11px] text-slate-500">{isId ? "Memantau Latensi & Keterjangkauan ICMP" : "Monitors ICMP Latency & Reachability"}</span>
                   </div>
 
                   {pingServers.length > 0 ? (
@@ -905,7 +912,7 @@ export const GuestDashboardView: React.FC<GuestDashboardViewProps> = ({
                                 <div className="bg-cyan-500/5 p-3 rounded-2xl border border-cyan-500/20 flex items-center justify-between text-xs">
                                   <span className="text-slate-300 font-semibold flex items-center gap-1.5">
                                     <Zap className="w-4 h-4 text-cyan-400 shrink-0" />
-                                    Network Latency (Ping)
+                                    {isId ? "Latensi Jaringan (Ping)" : "Network Latency (Ping)"}
                                   </span>
                                   <span className="font-mono font-bold text-cyan-400 bg-cyan-500/15 px-2.5 py-0.5 rounded-lg border border-cyan-500/30">
                                     {formatGuestLatency(srv)}
@@ -915,7 +922,7 @@ export const GuestDashboardView: React.FC<GuestDashboardViewProps> = ({
                                 <div className="pt-1 flex items-center justify-between text-xs">
                                   <span className="text-slate-400 flex items-center gap-1.5">
                                     <ShieldCheck className="w-3.5 h-3.5 text-blue-400" />
-                                    System Availability (Uptime)
+                                    {isId ? "Ketersediaan Sistem (Uptime)" : "System Availability (Uptime)"}
                                   </span>
                                   <span className="font-mono font-bold text-blue-400 bg-blue-500/10 px-2 py-0.5 rounded-md border border-blue-500/20">
                                     {srv.sla !== undefined ? `${srv.sla}%` : "100%"}
@@ -925,7 +932,7 @@ export const GuestDashboardView: React.FC<GuestDashboardViewProps> = ({
                                 <div className="pt-2 border-t border-slate-800/40 space-y-1.5">
                                   <div className="flex justify-between items-center text-[10px] text-slate-400 font-medium">
                                     <span className="font-bold text-slate-300 tracking-wider">PING</span>
-                                    <span className="text-emerald-400 font-semibold">Real-time</span>
+                                    <span className="text-emerald-400 font-semibold">{isId ? "Waktu Nyata" : "Real-time"}</span>
                                   </div>
                                   <div className="w-full grid grid-cols-[repeat(auto-fit,minmax(3px,1fr))] gap-[2px] items-center overflow-hidden">
                                     {(srv.ping_history || Array(30).fill(true)).slice(-30).map((isOnline, index) => (
@@ -934,7 +941,7 @@ export const GuestDashboardView: React.FC<GuestDashboardViewProps> = ({
                                         className={`h-3.5 rounded-sm ${
                                           isOnline ? "bg-emerald-500" : "bg-rose-500"
                                         }`}
-                                        title={isOnline ? "Online" : "Offline"}
+                                        title={isOnline ? (isId ? "Online" : "Online") : (isId ? "Offline" : "Offline")}
                                       />
                                     ))}
                                   </div>
@@ -947,7 +954,7 @@ export const GuestDashboardView: React.FC<GuestDashboardViewProps> = ({
                     </div>
                   ) : (
                     <div className="bg-[#141416]/40 p-5 rounded-2xl border border-slate-800/30 text-xs text-slate-500 italic text-center">
-                      No server nodes using ICMP Ping protocol.
+                      {isId ? "Tidak ada server yang menggunakan protokol ICMP Ping." : "No server nodes using ICMP Ping protocol."}
                     </div>
                   )}
                 </div>
@@ -959,9 +966,11 @@ export const GuestDashboardView: React.FC<GuestDashboardViewProps> = ({
                   <div className="flex items-center justify-between pb-2 border-b border-slate-800/50">
                     <h3 className="text-xs font-extrabold text-rose-400 uppercase tracking-wider flex items-center gap-2">
                       <ZabbixLogo className="w-4 h-4" />
-                      2. Zabbix Agent Protocol ({zabbixServers.length} Nodes)
+                      {isId ? `2. Protokol Zabbix Agent (${zabbixServers.length} Node)` : `2. Zabbix Agent Protocol (${zabbixServers.length} Nodes)`}
                     </h3>
-                    <span className="text-[11px] text-slate-500">Monitors Comprehensive CPU, RAM, Disk, SLA & Latency Metrics</span>
+                    <span className="text-[11px] text-slate-500">
+                      {isId ? "Memantau Metrik CPU, RAM, Disk, SLA & Latensi Komprehensif" : "Monitors Comprehensive CPU, RAM, Disk, SLA & Latency Metrics"}
+                    </span>
                   </div>
 
                   {zabbixServers.length > 0 ? (
@@ -1036,7 +1045,7 @@ export const GuestDashboardView: React.FC<GuestDashboardViewProps> = ({
                                   <div className="flex justify-between items-center text-[11px]">
                                     <span className="text-slate-400 flex items-center gap-1.5 font-medium">
                                       <Cpu className="w-3.5 h-3.5 text-blue-400" />
-                                      Processor (CPU)
+                                      {isId ? "Prosesor (CPU)" : "Processor (CPU)"}
                                     </span>
                                     <span className="font-mono font-bold text-blue-300">{srv.cpu}%</span>
                                   </div>
@@ -1049,7 +1058,7 @@ export const GuestDashboardView: React.FC<GuestDashboardViewProps> = ({
                                     ></div>
                                   </div>
                                   <div className="flex justify-between items-center text-[10px] font-mono text-slate-400 pt-0.5">
-                                    <span>Load: {srv.cpu}%</span>
+                                    <span>{isId ? "Beban: " : "Load: "}{srv.cpu}%</span>
                                     <span className="text-slate-300 font-semibold">{cpuCores}</span>
                                   </div>
                                 </div>
@@ -1059,7 +1068,7 @@ export const GuestDashboardView: React.FC<GuestDashboardViewProps> = ({
                                   <div className="flex justify-between items-center text-[11px]">
                                     <span className="text-slate-400 flex items-center gap-1.5 font-medium">
                                       <Activity className="w-3.5 h-3.5 text-emerald-400" />
-                                      Memory (RAM)
+                                      {isId ? "Memori (RAM)" : "Memory (RAM)"}
                                     </span>
                                     <span className="font-mono font-bold text-emerald-300">{srv.ram}%</span>
                                   </div>
@@ -1072,8 +1081,8 @@ export const GuestDashboardView: React.FC<GuestDashboardViewProps> = ({
                                     ></div>
                                   </div>
                                   <div className="flex justify-between items-center text-[10px] font-mono text-slate-400 pt-0.5">
-                                    <span>Used: {usedRamGb} GB / {totalRamGb} GB</span>
-                                    <span className="text-emerald-400 font-semibold">Free: {freeRamGb} GB</span>
+                                    <span>{isId ? "Terpakai: " : "Used: "}{usedRamGb} GB / {totalRamGb} GB</span>
+                                    <span className="text-emerald-400 font-semibold">{isId ? "Bebas: " : "Free: "}{freeRamGb} GB</span>
                                   </div>
                                 </div>
 
@@ -1082,7 +1091,7 @@ export const GuestDashboardView: React.FC<GuestDashboardViewProps> = ({
                                   <div className="flex justify-between items-center text-[11px]">
                                     <span className="text-slate-400 flex items-center gap-1.5 font-medium">
                                       <HardDrive className="w-3.5 h-3.5 text-amber-400" />
-                                      Disk Storage
+                                      {isId ? "Penyimpanan Disk" : "Disk Storage"}
                                     </span>
                                     <span className="font-mono font-bold text-amber-300">{srv.disk}%</span>
                                   </div>
@@ -1095,8 +1104,8 @@ export const GuestDashboardView: React.FC<GuestDashboardViewProps> = ({
                                     ></div>
                                   </div>
                                   <div className="flex justify-between items-center text-[10px] font-mono text-slate-400 pt-0.5">
-                                    <span>Used: {usedDiskGb} GB / {totalDiskGb} GB</span>
-                                    <span className="text-amber-400 font-semibold">Free: {freeDiskGb} GB</span>
+                                    <span>{isId ? "Terpakai: " : "Used: "}{usedDiskGb} GB / {totalDiskGb} GB</span>
+                                    <span className="text-amber-400 font-semibold">{isId ? "Bebas: " : "Free: "}{freeDiskGb} GB</span>
                                   </div>
                                 </div>
 
@@ -1104,7 +1113,7 @@ export const GuestDashboardView: React.FC<GuestDashboardViewProps> = ({
                                 <div className="pt-1 flex items-center justify-between text-xs border-t border-slate-800/40">
                                   <span className="text-slate-400 flex items-center gap-1">
                                     <ShieldCheck className="w-3.5 h-3.5 text-blue-400" />
-                                    Uptime (SLA):
+                                    {isId ? "Waktu Operasi (SLA):" : "Uptime (SLA):"}
                                   </span>
                                   <span className="font-mono font-bold text-blue-400">
                                     {srv.sla !== undefined ? `${srv.sla}%` : "100%"}
@@ -1118,7 +1127,7 @@ export const GuestDashboardView: React.FC<GuestDashboardViewProps> = ({
                     </div>
                   ) : (
                     <div className="bg-[#141416]/40 p-5 rounded-2xl border border-slate-800/30 text-xs text-slate-500 italic text-center">
-                      No server nodes using Zabbix Agent protocol.
+                      {isId ? "Tidak ada server yang menggunakan protokol Zabbix Agent." : "No server nodes using Zabbix Agent protocol."}
                     </div>
                   )}
                 </div>
@@ -1130,9 +1139,11 @@ export const GuestDashboardView: React.FC<GuestDashboardViewProps> = ({
                   <div className="flex items-center justify-between pb-2 border-b border-slate-800/50">
                     <h3 className="text-xs font-extrabold text-emerald-400 uppercase tracking-wider flex items-center gap-2">
                       <Radio className="w-4 h-4 text-emerald-400" />
-                      3. SNMP Traps Protocol ({snmpServers.length} Nodes)
+                      {isId ? `3. Protokol SNMP Traps (${snmpServers.length} Node)` : `3. SNMP Traps Protocol (${snmpServers.length} Nodes)`}
                     </h3>
-                    <span className="text-[11px] text-slate-500">Monitors SNMP CPU, RAM, Disk, SLA & Latency Telemetry</span>
+                    <span className="text-[11px] text-slate-500">
+                      {isId ? "Memantau Telemetri SNMP CPU, RAM, Disk, SLA & Latensi" : "Monitors SNMP CPU, RAM, Disk, SLA & Latency Telemetry"}
+                    </span>
                   </div>
 
                   {snmpServers.length > 0 ? (
@@ -1207,7 +1218,7 @@ export const GuestDashboardView: React.FC<GuestDashboardViewProps> = ({
                                   <div className="flex justify-between items-center text-[11px]">
                                     <span className="text-slate-400 flex items-center gap-1.5 font-medium">
                                       <Cpu className="w-3.5 h-3.5 text-blue-400" />
-                                      Processor (CPU)
+                                      {isId ? "Prosesor (CPU)" : "Processor (CPU)"}
                                     </span>
                                     <span className="font-mono font-bold text-blue-300">{srv.cpu}%</span>
                                   </div>
@@ -1220,7 +1231,7 @@ export const GuestDashboardView: React.FC<GuestDashboardViewProps> = ({
                                     ></div>
                                   </div>
                                   <div className="flex justify-between items-center text-[10px] font-mono text-slate-400 pt-0.5">
-                                    <span>Load: {srv.cpu}%</span>
+                                    <span>{isId ? "Beban: " : "Load: "}{srv.cpu}%</span>
                                     <span className="text-slate-300 font-semibold">{cpuCores}</span>
                                   </div>
                                 </div>
@@ -1230,7 +1241,7 @@ export const GuestDashboardView: React.FC<GuestDashboardViewProps> = ({
                                   <div className="flex justify-between items-center text-[11px]">
                                     <span className="text-slate-400 flex items-center gap-1.5 font-medium">
                                       <Activity className="w-3.5 h-3.5 text-emerald-400" />
-                                      Memory (RAM)
+                                      {isId ? "Memori (RAM)" : "Memory (RAM)"}
                                     </span>
                                     <span className="font-mono font-bold text-emerald-300">{srv.ram}%</span>
                                   </div>
@@ -1243,8 +1254,8 @@ export const GuestDashboardView: React.FC<GuestDashboardViewProps> = ({
                                     ></div>
                                   </div>
                                   <div className="flex justify-between items-center text-[10px] font-mono text-slate-400 pt-0.5">
-                                    <span>Used: {usedRamGb} GB / {totalRamGb} GB</span>
-                                    <span className="text-emerald-400 font-semibold">Free: {freeRamGb} GB</span>
+                                    <span>{isId ? "Terpakai: " : "Used: "}{usedRamGb} GB / {totalRamGb} GB</span>
+                                    <span className="text-emerald-400 font-semibold">{isId ? "Bebas: " : "Free: "}{freeRamGb} GB</span>
                                   </div>
                                 </div>
 
@@ -1253,7 +1264,7 @@ export const GuestDashboardView: React.FC<GuestDashboardViewProps> = ({
                                   <div className="flex justify-between items-center text-[11px]">
                                     <span className="text-slate-400 flex items-center gap-1.5 font-medium">
                                       <HardDrive className="w-3.5 h-3.5 text-amber-400" />
-                                      Disk Storage
+                                      {isId ? "Penyimpanan Disk" : "Disk Storage"}
                                     </span>
                                     <span className="font-mono font-bold text-amber-300">{srv.disk}%</span>
                                   </div>
@@ -1266,8 +1277,8 @@ export const GuestDashboardView: React.FC<GuestDashboardViewProps> = ({
                                     ></div>
                                   </div>
                                   <div className="flex justify-between items-center text-[10px] font-mono text-slate-400 pt-0.5">
-                                    <span>Used: {usedDiskGb} GB / {totalDiskGb} GB</span>
-                                    <span className="text-amber-400 font-semibold">Free: {freeDiskGb} GB</span>
+                                    <span>{isId ? "Terpakai: " : "Used: "}{usedDiskGb} GB / {totalDiskGb} GB</span>
+                                    <span className="text-amber-400 font-semibold">{isId ? "Bebas: " : "Free: "}{freeDiskGb} GB</span>
                                   </div>
                                 </div>
 
@@ -1275,7 +1286,7 @@ export const GuestDashboardView: React.FC<GuestDashboardViewProps> = ({
                                 <div className="pt-1 flex items-center justify-between text-xs border-t border-slate-800/40">
                                   <span className="text-slate-400 flex items-center gap-1">
                                     <ShieldCheck className="w-3.5 h-3.5 text-blue-400" />
-                                    Uptime (SLA):
+                                    {isId ? "Waktu Operasi (SLA):" : "Uptime (SLA):"}
                                   </span>
                                   <span className="font-mono font-bold text-blue-400">
                                     {srv.sla !== undefined ? `${srv.sla}%` : "100%"}
@@ -1289,7 +1300,7 @@ export const GuestDashboardView: React.FC<GuestDashboardViewProps> = ({
                     </div>
                   ) : (
                     <div className="bg-[#141416]/40 p-5 rounded-2xl border border-slate-800/30 text-xs text-slate-500 italic text-center">
-                      No server nodes using SNMP Traps protocol.
+                      {isId ? "Tidak ada server yang menggunakan protokol SNMP Traps." : "No server nodes using SNMP Traps protocol."}
                     </div>
                   )}
                 </div>

@@ -9,6 +9,7 @@ import {
   Pencil, 
   Trash2 
 } from "lucide-react";
+import { useLanguage } from "../../i18n";
 import { isServerInactive, isUpsServer, isNtiServer, matchServerSearch } from "../common/ServerHelpers";
 
 export interface GroupsManagementTabProps {
@@ -35,6 +36,7 @@ export interface GroupsManagementTabProps {
   onCancelEditOS: () => void;
   onDeleteOS: (id: string, name: string) => void;
   onRemoveServerFromGroup: (srv: Server) => void;
+  currentLanguage?: string;
 }
 
 export const GroupsManagementTab: React.FC<GroupsManagementTabProps> = ({
@@ -60,8 +62,12 @@ export const GroupsManagementTab: React.FC<GroupsManagementTabProps> = ({
   onStartEditOS,
   onCancelEditOS,
   onDeleteOS,
-  onRemoveServerFromGroup
+  onRemoveServerFromGroup,
+  currentLanguage
 }) => {
+  const { language } = useLanguage();
+  const activeLang = currentLanguage || language;
+  const isId = activeLang === "id";
   const [selectedGroupManagementFilter, setSelectedGroupManagementFilter] = useState<string>("all");
   const [groupManagementSearchQuery, setGroupManagementSearchQuery] = useState<string>("");
   const [isGroupManagementDropdownOpen, setIsGroupManagementDropdownOpen] = useState<boolean>(false);
@@ -88,33 +94,35 @@ export const GroupsManagementTab: React.FC<GroupsManagementTabProps> = ({
         <div className="bg-[#141416] p-6 rounded-3xl border border-slate-800 flex flex-col justify-between h-[390px]">
           <div className="space-y-2">
             <h3 className="text-base font-bold text-white flex items-center gap-2">
-              <span>{editingGroup ? "Edit Cluster Group" : "Add New Cluster Group"}</span>
+              <span>{editingGroup ? (isId ? "Ubah Grup Kluster" : "Edit Cluster Group") : (isId ? "Tambah Grup Kluster Baru" : "Add New Cluster Group")}</span>
             </h3>
             <p className="text-xs text-slate-400">
-              {editingGroup ? "Modify name or description of the server cluster group." : "Create a new group category for structured server organization."}
+              {editingGroup 
+                ? (isId ? "Perbarui nama atau deskripsi grup kluster server." : "Modify name or description of the server cluster group.") 
+                : (isId ? "Buat kategori grup baru untuk pengelompokan server terstruktur." : "Create a new group category for structured server organization.")}
             </p>
           </div>
 
           <form onSubmit={onAddOrEditGroup} className="space-y-4 pt-2 font-sans flex-1 flex flex-col justify-between">
             <div className="space-y-3">
               <div>
-                <label className="block text-[11px] font-bold uppercase text-slate-400 mb-1.5">Group Name</label>
+                <label className="block text-[11px] font-bold uppercase text-slate-400 mb-1.5">{isId ? "Nama Grup" : "Group Name"}</label>
                 <input
                   type="text"
                   required
                   value={groupNameInput}
                   onChange={(e) => setGroupNameInput(e.target.value)}
-                  placeholder="Enter cluster group name"
+                  placeholder={isId ? "Masukkan nama grup kluster" : "Enter cluster group name"}
                   className="w-full bg-[#1e1e21] text-slate-200 py-2 px-3 rounded-xl text-xs border border-slate-800 focus:outline-none focus:border-blue-500 font-medium font-sans"
                 />
               </div>
 
               <div>
-                <label className="block text-[11px] font-bold uppercase text-slate-400 mb-1.5">Short Description</label>
+                <label className="block text-[11px] font-bold uppercase text-slate-400 mb-1.5">{isId ? "Deskripsi Singkat" : "Short Description"}</label>
                 <textarea
                   value={groupDescInput}
                   onChange={(e) => setGroupDescInput(e.target.value)}
-                  placeholder="Enter group description"
+                  placeholder={isId ? "Masukkan deskripsi grup" : "Enter group description"}
                   rows={3}
                   className="w-full bg-[#1e1e21] text-slate-200 py-2 px-3 rounded-xl text-xs border border-slate-800 focus:outline-none focus:border-blue-500 font-medium font-sans resize-none font-sans"
                 />
@@ -127,7 +135,7 @@ export const GroupsManagementTab: React.FC<GroupsManagementTabProps> = ({
                 disabled={actionLoading}
                 className="flex-1 bg-blue-600 hover:bg-blue-500 text-white font-bold py-2.5 px-4 rounded-xl text-xs transition-all cursor-pointer shadow-lg shadow-blue-600/10 active:scale-95 disabled:opacity-50 font-sans"
               >
-                {actionLoading ? "Processing..." : editingGroup ? "Save Changes" : "Save Group"}
+                {actionLoading ? (isId ? "Memproses..." : "Processing...") : editingGroup ? (isId ? "Simpan Perubahan" : "Save Changes") : (isId ? "Simpan Grup" : "Save Group")}
               </button>
               {editingGroup && (
                 <button
@@ -135,7 +143,7 @@ export const GroupsManagementTab: React.FC<GroupsManagementTabProps> = ({
                   onClick={onCancelEditGroup}
                   className="bg-slate-800 hover:bg-slate-700 text-slate-300 py-2.5 px-3 rounded-xl text-xs border border-slate-700 transition-all cursor-pointer font-sans"
                 >
-                  Cancel
+                  {isId ? "Batal" : "Cancel"}
                 </button>
               )}
             </div>
@@ -146,18 +154,18 @@ export const GroupsManagementTab: React.FC<GroupsManagementTabProps> = ({
         <div className="bg-[#141416] p-6 rounded-3xl border border-slate-800 flex flex-col h-[390px] lg:col-span-2">
           <div className="flex justify-between items-center pb-3 border-b border-slate-800 shrink-0 mb-2">
             <h3 className="text-sm font-bold text-white flex items-center gap-2">
-              <span>Registered Cluster Groups</span>
+              <span>{isId ? "Daftar Grup Kluster Terdaftar" : "Registered Cluster Groups"}</span>
             </h3>
-            <span className="font-mono text-slate-500 text-xs">Total: {groups.length}</span>
+            <span className="font-mono text-slate-500 text-xs">{isId ? "Total:" : "Total:"} {groups.length}</span>
           </div>
 
           <div className="overflow-y-auto font-sans flex-1 pr-1 border border-slate-800/40 rounded-xl">
             <table className="w-full text-xs text-left">
               <thead className="sticky top-0 bg-[#1e1e21] text-slate-300 font-bold border-b border-slate-800 z-10">
                 <tr>
-                  <th className="py-2.5 px-3">Group Name</th>
-                  <th className="py-2.5 px-3">Description</th>
-                  <th className="py-2.5 px-3 text-right">Actions</th>
+                  <th className="py-2.5 px-3">{isId ? "Nama Grup" : "Group Name"}</th>
+                  <th className="py-2.5 px-3">{isId ? "Deskripsi" : "Description"}</th>
+                  <th className="py-2.5 px-3 text-right">{isId ? "Aksi" : "Actions"}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-800/60 text-slate-300">
@@ -174,14 +182,14 @@ export const GroupsManagementTab: React.FC<GroupsManagementTabProps> = ({
                         <button
                           onClick={() => onStartEditGroup(g)}
                           className="p-1.5 hover:bg-slate-800 rounded-lg text-slate-400 hover:text-white transition-all cursor-pointer"
-                          title="Edit"
+                          title={isId ? "Ubah" : "Edit"}
                         >
                           <Pencil className="w-3.5 h-3.5" />
                         </button>
                         <button
                           onClick={() => onDeleteGroup(g.id, g.name)}
                           className="p-1.5 hover:bg-rose-500/10 rounded-lg text-slate-400 hover:text-rose-400 transition-all cursor-pointer"
-                          title="Delete"
+                          title={isId ? "Hapus" : "Delete"}
                         >
                           <Trash2 className="w-3.5 h-3.5" />
                         </button>
@@ -193,7 +201,7 @@ export const GroupsManagementTab: React.FC<GroupsManagementTabProps> = ({
                 {groups.length === 0 && (
                   <tr>
                     <td colSpan={3} className="text-center py-8 text-slate-500 italic">
-                      No cluster groups registered.
+                      {isId ? "Belum ada grup kluster yang didaftarkan." : "No cluster groups registered."}
                     </td>
                   </tr>
                 )}
@@ -209,33 +217,35 @@ export const GroupsManagementTab: React.FC<GroupsManagementTabProps> = ({
         <div className="bg-[#141416] p-6 rounded-3xl border border-slate-800 flex flex-col justify-between h-[390px]">
           <div className="space-y-2">
             <h3 className="text-base font-bold text-white flex items-center gap-2">
-              <span>{editingOs ? "Edit Operating System" : "Add New Operating System"}</span>
+              <span>{editingOs ? (isId ? "Ubah Sistem Operasi" : "Edit Operating System") : (isId ? "Tambah Sistem Operasi Baru" : "Add New Operating System")}</span>
             </h3>
             <p className="text-xs text-slate-400 font-sans">
-              {editingOs ? "Modify registered operating system name or description." : "Register a new OS specification for accurate server inventory records."}
+              {editingOs 
+                ? (isId ? "Perbarui nama atau deskripsi spesifikasi OS terdaftar." : "Modify registered operating system name or description.") 
+                : (isId ? "Daftarkan spesifikasi OS baru untuk inventaris server yang akurat." : "Register a new OS specification for accurate server inventory records.")}
             </p>
           </div>
 
           <form onSubmit={onAddOrEditOS} className="space-y-4 pt-2 font-sans flex-1 flex flex-col justify-between">
             <div className="space-y-3">
               <div>
-                <label className="block text-[11px] font-bold uppercase text-slate-400 mb-1.5 font-sans">OS Name / Version</label>
+                <label className="block text-[11px] font-bold uppercase text-slate-400 mb-1.5 font-sans">{isId ? "Nama OS / Versi" : "OS Name / Version"}</label>
                 <input
                   type="text"
                   required
                   value={osNameInput}
                   onChange={(e) => setOsNameInput(e.target.value)}
-                  placeholder="Enter OS name / version"
+                  placeholder={isId ? "Masukkan nama OS / versi" : "Enter OS name / version"}
                   className="w-full bg-[#1e1e21] text-slate-200 py-2 px-3 rounded-xl text-xs border border-slate-800 focus:outline-none focus:border-blue-500 font-medium font-sans"
                 />
               </div>
 
               <div>
-                <label className="block text-[11px] font-bold uppercase text-slate-400 mb-1.5 font-sans">Short Description</label>
+                <label className="block text-[11px] font-bold uppercase text-slate-400 mb-1.5 font-sans">{isId ? "Deskripsi Singkat" : "Short Description"}</label>
                 <textarea
                   value={osDescInput}
                   onChange={(e) => setOsDescInput(e.target.value)}
-                  placeholder="Enter OS description"
+                  placeholder={isId ? "Masukkan deskripsi OS" : "Enter OS description"}
                   rows={3}
                   className="w-full bg-[#1e1e21] text-slate-200 py-2 px-3 rounded-xl text-xs border border-slate-800 focus:outline-none focus:border-blue-500 font-medium font-sans resize-none font-sans"
                 />
@@ -248,7 +258,7 @@ export const GroupsManagementTab: React.FC<GroupsManagementTabProps> = ({
                 disabled={actionLoading}
                 className="flex-1 bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-2.5 px-4 rounded-xl text-xs transition-all cursor-pointer shadow-lg shadow-emerald-600/10 active:scale-95 disabled:opacity-50 font-sans"
               >
-                {actionLoading ? "Processing..." : editingOs ? "Save Changes" : "Save OS"}
+                {actionLoading ? (isId ? "Memproses..." : "Processing...") : editingOs ? (isId ? "Simpan Perubahan" : "Save Changes") : (isId ? "Simpan OS" : "Save OS")}
               </button>
               {editingOs && (
                 <button
@@ -256,7 +266,7 @@ export const GroupsManagementTab: React.FC<GroupsManagementTabProps> = ({
                   onClick={onCancelEditOS}
                   className="bg-slate-800 hover:bg-slate-700 text-slate-300 py-2.5 px-3 rounded-xl text-xs border border-slate-700 transition-all cursor-pointer font-sans"
                 >
-                  Cancel
+                  {isId ? "Batal" : "Cancel"}
                 </button>
               )}
             </div>
@@ -267,18 +277,18 @@ export const GroupsManagementTab: React.FC<GroupsManagementTabProps> = ({
         <div className="bg-[#141416] p-6 rounded-3xl border border-slate-800 flex flex-col h-[390px] lg:col-span-2">
           <div className="flex justify-between items-center pb-3 border-b border-slate-800 shrink-0 mb-2">
             <h3 className="text-sm font-bold text-white flex items-center gap-2">
-              <span>Registered Operating Systems</span>
+              <span>{isId ? "Daftar Sistem Operasi Terdaftar" : "Registered Operating Systems"}</span>
             </h3>
-            <span className="font-mono text-slate-500 text-xs">Total: {osList.length}</span>
+            <span className="font-mono text-slate-500 text-xs">{isId ? "Total:" : "Total:"} {osList.length}</span>
           </div>
 
           <div className="overflow-y-auto font-sans flex-1 pr-1 border border-slate-800/40 rounded-xl">
             <table className="w-full text-xs text-left">
               <thead className="sticky top-0 bg-[#1e1e21] text-slate-300 font-bold border-b border-slate-800 z-10">
                 <tr>
-                  <th className="py-2.5 px-3">OS Name / Version</th>
-                  <th className="py-2.5 px-3">Description</th>
-                  <th className="py-2.5 px-3 text-right">Actions</th>
+                  <th className="py-2.5 px-3">{isId ? "Nama OS / Versi" : "OS Name / Version"}</th>
+                  <th className="py-2.5 px-3">{isId ? "Deskripsi" : "Description"}</th>
+                  <th className="py-2.5 px-3 text-right">{isId ? "Aksi" : "Actions"}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-800/60 text-slate-300">
@@ -295,14 +305,14 @@ export const GroupsManagementTab: React.FC<GroupsManagementTabProps> = ({
                         <button
                           onClick={() => onStartEditOS(os)}
                           className="p-1.5 hover:bg-slate-800 rounded-lg text-slate-400 hover:text-white transition-all cursor-pointer"
-                          title="Edit"
+                          title={isId ? "Ubah" : "Edit"}
                         >
                           <Pencil className="w-3.5 h-3.5" />
                         </button>
                         <button
                           onClick={() => onDeleteOS(os.id, os.name)}
                           className="p-1.5 hover:bg-rose-500/10 rounded-lg text-slate-400 hover:text-rose-400 transition-all cursor-pointer"
-                          title="Delete"
+                          title={isId ? "Hapus" : "Delete"}
                         >
                           <Trash2 className="w-3.5 h-3.5" />
                         </button>
@@ -314,7 +324,7 @@ export const GroupsManagementTab: React.FC<GroupsManagementTabProps> = ({
                 {osList.length === 0 && (
                   <tr>
                     <td colSpan={3} className="text-center py-8 text-slate-500 italic">
-                      No operating systems registered.
+                      {isId ? "Belum ada sistem operasi yang didaftarkan." : "No operating systems registered."}
                     </td>
                   </tr>
                 )}
@@ -333,10 +343,10 @@ export const GroupsManagementTab: React.FC<GroupsManagementTabProps> = ({
           <div>
             <h3 className="text-base font-bold text-white flex items-center gap-2">
               <ServerIcon className="w-5 h-5 text-blue-400" />
-              <span>Nodes & Servers by Cluster Group</span>
+              <span>{isId ? "Daftar Server & Node per Grup Kluster" : "Nodes & Servers by Cluster Group"}</span>
             </h3>
             <p className="text-xs text-slate-400 mt-0.5">
-              Manage server cluster memberships. Filter nodes by cluster group.
+              {isId ? "Kelola keanggotaan kluster server dan filter node berdasarkan grup." : "Manage server cluster memberships. Filter nodes by cluster group."}
             </p>
           </div>
 
@@ -348,7 +358,7 @@ export const GroupsManagementTab: React.FC<GroupsManagementTabProps> = ({
                 type="text"
                 value={groupManagementSearchQuery}
                 onChange={(e) => setGroupManagementSearchQuery(e.target.value)}
-                placeholder="Search server / IP..."
+                placeholder={isId ? "Cari server / IP..." : "Search server / IP..."}
                 className="w-full bg-[#18181b] text-slate-200 pl-9 pr-7 py-1.5 rounded-xl text-xs border border-slate-800 focus:outline-none focus:border-blue-500 font-medium placeholder:text-slate-500 font-sans"
               />
               {groupManagementSearchQuery && (
@@ -376,10 +386,10 @@ export const GroupsManagementTab: React.FC<GroupsManagementTabProps> = ({
                   ? "bg-amber-500/20 text-amber-300 border-amber-500/40 shadow-lg shadow-amber-500/10"
                   : "bg-[#18181b] hover:bg-slate-800 text-slate-400 hover:text-slate-200 border-slate-800"
               }`}
-              title="Filter servers without group (Unassigned)"
+              title={isId ? "Filter server tanpa grup (Unassigned)" : "Filter servers without group (Unassigned)"}
             >
               <Layers className="w-3.5 h-3.5 text-amber-400" />
-              <span>Unassigned</span>
+              <span>{isId ? "Tanpa Grup" : "Unassigned"}</span>
               <span className={`text-[10px] font-mono px-1.5 py-0.2 rounded-full font-bold ${
                 selectedGroupManagementFilter === "Unassigned"
                   ? "bg-amber-400 text-slate-950 font-black"
@@ -397,13 +407,17 @@ export const GroupsManagementTab: React.FC<GroupsManagementTabProps> = ({
                 className="flex items-center gap-2 bg-[#18181b] hover:bg-slate-800/90 text-slate-200 px-3.5 py-1.5 rounded-xl border border-slate-800 text-xs font-bold font-sans transition-all cursor-pointer select-none"
               >
                 <Layers className="w-4 h-4 text-blue-400 shrink-0" />
-                <span className="text-slate-400 uppercase tracking-wider hidden sm:inline">Group:</span>
+                <span className="text-slate-400 uppercase tracking-wider hidden sm:inline">{isId ? "Grup:" : "Group:"}</span>
                 <span className="font-semibold text-white max-w-[180px] truncate">
                   {selectedGroupManagementFilter === "all"
-                    ? `All Cluster Groups (${servers.filter(s => !isServerInactive(s) && !isUpsServer(s) && !isNtiServer(s)).length} Nodes)`
+                    ? (isId 
+                        ? `Semua Grup Kluster (${servers.filter(s => !isServerInactive(s) && !isUpsServer(s) && !isNtiServer(s)).length} Node)`
+                        : `All Cluster Groups (${servers.filter(s => !isServerInactive(s) && !isUpsServer(s) && !isNtiServer(s)).length} Nodes)`)
                     : selectedGroupManagementFilter === "Unassigned"
-                    ? `Unassigned (${servers.filter(s => !isServerInactive(s) && (!s.group || s.group === "Unassigned" || s.group === "Tidak Ada Group") && !isUpsServer(s) && !isNtiServer(s)).length} Nodes)`
-                    : `${selectedGroupManagementFilter} (${servers.filter(s => !isServerInactive(s) && s.group === selectedGroupManagementFilter && !isUpsServer(s) && !isNtiServer(s)).length} Nodes)`}
+                    ? (isId
+                        ? `Tanpa Grup (${servers.filter(s => !isServerInactive(s) && (!s.group || s.group === "Unassigned" || s.group === "Tidak Ada Group") && !isUpsServer(s) && !isNtiServer(s)).length} Node)`
+                        : `Unassigned (${servers.filter(s => !isServerInactive(s) && (!s.group || s.group === "Unassigned" || s.group === "Tidak Ada Group") && !isUpsServer(s) && !isNtiServer(s)).length} Nodes)`)
+                    : `${selectedGroupManagementFilter} (${servers.filter(s => !isServerInactive(s) && s.group === selectedGroupManagementFilter && !isUpsServer(s) && !isNtiServer(s)).length} ${isId ? "Node" : "Nodes"})`}
                 </span>
                 <ChevronDown className={`w-3.5 h-3.5 text-slate-400 shrink-0 transition-transform duration-200 ${isGroupManagementDropdownOpen ? "rotate-180 text-blue-400" : ""}`} />
               </button>
@@ -422,7 +436,7 @@ export const GroupsManagementTab: React.FC<GroupsManagementTabProps> = ({
                         : "text-slate-300 hover:bg-slate-800/90 hover:text-white"
                     }`}
                   >
-                    <span className="truncate">All Cluster Groups ({servers.filter(s => !isServerInactive(s) && !isUpsServer(s) && !isNtiServer(s)).length} Nodes)</span>
+                    <span className="truncate">{isId ? "Semua Grup Kluster" : "All Cluster Groups"} ({servers.filter(s => !isServerInactive(s) && !isUpsServer(s) && !isNtiServer(s)).length} {isId ? "Node" : "Nodes"})</span>
                     {selectedGroupManagementFilter === "all" && <Check className="w-3.5 h-3.5 text-blue-400 shrink-0 ml-2" />}
                   </button>
 
@@ -445,7 +459,7 @@ export const GroupsManagementTab: React.FC<GroupsManagementTabProps> = ({
                               : "text-slate-300 hover:bg-slate-800/90 hover:text-white"
                           }`}
                         >
-                          <span className="truncate">{g.name} ({count} Nodes)</span>
+                          <span className="truncate">{g.name} ({count} {isId ? "Node" : "Nodes"})</span>
                           {isSelected && <Check className="w-3.5 h-3.5 text-blue-400 shrink-0 ml-2" />}
                         </button>
                       );
@@ -455,7 +469,7 @@ export const GroupsManagementTab: React.FC<GroupsManagementTabProps> = ({
             </div>
 
             <span className="bg-blue-500/10 text-blue-400 border border-blue-500/20 px-3 py-1.5 rounded-xl text-xs font-semibold font-mono shrink-0">
-              Displaying: {
+              {isId ? "Menampilkan:" : "Displaying:"} {
                 servers.filter(s => {
                   if (isServerInactive(s) || isUpsServer(s) || isNtiServer(s)) return false;
                   if (selectedGroupManagementFilter !== "all") {
@@ -468,7 +482,7 @@ export const GroupsManagementTab: React.FC<GroupsManagementTabProps> = ({
                   if (groupManagementSearchQuery.trim()) return matchServerSearch(s, groupManagementSearchQuery);
                   return true;
                 }).length
-              } Nodes
+              } {isId ? "Node" : "Nodes"}
             </span>
           </div>
         </div>
@@ -478,13 +492,13 @@ export const GroupsManagementTab: React.FC<GroupsManagementTabProps> = ({
           <table className="w-full text-xs text-left border-collapse">
             <thead className="sticky top-0 z-10 bg-[#18181b] text-slate-400 font-semibold text-[11px] uppercase tracking-wider border-b border-slate-800 select-none">
               <tr>
-                <th className="py-3 px-4">Server Node Name</th>
-                <th className="py-3 px-4">IP Address</th>
-                <th className="py-3 px-4">Cluster Group</th>
-                <th className="py-3 px-4 text-center">Monitoring Type</th>
-                <th className="py-3 px-4 text-center">Node Status</th>
-                <th className="py-3 px-4 text-center">Real-time SLA</th>
-                <th className="py-3 px-4 text-center">Actions</th>
+                <th className="py-3 px-4">{isId ? "Nama Server Node" : "Server Node Name"}</th>
+                <th className="py-3 px-4">{isId ? "Alamat IP" : "IP Address"}</th>
+                <th className="py-3 px-4">{isId ? "Grup Kluster" : "Cluster Group"}</th>
+                <th className="py-3 px-4 text-center">{isId ? "Tipe Monitoring" : "Monitoring Type"}</th>
+                <th className="py-3 px-4 text-center">{isId ? "Status Node" : "Node Status"}</th>
+                <th className="py-3 px-4 text-center">{isId ? "SLA Real-time" : "Real-time SLA"}</th>
+                <th className="py-3 px-4 text-center">{isId ? "Aksi" : "Actions"}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-800/60 text-slate-300 font-medium">
@@ -509,7 +523,7 @@ export const GroupsManagementTab: React.FC<GroupsManagementTabProps> = ({
                     <td className="py-3 px-4 font-mono text-slate-300 whitespace-nowrap">{srv.ip}</td>
                     <td className="py-3 px-4 whitespace-nowrap">
                       <span className="inline-flex items-center gap-1 text-[11px] bg-slate-900 text-blue-300 px-2.5 py-0.5 rounded-lg border border-slate-800 font-semibold">
-                        {srv.group || "Unassigned"}
+                        {srv.group || (isId ? "Tanpa Grup" : "Unassigned")}
                       </span>
                     </td>
                     <td className="py-3 px-4 text-center uppercase font-mono text-[10px] text-slate-400 whitespace-nowrap">
@@ -525,7 +539,7 @@ export const GroupsManagementTab: React.FC<GroupsManagementTabProps> = ({
                           srv.status === "online" ? "bg-emerald-400" :
                           srv.status === "warning" ? "bg-amber-400 animate-pulse" : "bg-rose-400 animate-pulse"
                         }`}></span>
-                        {srv.status}
+                        {srv.status === "online" ? (isId ? "ONLINE" : "ONLINE") : srv.status === "warning" ? (isId ? "WARNING" : "WARNING") : (isId ? "DOWN" : "DOWN")}
                       </span>
                     </td>
                     <td className="py-3 px-4 text-center font-mono font-bold text-blue-400 whitespace-nowrap">
@@ -535,15 +549,15 @@ export const GroupsManagementTab: React.FC<GroupsManagementTabProps> = ({
                       <div className="flex items-center justify-center gap-2">
                         {(!srv.group || srv.group === "Unassigned" || srv.group === "Tidak Ada Group") ? (
                           <span className="text-[10px] text-slate-500 font-semibold italic bg-slate-900/60 px-2.5 py-1 rounded-lg border border-slate-800/60 select-none">
-                            No Group
+                            {isId ? "Tanpa Grup" : "No Group"}
                           </span>
                         ) : (
                           <button
                             onClick={() => onRemoveServerFromGroup(srv)}
                             className="px-2.5 py-1 bg-amber-500/10 hover:bg-amber-500/20 text-amber-400 border border-amber-500/20 rounded-lg text-[10px] font-semibold transition-all cursor-pointer flex items-center gap-1 shadow-sm"
-                            title={`Remove ${srv.name} from group ${srv.group}`}
+                            title={isId ? `Keluarkan ${srv.name} dari grup ${srv.group}` : `Remove ${srv.name} from group ${srv.group}`}
                           >
-                            <span>Remove from Group</span>
+                            <span>{isId ? "Keluarkan dari Grup" : "Remove from Group"}</span>
                           </button>
                         )}
                       </div>
@@ -566,8 +580,10 @@ export const GroupsManagementTab: React.FC<GroupsManagementTabProps> = ({
                 <tr>
                   <td colSpan={7} className="text-center py-10 text-slate-500 italic font-sans">
                     {selectedGroupManagementFilter !== "all" 
-                      ? `No server nodes associated with group "${selectedGroupManagementFilter}".` 
-                      : "No server nodes found."}
+                      ? (isId 
+                          ? `Tidak ada node server yang terkait dengan grup "${selectedGroupManagementFilter}".`
+                          : `No server nodes associated with group "${selectedGroupManagementFilter}".`)
+                      : (isId ? "Tidak ada node server yang ditemukan." : "No server nodes found.")}
                   </td>
                 </tr>
               )}

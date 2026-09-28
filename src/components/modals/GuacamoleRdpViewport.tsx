@@ -24,6 +24,7 @@ import {
   Command,
   ArrowRight
 } from "lucide-react";
+import { useLanguage } from "../../i18n";
 
 export interface GuacamoleRdpViewportProps {
   server: Server;
@@ -33,6 +34,7 @@ export interface GuacamoleRdpViewportProps {
   onClose: () => void;
   onDownloadRdp: (server: Server) => void;
   onEditCredentials: () => void;
+  currentLanguage?: string;
 }
 
 export const GuacamoleRdpViewport: React.FC<GuacamoleRdpViewportProps> = ({ 
@@ -42,8 +44,13 @@ export const GuacamoleRdpViewport: React.FC<GuacamoleRdpViewportProps> = ({
   domain = "", 
   onClose, 
   onDownloadRdp, 
-  onEditCredentials 
+  onEditCredentials,
+  currentLanguage
 }) => {
+  const { language } = useLanguage();
+  const activeLang = currentLanguage || language;
+  const isId = activeLang === "id";
+
   const containerRef = useRef<HTMLDivElement | null>(null);
   const clientRef = useRef<any>(null);
   const tunnelRef = useRef<any>(null);
@@ -54,7 +61,7 @@ export const GuacamoleRdpViewport: React.FC<GuacamoleRdpViewportProps> = ({
 
   const cleanIp = server.ip.split(":")[0];
 
-  const [statusText, setStatusText] = useState<string>(`Menghubungkan ke Guacamole RDP Gateway (${cleanIp}:3389)...`);
+  const [statusText, setStatusText] = useState<string>(isId ? `Menghubungkan ke Guacamole RDP Gateway (${cleanIp}:3389)...` : `Connecting to Guacamole RDP Gateway (${cleanIp}:3389)...`);
   const [authFailed, setAuthFailed] = useState<boolean>(false);
   const [errorMessage, setErrorMessage] = useState<string>("");
   const [resolution, setResolution] = useState({ width: 1920, height: 1080 });
@@ -435,7 +442,7 @@ export const GuacamoleRdpViewport: React.FC<GuacamoleRdpViewportProps> = ({
             </span>
             <span className="text-slate-700 hidden md:inline">|</span>
             <span className="text-indigo-400 font-semibold hidden md:inline uppercase text-[10px] tracking-wider">
-              {scaleMode === "fill" ? "⚡ Dinamis (Penuh)" : scaleMode === "fit" ? "🔍 Fit Proporsi" : "🎯 Native 1:1"} {zoomLevel !== 1 && `(${Math.round(zoomLevel * 100)}%)`}
+              {scaleMode === "fill" ? (isId ? "⚡ Dinamis (Penuh)" : "⚡ Dynamic (Fill)") : scaleMode === "fit" ? (isId ? "🔍 Fit Proporsi" : "🔍 Fit Ratio") : "🎯 Native 1:1"} {zoomLevel !== 1 && `(${Math.round(zoomLevel * 100)}%)`}
             </span>
           </div>
 
@@ -450,9 +457,9 @@ export const GuacamoleRdpViewport: React.FC<GuacamoleRdpViewportProps> = ({
                     ? "bg-indigo-600 text-white shadow-sm"
                     : "text-slate-400 hover:text-slate-200 hover:bg-slate-800"
                 }`}
-                title="Penuh Layar Dinamis (Edge-to-Edge Fill)"
+                title={isId ? "Penuh Layar Dinamis (Edge-to-Edge Fill)" : "Dynamic Full Screen (Edge-to-Edge Fill)"}
               >
-                Penuh (Full)
+                {isId ? "Penuh (Full)" : "Fill"}
               </button>
               <button
                 type="button"
@@ -462,9 +469,9 @@ export const GuacamoleRdpViewport: React.FC<GuacamoleRdpViewportProps> = ({
                     ? "bg-indigo-600 text-white shadow-sm"
                     : "text-slate-400 hover:text-slate-200 hover:bg-slate-800"
                 }`}
-                title="Fit Proporsional (Jaga Rasio Asli)"
+                title={isId ? "Fit Proporsional (Jaga Rasio Asli)" : "Proportional Fit (Keep Aspect Ratio)"}
               >
-                Fit Rasio
+                {isId ? "Fit Rasio" : "Fit Ratio"}
               </button>
             </div>
 
@@ -474,7 +481,7 @@ export const GuacamoleRdpViewport: React.FC<GuacamoleRdpViewportProps> = ({
                 type="button"
                 onClick={() => setZoomLevel(prev => Math.max(0.6, Number((prev - 0.1).toFixed(1))))}
                 className="p-1 rounded text-slate-400 hover:text-white hover:bg-slate-800 transition-all cursor-pointer"
-                title="Zoom Out (-10%)"
+                title={isId ? "Perkecil (-10%)" : "Zoom Out (-10%)"}
               >
                 <ZoomOut className="w-3.5 h-3.5" />
               </button>
@@ -485,7 +492,7 @@ export const GuacamoleRdpViewport: React.FC<GuacamoleRdpViewportProps> = ({
                 type="button"
                 onClick={() => setZoomLevel(prev => Math.min(2.0, Number((prev + 0.1).toFixed(1))))}
                 className="p-1 rounded text-slate-400 hover:text-white hover:bg-slate-800 transition-all cursor-pointer"
-                title="Zoom In (+10%)"
+                title={isId ? "Perbesar (+10%)" : "Zoom In (+10%)"}
               >
                 <ZoomIn className="w-3.5 h-3.5" />
               </button>
@@ -494,7 +501,7 @@ export const GuacamoleRdpViewport: React.FC<GuacamoleRdpViewportProps> = ({
                   type="button"
                   onClick={() => setZoomLevel(1.0)}
                   className="p-1 rounded text-amber-400 hover:text-amber-300 hover:bg-slate-800 transition-all cursor-pointer"
-                  title="Reset Zoom ke 100%"
+                  title={isId ? "Reset Zoom ke 100%" : "Reset Zoom to 100%"}
                 >
                   <RotateCcw className="w-3 h-3" />
                 </button>
@@ -507,10 +514,10 @@ export const GuacamoleRdpViewport: React.FC<GuacamoleRdpViewportProps> = ({
                 type="button"
                 onClick={() => setShowShortcutsMenu(prev => !prev)}
                 className="bg-slate-800 hover:bg-slate-700 text-slate-200 px-2.5 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5 transition-all cursor-pointer border border-slate-700"
-                title="Kirim Tombol Shortcut Windows (Ctrl+Alt+Del, Start, Run, dll)"
+                title={isId ? "Kirim Tombol Shortcut Windows (Ctrl+Alt+Del, Start, Run, dll)" : "Send Windows Shortcut Keys (Ctrl+Alt+Del, Start, Run, etc)"}
               >
                 <Command className="w-3.5 h-3.5 text-indigo-400" />
-                <span className="hidden md:inline">Shortcuts</span>
+                <span className="hidden md:inline">{isId ? "Pintasan" : "Shortcuts"}</span>
               </button>
 
               {showShortcutsMenu && (
@@ -531,7 +538,7 @@ export const GuacamoleRdpViewport: React.FC<GuacamoleRdpViewportProps> = ({
                     onClick={() => sendShortcut("taskmgr")}
                     className="w-full text-left px-3 py-2 text-xs text-slate-200 hover:bg-slate-800 flex items-center justify-between cursor-pointer"
                   >
-                    <span>Task Manager</span>
+                    <span>{isId ? "Manajer Tugas" : "Task Manager"}</span>
                     <span className="text-[10px] text-slate-500 font-mono">Ctrl+Shift+Esc</span>
                   </button>
                   <button
@@ -539,7 +546,7 @@ export const GuacamoleRdpViewport: React.FC<GuacamoleRdpViewportProps> = ({
                     onClick={() => sendShortcut("win")}
                     className="w-full text-left px-3 py-2 text-xs text-slate-200 hover:bg-slate-800 flex items-center justify-between cursor-pointer"
                   >
-                    <span>Windows Start</span>
+                    <span>{isId ? "Mulai Windows" : "Windows Start"}</span>
                     <span className="text-[10px] text-slate-500 font-mono">Win Key</span>
                   </button>
                   <button
@@ -547,7 +554,7 @@ export const GuacamoleRdpViewport: React.FC<GuacamoleRdpViewportProps> = ({
                     onClick={() => sendShortcut("win_r")}
                     className="w-full text-left px-3 py-2 text-xs text-slate-200 hover:bg-slate-800 flex items-center justify-between cursor-pointer"
                   >
-                    <span>Run Dialog</span>
+                    <span>{isId ? "Dialog Run" : "Run Dialog"}</span>
                     <span className="text-[10px] text-slate-500 font-mono">Win + R</span>
                   </button>
                   <button
@@ -555,7 +562,7 @@ export const GuacamoleRdpViewport: React.FC<GuacamoleRdpViewportProps> = ({
                     onClick={() => sendShortcut("win_d")}
                     className="w-full text-left px-3 py-2 text-xs text-slate-200 hover:bg-slate-800 flex items-center justify-between cursor-pointer"
                   >
-                    <span>Show Desktop</span>
+                    <span>{isId ? "Tampilkan Desktop" : "Show Desktop"}</span>
                     <span className="text-[10px] text-slate-500 font-mono">Win + D</span>
                   </button>
                 </div>
@@ -566,27 +573,27 @@ export const GuacamoleRdpViewport: React.FC<GuacamoleRdpViewportProps> = ({
               type="button"
               onClick={() => setIsTextInputOpen(true)}
               className="bg-slate-800 hover:bg-slate-700 text-slate-200 px-2.5 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5 transition-all cursor-pointer border border-slate-700"
-              title="Ketik atau paste teks langsung ke remote desktop"
+              title={isId ? "Ketik atau paste teks langsung ke remote desktop" : "Type or paste text directly into remote desktop"}
             >
               <FileText className="w-3.5 h-3.5 text-sky-400" />
-              <span className="hidden md:inline">Paste Teks</span>
+              <span className="hidden md:inline">{isId ? "Tempel Teks" : "Paste Text"}</span>
             </button>
 
             <button
               type="button"
               onClick={toggleFullscreen}
               className="bg-slate-800 hover:bg-slate-700 text-slate-200 px-2.5 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5 transition-all cursor-pointer border border-slate-700"
-              title="Layar Penuh Browser (Fullscreen F11)"
+              title={isId ? "Layar Penuh Browser (Fullscreen F11)" : "Browser Fullscreen (Fullscreen F11)"}
             >
               {isFullscreen ? (
                 <>
                   <Minimize2 className="w-3.5 h-3.5 text-amber-400" />
-                  <span className="hidden md:inline">Exit Fullscreen</span>
+                  <span className="hidden md:inline">{isId ? "Keluar Penuh" : "Exit Fullscreen"}</span>
                 </>
               ) : (
                 <>
                   <Maximize2 className="w-3.5 h-3.5 text-amber-400" />
-                  <span className="hidden md:inline">Fullscreen</span>
+                  <span className="hidden md:inline">{isId ? "Layar Penuh" : "Fullscreen"}</span>
                 </>
               )}
             </button>
@@ -595,7 +602,7 @@ export const GuacamoleRdpViewport: React.FC<GuacamoleRdpViewportProps> = ({
               type="button"
               onClick={() => onDownloadRdp(server)}
               className="bg-slate-800 hover:bg-slate-700 text-slate-200 px-2.5 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5 transition-all cursor-pointer border border-slate-700"
-              title="Download file .RDP untuk dibuka via Remote Desktop Connection (mstsc.exe)"
+              title={isId ? "Download file .RDP untuk dibuka via Remote Desktop Connection (mstsc.exe)" : "Download .RDP file to open via Remote Desktop Connection (mstsc.exe)"}
             >
               <Download className="w-3.5 h-3.5 text-amber-400" />
               <span className="hidden lg:inline">.RDP</span>
@@ -605,7 +612,7 @@ export const GuacamoleRdpViewport: React.FC<GuacamoleRdpViewportProps> = ({
               type="button"
               onClick={handleLaunchNativeRdp}
               className="bg-slate-800 hover:bg-slate-700 text-slate-200 px-2.5 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5 transition-all cursor-pointer border border-slate-700"
-              title="Buka via Remote Desktop Client Native (rdp://)"
+              title={isId ? "Buka via Remote Desktop Client Native (rdp://)" : "Open via Native Remote Desktop Client (rdp://)"}
             >
               <ExternalLink className="w-3.5 h-3.5 text-indigo-400" />
               <span className="hidden lg:inline">Native</span>
@@ -615,10 +622,10 @@ export const GuacamoleRdpViewport: React.FC<GuacamoleRdpViewportProps> = ({
               type="button"
               onClick={onEditCredentials}
               className="bg-slate-800 hover:bg-slate-700 text-slate-200 px-2.5 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5 transition-all cursor-pointer border border-slate-700"
-              title="Ubah username & password RDP"
+              title={isId ? "Ubah username & password RDP" : "Change RDP username & password"}
             >
               <Key className="w-3.5 h-3.5 text-emerald-400" />
-              <span className="hidden lg:inline">Kredensial</span>
+              <span className="hidden lg:inline">{isId ? "Kredensial" : "Credentials"}</span>
             </button>
 
             <button
@@ -627,14 +634,14 @@ export const GuacamoleRdpViewport: React.FC<GuacamoleRdpViewportProps> = ({
               className="bg-rose-600 hover:bg-rose-500 text-white px-3 py-1.5 rounded-lg font-bold text-xs flex items-center gap-1.5 transition-all cursor-pointer shadow-md"
             >
               <X className="w-3.5 h-3.5" />
-              <span>Disconnect</span>
+              <span>{isId ? "Putus" : "Disconnect"}</span>
             </button>
 
             <button
               type="button"
               onClick={() => setIsHeaderCollapsed(prev => !prev)}
               className="text-slate-400 hover:text-white p-1 rounded hover:bg-slate-800 transition-all cursor-pointer"
-              title={isHeaderCollapsed ? "Tampilkan Bar Kontrol" : "Sembunyikan Bar Kontrol"}
+              title={isHeaderCollapsed ? (isId ? "Tampilkan Bar Kontrol" : "Show Control Bar") : (isId ? "Sembunyikan Bar Kontrol" : "Hide Control Bar")}
             >
               {isHeaderCollapsed ? <ChevronDown className="w-4 h-4" /> : <ChevronUp className="w-4 h-4" />}
             </button>
@@ -683,21 +690,37 @@ export const GuacamoleRdpViewport: React.FC<GuacamoleRdpViewportProps> = ({
                   <AlertTriangle className="w-5 h-5" />
                 </div>
                 <div>
-                  <h4 className="text-sm md:text-base font-bold text-white">Koneksi Remote Desktop (RDP) Bermasalah</h4>
-                  <p className="text-xs text-slate-400 font-mono">Target: {server.name} ({cleanIp}:3389) • User: {username || "Administrator"}</p>
+                  <h4 className="text-sm md:text-base font-bold text-white">
+                    {isId ? "Koneksi Remote Desktop (RDP) Bermasalah" : "Remote Desktop (RDP) Connection Issue"}
+                  </h4>
+                  <p className="text-xs text-slate-400 font-mono">
+                    {isId ? "Target: " : "Target: "}
+                    {server.name} ({cleanIp}:3389) • {isId ? "Pengguna: " : "User: "}
+                    {username || "Administrator"}
+                  </p>
                 </div>
               </div>
 
               <div className="p-3.5 bg-slate-900/90 border border-rose-500/20 rounded-xl space-y-2">
                 <p className="text-xs text-rose-300 font-mono leading-relaxed break-words">
-                  {errorMessage || `Tidak dapat membuka canvas Web RDP ke ${cleanIp}:3389.`}
+                  {errorMessage || (isId ? `Tidak dapat membuka canvas Web RDP ke ${cleanIp}:3389.` : `Cannot open Web RDP canvas to ${cleanIp}:3389.`)}
                 </p>
                 <div className="text-[11px] text-slate-400 space-y-1 pt-1 border-t border-slate-800">
-                  <p className="font-semibold text-slate-300">💡 Alternatif & Tips:</p>
+                  <p className="font-semibold text-slate-300">💡 {isId ? "Alternatif & Tips:" : "Alternatives & Tips:"}</p>
                   <ul className="list-disc pl-4 space-y-0.5 text-slate-400">
-                    <li>Klik <strong>Download .RDP (mstsc)</strong> di bawah untuk meremote langsung dengan aplikasi Microsoft Remote Desktop bawaan Windows.</li>
-                    <li>Pastikan fitur <strong>Allow Remote connections</strong> di Windows Server target sudah diaktifkan.</li>
-                    <li>Pastikan port <strong>3389</strong> tidak diblokir oleh Windows Firewall / Router.</li>
+                    {isId ? (
+                      <>
+                        <li>Klik <strong>Download .RDP (mstsc)</strong> di bawah untuk meremote langsung dengan aplikasi Microsoft Remote Desktop bawaan Windows.</li>
+                        <li>Pastikan fitur <strong>Allow Remote connections</strong> di Windows Server target sudah diaktifkan.</li>
+                        <li>Pastikan port <strong>3389</strong> tidak diblokir oleh Windows Firewall / Router.</li>
+                      </>
+                    ) : (
+                      <>
+                        <li>Click <strong>Download .RDP (mstsc)</strong> below to connect directly with native Windows Remote Desktop.</li>
+                        <li>Ensure <strong>Allow Remote connections</strong> is enabled on target Windows Server.</li>
+                        <li>Ensure port <strong>3389</strong> is not blocked by Windows Firewall / Router.</li>
+                      </>
+                    )}
                   </ul>
                 </div>
               </div>
@@ -725,7 +748,7 @@ export const GuacamoleRdpViewport: React.FC<GuacamoleRdpViewportProps> = ({
                     className="bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold px-3.5 py-2 rounded-xl flex items-center gap-1.5 shadow-md transition-all cursor-pointer"
                   >
                     <ExternalLink className="w-3.5 h-3.5" />
-                    <span>Buka Native RDP</span>
+                    <span>{isId ? "Buka Native RDP" : "Open Native RDP"}</span>
                   </button>
 
                   <button
@@ -737,7 +760,7 @@ export const GuacamoleRdpViewport: React.FC<GuacamoleRdpViewportProps> = ({
                     className="bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-bold px-3.5 py-2 rounded-xl flex items-center gap-1.5 transition-all cursor-pointer"
                   >
                     <Key className="w-3.5 h-3.5 text-emerald-400" />
-                    <span>Ubah Kredensial</span>
+                    <span>{isId ? "Ubah Kredensial" : "Change Credentials"}</span>
                   </button>
                 </div>
 
@@ -751,7 +774,7 @@ export const GuacamoleRdpViewport: React.FC<GuacamoleRdpViewportProps> = ({
                     className="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold px-3.5 py-2 rounded-xl flex items-center gap-1.5 shadow-md transition-all cursor-pointer"
                   >
                     <RefreshCw className="w-3.5 h-3.5" />
-                    <span>Coba Lagi</span>
+                    <span>{isId ? "Coba Lagi" : "Retry"}</span>
                   </button>
                   <button
                     type="button"
@@ -761,7 +784,7 @@ export const GuacamoleRdpViewport: React.FC<GuacamoleRdpViewportProps> = ({
                     }}
                     className="bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold px-3.5 py-2 rounded-xl border border-slate-700 transition-all cursor-pointer"
                   >
-                    Tutup
+                    {isId ? "Tutup" : "Close"}
                   </button>
                 </div>
               </div>
@@ -775,7 +798,7 @@ export const GuacamoleRdpViewport: React.FC<GuacamoleRdpViewportProps> = ({
               <div className="flex justify-between items-center border-b border-slate-800 pb-3">
                 <h4 className="font-bold text-sm text-white flex items-center gap-2">
                   <FileText className="w-4 h-4 text-sky-400" />
-                  Ketik / Paste Teks ke Windows RDP
+                  {isId ? "Ketik / Tempel Teks ke Windows RDP" : "Type / Paste Text into Windows RDP"}
                 </h4>
                 <button
                   type="button"
@@ -788,14 +811,14 @@ export const GuacamoleRdpViewport: React.FC<GuacamoleRdpViewportProps> = ({
 
               <form onSubmit={handleSendTypedText} className="space-y-3">
                 <p className="text-xs text-slate-400">
-                  Ketik atau tempel (paste) teks/password di bawah untuk dikirimkan langsung ke kursor aktif di Windows RDP.
+                  {isId ? "Ketik atau tempel (paste) teks/password di bawah untuk dikirimkan langsung ke kursor aktif di Windows RDP." : "Type or paste text/password below to send directly to the active cursor in Windows RDP."}
                 </p>
                 <textarea
                   rows={4}
                   autoFocus
                   value={typedText}
                   onChange={(e) => setTypedText(e.target.value)}
-                  placeholder="Ketik atau tempel teks di sini..."
+                  placeholder={isId ? "Ketik atau tempel teks di sini..." : "Type or paste text here..."}
                   className="w-full bg-slate-900 border border-slate-700 focus:border-indigo-500 rounded-xl p-3 text-xs text-white font-mono focus:outline-none shadow-inner"
                 />
                 <div className="flex justify-end gap-2 pt-2">
@@ -804,14 +827,14 @@ export const GuacamoleRdpViewport: React.FC<GuacamoleRdpViewportProps> = ({
                     onClick={() => setIsTextInputOpen(false)}
                     className="px-3.5 py-2 rounded-xl border border-slate-700 hover:bg-slate-800 text-xs font-bold text-slate-300 cursor-pointer"
                   >
-                    Batal
+                    {isId ? "Batal" : "Cancel"}
                   </button>
                   <button
                     type="submit"
                     className="px-4 py-2 rounded-xl bg-gradient-to-r from-indigo-600 to-blue-600 hover:from-indigo-500 hover:to-blue-500 text-white text-xs font-bold shadow-lg transition-all cursor-pointer flex items-center gap-1.5"
                   >
                     <ArrowRight className="w-3.5 h-3.5" />
-                    <span>Kirim Teks</span>
+                    <span>{isId ? "Kirim Teks" : "Send Text"}</span>
                   </button>
                 </div>
               </form>

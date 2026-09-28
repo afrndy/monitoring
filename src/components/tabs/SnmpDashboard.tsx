@@ -1,18 +1,25 @@
 import React, { useMemo } from "react";
 import { Server } from "../../types";
+import { useLanguage } from "../../i18n";
 import { Cpu, AlertTriangle, Signal, Database, Layers } from "lucide-react";
 
 export interface SnmpDashboardProps {
   servers: Server[];
   overviewProtocolFilter: "all" | "zabbix" | "snmp" | "ping" | "bermasalah" | "inactive";
   setOverviewProtocolFilter: (val: "all" | "zabbix" | "snmp" | "ping" | "bermasalah" | "inactive") => void;
+  currentLanguage?: string;
 }
 
 export const SnmpDashboard: React.FC<SnmpDashboardProps> = ({
   servers,
   overviewProtocolFilter,
-  setOverviewProtocolFilter
+  setOverviewProtocolFilter,
+  currentLanguage
 }) => {
+  const { language } = useLanguage();
+  const activeLang = currentLanguage || language;
+  const isId = activeLang === "id";
+
   const snmpServers = useMemo(() => {
     const list = servers.filter(s => !s.isInactive && s.monitoringType === "snmp");
     return list;
@@ -31,7 +38,7 @@ export const SnmpDashboard: React.FC<SnmpDashboardProps> = ({
           severity: "CRITICAL",
           severityColor: "bg-rose-500 text-white font-extrabold animate-pulse",
           host: `${srv.name} (${srv.ip})`,
-          details: "Interface gigabitEthernet0/1 changed state to DOWN (linkLost)",
+          details: isId ? "Antarmuka gigabitEthernet0/1 berubah status menjadi DOWN (linkLost)" : "Interface gigabitEthernet0/1 changed state to DOWN (linkLost)",
           community: srv.details?.snmpCommunity || "lpdb"
         });
       } else if (srv.disk > 75) {
@@ -42,7 +49,7 @@ export const SnmpDashboard: React.FC<SnmpDashboardProps> = ({
           severity: "WARNING",
           severityColor: "bg-amber-500 text-black font-extrabold",
           host: `${srv.name} (${srv.ip})`,
-          details: `UCD-SNMP Storage / threshold exceeded: ${srv.disk}% used`,
+          details: isId ? `Penyimpanan UCD-SNMP / ambang batas terlampaui: ${srv.disk}% terpakai` : `UCD-SNMP Storage / threshold exceeded: ${srv.disk}% used`,
           community: srv.details?.snmpCommunity || "lpdb"
         });
       }
@@ -55,7 +62,7 @@ export const SnmpDashboard: React.FC<SnmpDashboardProps> = ({
           severity: "HIGH",
           severityColor: "bg-orange-500 text-white font-extrabold",
           host: `${srv.name} (${srv.ip})`,
-          details: `Processor load threshold exceeded: ssCpuIdle < 20% (${srv.cpu}% busy)`,
+          details: isId ? `Beban prosesor melebihi batas: ssCpuIdle < 20% (${srv.cpu}% sibuk)` : `Processor load threshold exceeded: ssCpuIdle < 20% (${srv.cpu}% busy)`,
           community: srv.details?.snmpCommunity || "lpdb"
         });
       }
@@ -68,14 +75,14 @@ export const SnmpDashboard: React.FC<SnmpDashboardProps> = ({
         trapOid: "1.3.6.1.6.3.1.1.5.1 (coldStart)",
         severity: "INFO",
         severityColor: "bg-emerald-500 text-white font-extrabold",
-        host: "All SNMP Devices",
-        details: "SNMP agent trap listener active. System normal, 0 trap warnings.",
+        host: isId ? "Semua Perangkat SNMP" : "All SNMP Devices",
+        details: isId ? "Pendengar trap agen SNMP aktif. Sistem normal, 0 peringatan trap." : "SNMP agent trap listener active. System normal, 0 trap warnings.",
         community: "public / lpdb"
       });
     }
 
     return events;
-  }, [snmpServers]);
+  }, [snmpServers, isId]);
 
   const interfaceLinkSummary = [
     { name: "GigabitEthernet0/1 (Uplink Core)", status: "UP", statusColor: "bg-emerald-500/20 text-emerald-400 border-emerald-500/30", speed: "10 Gbps", errors: 0 },
@@ -119,9 +126,9 @@ export const SnmpDashboard: React.FC<SnmpDashboardProps> = ({
           </div>
           <div>
             <h2 className="text-xl font-bold text-white flex items-center gap-2">
-              SNMP Traps & Device Telemetry Dashboard
+              {isId ? "Dashboard SNMP Traps & Telemetri Perangkat" : "SNMP Traps & Device Telemetry Dashboard"}
             </h2>
-            <p className="text-xs text-slate-400">Monitoring MIB OIDs (UCD-SNMP, Host Resources MIB), trap event logs, & physical link status via UDP Port 161/162.</p>
+            <p className="text-xs text-slate-400">{isId ? "Memantau MIB OID (UCD-SNMP, Host Resources MIB), log peristiwa trap, & status link fisik via UDP Port 161/162." : "Monitoring MIB OIDs (UCD-SNMP, Host Resources MIB), trap event logs, & physical link status via UDP Port 161/162."}</p>
           </div>
         </div>
 
@@ -139,10 +146,10 @@ export const SnmpDashboard: React.FC<SnmpDashboardProps> = ({
           <div className="flex justify-between items-center pb-3 border-b border-slate-800">
             <div className="flex items-center gap-2">
               <AlertTriangle className="w-5 h-5 text-amber-500 animate-pulse" />
-              <h3 className="text-sm font-bold text-white">SNMP Traps & Device Event Logs</h3>
+              <h3 className="text-sm font-bold text-white">{isId ? "Log Peristiwa & Trap SNMP" : "SNMP Traps & Device Event Logs"}</h3>
             </div>
             <span className="text-[10px] font-mono text-amber-400 bg-amber-500/10 border border-amber-500/20 px-2.5 py-0.5 rounded-full font-bold">
-              {snmpTrapEvents.length} Active Traps
+              {snmpTrapEvents.length} {isId ? "Trap Aktif" : "Active Traps"}
             </span>
           </div>
 
@@ -150,11 +157,11 @@ export const SnmpDashboard: React.FC<SnmpDashboardProps> = ({
             <table className="w-full text-left border-collapse">
               <thead className="sticky top-0 bg-[#18181b] z-10 text-[10px] uppercase font-mono text-slate-400 border-b border-slate-800">
                 <tr>
-                  <th className="py-2 px-3">Timestamp</th>
-                  <th className="py-2 px-3">Trap OID Name</th>
-                  <th className="py-2 px-3">Host Origin</th>
-                  <th className="py-2 px-3">Severity</th>
-                  <th className="py-2 px-3">Event Details</th>
+                  <th className="py-2 px-3">{isId ? "Waktu" : "Timestamp"}</th>
+                  <th className="py-2 px-3">{isId ? "Nama OID Trap" : "Trap OID Name"}</th>
+                  <th className="py-2 px-3">{isId ? "Asal Host" : "Host Origin"}</th>
+                  <th className="py-2 px-3">{isId ? "Keparahan" : "Severity"}</th>
+                  <th className="py-2 px-3">{isId ? "Detail Peristiwa" : "Event Details"}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-800/40 text-xs">
@@ -189,10 +196,10 @@ export const SnmpDashboard: React.FC<SnmpDashboardProps> = ({
           <div className="flex justify-between items-center pb-3 border-b border-slate-800">
             <div className="flex items-center gap-2">
               <Signal className="w-5 h-5 text-indigo-400" />
-              <h3 className="text-sm font-bold text-white">Interface Link Status (ifOperStatus MIB)</h3>
+              <h3 className="text-sm font-bold text-white">{isId ? "Status Link Antarmuka (ifOperStatus MIB)" : "Interface Link Status (ifOperStatus MIB)"}</h3>
             </div>
             <span className="text-[10px] font-mono text-indigo-400 bg-indigo-500/10 border border-indigo-500/20 px-2.5 py-0.5 rounded-full font-bold">
-              Port Status
+              {isId ? "Status Port" : "Port Status"}
             </span>
           </div>
 
@@ -201,7 +208,7 @@ export const SnmpDashboard: React.FC<SnmpDashboardProps> = ({
               <div key={idx} className="bg-slate-900/60 border border-slate-800 p-3 rounded-2xl flex justify-between items-center gap-3">
                 <div>
                   <span className="font-bold text-xs text-slate-200 block">{port.name}</span>
-                  <span className="text-[10px] font-mono text-slate-400">Speed: {port.speed} • Errors: {port.errors} pkts</span>
+                  <span className="text-[10px] font-mono text-slate-400">{isId ? "Kecepatan" : "Speed"}: {port.speed} • {isId ? "Kesalahan" : "Errors"}: {port.errors} pkts</span>
                 </div>
                 <span className={`px-2.5 py-1 rounded-xl text-[10px] font-bold border font-mono ${port.statusColor}`}>
                   {port.status}
@@ -219,7 +226,7 @@ export const SnmpDashboard: React.FC<SnmpDashboardProps> = ({
           <div className="flex justify-between items-center pb-2 border-b border-slate-800">
             <h3 className="text-xs font-bold text-white flex items-center gap-1.5">
               <Signal className="w-4 h-4 text-purple-400" />
-              Top Bandwidth Traffic (Mbps)
+              {isId ? "Trafik Bandwidth Tertinggi (Mbps)" : "Top Bandwidth Traffic (Mbps)"}
             </h3>
             <span className="text-[9px] text-purple-400 font-mono font-bold bg-purple-500/10 border border-purple-500/20 px-2 py-0.5 rounded-full">Top 10</span>
           </div>
@@ -251,7 +258,7 @@ export const SnmpDashboard: React.FC<SnmpDashboardProps> = ({
           <div className="flex justify-between items-center pb-2 border-b border-slate-800">
             <h3 className="text-xs font-bold text-white flex items-center gap-1.5">
               <Cpu className="w-4 h-4 text-indigo-400" />
-              Top CPU Load (UCD-SNMP)
+              {isId ? "Beban CPU Tertinggi (UCD-SNMP)" : "Top CPU Load (UCD-SNMP)"}
             </h3>
             <span className="text-[9px] text-indigo-400 font-mono font-bold bg-indigo-500/10 border border-indigo-500/20 px-2 py-0.5 rounded-full">Top 10</span>
           </div>
@@ -280,7 +287,7 @@ export const SnmpDashboard: React.FC<SnmpDashboardProps> = ({
           <div className="flex justify-between items-center pb-2 border-b border-slate-800">
             <h3 className="text-xs font-bold text-white flex items-center gap-1.5">
               <Layers className="w-4 h-4 text-emerald-400" />
-              Top Memory Usage (RAM)
+              {isId ? "Penggunaan Memori Teratas (RAM)" : "Top Memory Usage (RAM)"}
             </h3>
             <span className="text-[9px] text-emerald-400 font-mono font-bold bg-emerald-500/10 border border-emerald-500/20 px-2 py-0.5 rounded-full">Top 10</span>
           </div>
@@ -309,7 +316,7 @@ export const SnmpDashboard: React.FC<SnmpDashboardProps> = ({
           <div className="flex justify-between items-center pb-2 border-b border-slate-800">
             <h3 className="text-xs font-bold text-white flex items-center gap-1.5">
               <Database className="w-4 h-4 text-amber-400" />
-              Top Disk Storage Used
+              {isId ? "Penggunaan Disk Teratas" : "Top Disk Storage Used"}
             </h3>
             <span className="text-[9px] text-amber-400 font-mono font-bold bg-amber-500/10 border border-amber-500/20 px-2 py-0.5 rounded-full">Top 10</span>
           </div>

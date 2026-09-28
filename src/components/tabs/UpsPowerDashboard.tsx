@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useMemo } from "react";
 import { Server } from "../../types";
+import { useLanguage } from "../../i18n";
 import { 
   Zap, 
   RefreshCw, 
@@ -95,14 +96,20 @@ export interface UpsPowerDashboardProps {
   onAddServer: () => void;
   onEditServer: (srv: Server) => void;
   onDeleteServer: (id: string, name: string) => void;
+  currentLanguage?: string;
 }
 
 export const UpsPowerDashboard: React.FC<UpsPowerDashboardProps> = ({ 
   servers, 
   onAddServer, 
   onEditServer, 
-  onDeleteServer 
+  onDeleteServer,
+  currentLanguage
 }) => {
+  const { language } = useLanguage();
+  const activeLang = currentLanguage || language;
+  const isId = activeLang === "id";
+
   const [selfTestRunning, setSelfTestRunning] = useState(false);
   const [selfTestMessage, setSelfTestMessage] = useState<string | null>(null);
   const [liveUpsDataMap, setLiveUpsDataMap] = useState<Record<string, any>>({});
@@ -249,7 +256,7 @@ export const UpsPowerDashboard: React.FC<UpsPowerDashboardProps> = ({
     setSelfTestMessage(null);
     await fetchLiveTelemetry();
     setSelfTestRunning(false);
-    setSelfTestMessage(`UPS Battery Self-Test Successful! Verified via SSH CLI to ${activeUps?.ip || "192.168.6.181"} (${telemetry.selfTestResult || "PASSED - 100% Health"}).`);
+    setSelfTestMessage(isId ? `Uji Mandiri Baterai UPS Berhasil! Diverifikasi via SSH CLI ke ${activeUps?.ip || "192.168.6.181"} (${telemetry.selfTestResult || "LULUS - Kesehatan 100%"}).` : `UPS Battery Self-Test Successful! Verified via SSH CLI to ${activeUps?.ip || "192.168.6.181"} (${telemetry.selfTestResult || "PASSED - 100% Health"}).`);
     setTimeout(() => setSelfTestMessage(null), 8000);
   };
 
@@ -264,7 +271,7 @@ export const UpsPowerDashboard: React.FC<UpsPowerDashboardProps> = ({
           <div>
             <div className="flex items-center gap-2">
               <h2 className="text-xl font-bold text-white">
-                {activeUps?.name || "Datacenter Main UPS & Power System"}
+                {activeUps?.name || (isId ? "UPS Utama & Sistem Daya Datacenter" : "Datacenter Main UPS & Power System")}
               </h2>
               <span className={`text-xs px-2.5 py-0.5 rounded-full border font-mono font-bold flex items-center gap-1 ${
                 telemetry.upsStatus?.toLowerCase().includes("online") 
@@ -274,7 +281,7 @@ export const UpsPowerDashboard: React.FC<UpsPowerDashboardProps> = ({
                 <span className={`w-2 h-2 rounded-full animate-pulse ${
                   telemetry.upsStatus?.toLowerCase().includes("online") ? "bg-blue-400" : "bg-amber-400"
                 }`}></span>
-                {telemetry.upsStatus?.toLowerCase().includes("online") ? "PLN ACTIVE (UTILITY NORMAL)" : (telemetry.upsStatus || "ON BATTERY").toUpperCase()}
+                {telemetry.upsStatus?.toLowerCase().includes("online") ? (isId ? "PLN AKTIF (UTILITAS NORMAL)" : "PLN ACTIVE (UTILITY NORMAL)") : (telemetry.upsStatus || "ON BATTERY").toUpperCase()}
               </span>
             </div>
             <p className="text-xs text-slate-400 mt-1 font-mono">
@@ -288,10 +295,10 @@ export const UpsPowerDashboard: React.FC<UpsPowerDashboardProps> = ({
             onClick={() => fetchLiveTelemetry(activeUps)}
             disabled={isRefreshing}
             className="bg-blue-600/15 hover:bg-blue-600/25 text-blue-400 px-3.5 py-2 rounded-2xl transition-all border border-blue-500/30 flex items-center gap-1.5 font-bold text-xs cursor-pointer active:scale-95 disabled:opacity-50"
-            title="Fetch Latest UPS SSH Telemetry"
+            title={isId ? "Ambil Telemetri SSH UPS Terbaru" : "Fetch Latest UPS SSH Telemetry"}
           >
             <RefreshCw className={`w-3.5 h-3.5 ${isRefreshing ? "animate-spin text-blue-400" : ""}`} />
-            <span>{isRefreshing ? "Reading SSH..." : "Sync Live SSH"}</span>
+            <span>{isRefreshing ? (isId ? "Membaca SSH..." : "Reading SSH...") : (isId ? "Sinkron SSH Langsung" : "Sync Live SSH")}</span>
           </button>
         </div>
       </div>
@@ -309,37 +316,37 @@ export const UpsPowerDashboard: React.FC<UpsPowerDashboardProps> = ({
           <div>
             <h3 className="text-sm font-bold text-white flex items-center gap-2">
               <Zap className="w-4 h-4 text-blue-400" />
-              Registered UPS Power Units
+              {isId ? "Unit Daya UPS Terdaftar" : "Registered UPS Power Units"}
             </h3>
-            <p className="text-xs text-slate-400">Click a UPS unit row below to select and view specific SSH telemetry.</p>
+            <p className="text-xs text-slate-400">{isId ? "Klik baris unit UPS di bawah ini untuk memilih dan melihat telemetri SSH spesifik." : "Click a UPS unit row below to select and view specific SSH telemetry."}</p>
           </div>
           <button
             onClick={onAddServer}
             className="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-xs font-semibold transition-all cursor-pointer flex items-center gap-1.5 shadow-md shadow-indigo-600/20"
           >
             <Plus className="w-3.5 h-3.5" />
-            Add UPS Unit
+            {isId ? "Tambah Unit UPS" : "Add UPS Unit"}
           </button>
         </div>
 
         {upsServers.length === 0 ? (
           <div className="text-center py-6 border border-slate-800 rounded-2xl">
             <Zap className="w-8 h-8 text-slate-600 mx-auto mb-2" />
-            <p className="text-xs text-slate-400">No dedicated UPS units registered yet.</p>
-            <p className="text-[11px] text-slate-500 mt-1">Click "Add UPS Unit" to register a new UPS node into dedicated monitoring.</p>
+            <p className="text-xs text-slate-400">{isId ? "Belum ada unit UPS khusus yang terdaftar." : "No dedicated UPS units registered yet."}</p>
+            <p className="text-[11px] text-slate-500 mt-1">{isId ? "Klik \"Tambah Unit UPS\" untuk mendaftarkan node UPS baru ke pemantauan khusus." : "Click \"Add UPS Unit\" to register a new UPS node into dedicated monitoring."}</p>
           </div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse font-sans text-xs">
               <thead>
                 <tr className="bg-slate-900/80 text-slate-400 border-b border-slate-800 text-[10px] uppercase font-mono">
-                  <th className="py-2.5 px-4">UPS Unit Name</th>
-                  <th className="py-2.5 px-4">IP Address</th>
-                  <th className="py-2.5 px-4">Module / Firmware</th>
-                  <th className="py-2.5 px-4 text-center">Status</th>
-                  <th className="py-2.5 px-4 text-center">Battery Capacity</th>
-                  <th className="py-2.5 px-4 text-center">Remaining Runtime</th>
-                  <th className="py-2.5 px-4 text-center">Actions</th>
+                  <th className="py-2.5 px-4">{isId ? "Nama Unit UPS" : "UPS Unit Name"}</th>
+                  <th className="py-2.5 px-4">{isId ? "Alamat IP" : "IP Address"}</th>
+                  <th className="py-2.5 px-4">{isId ? "Modul / Firmware" : "Module / Firmware"}</th>
+                  <th className="py-2.5 px-4 text-center">{isId ? "Status" : "Status"}</th>
+                  <th className="py-2.5 px-4 text-center">{isId ? "Kapasitas Baterai" : "Battery Capacity"}</th>
+                  <th className="py-2.5 px-4 text-center">{isId ? "Sisa Waktu Operasi" : "Remaining Runtime"}</th>
+                  <th className="py-2.5 px-4 text-center">{isId ? "Aksi" : "Actions"}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-800/50 font-mono">
@@ -395,7 +402,7 @@ export const UpsPowerDashboard: React.FC<UpsPowerDashboardProps> = ({
       <div className="bg-slate-900/90 border border-blue-500/30 p-3.5 rounded-2xl flex flex-col sm:flex-row justify-between sm:items-center gap-2 shadow-lg">
         <div className="flex items-center gap-2 text-xs font-mono text-blue-300 font-semibold">
           <span className="w-2.5 h-2.5 rounded-full bg-blue-400 animate-ping"></span>
-          <span>DISPLAYING LIVE SSH TELEMETRY FOR:</span>
+          <span>{isId ? "MENAMPILKAN TELEMETRI SSH LANGSUNG UNTUK:" : "DISPLAYING LIVE SSH TELEMETRY FOR:"}</span>
           <span className="text-white bg-blue-500/20 px-2.5 py-1 rounded-lg border border-blue-500/30 font-bold">
             {activeUps.name} ({activeUps.ip})
           </span>
@@ -408,7 +415,7 @@ export const UpsPowerDashboard: React.FC<UpsPowerDashboardProps> = ({
         {/* Card 1: Battery Capacity */}
         <div className="bg-[#141416] p-5 rounded-3xl border border-slate-800 shadow-xl flex flex-col justify-between">
           <div className="flex justify-between items-start">
-            <span className="text-xs font-semibold text-slate-400">Battery Capacity (SOC)</span>
+            <span className="text-xs font-semibold text-slate-400">{isId ? "Kapasitas Baterai (SOC)" : "Battery Capacity (SOC)"}</span>
             <div className="p-2 bg-blue-500/10 text-blue-400 rounded-xl border border-blue-500/20">
               <BatteryCharging className="w-5 h-5" />
             </div>
@@ -422,7 +429,7 @@ export const UpsPowerDashboard: React.FC<UpsPowerDashboardProps> = ({
               <span className="text-[10px] text-blue-400 font-mono font-bold shrink-0">{telemetry.batterySoc ?? 100}%</span>
             </div>
             <p className="text-[11px] text-slate-400 mt-2">
-              Remaining Runtime: <span className="text-blue-300 font-mono font-bold">{telemetry.runtimeRemaining || "1 hr 54 min"}</span>
+              {isId ? "Sisa Waktu Operasi:" : "Remaining Runtime:"} <span className="text-blue-300 font-mono font-bold">{telemetry.runtimeRemaining || (isId ? "1 jam 54 mnt" : "1 hr 54 min")}</span>
             </p>
           </div>
         </div>
@@ -430,7 +437,7 @@ export const UpsPowerDashboard: React.FC<UpsPowerDashboardProps> = ({
         {/* Card 2: Input Voltage (Grid) */}
         <div className="bg-[#141416] p-5 rounded-3xl border border-slate-800 shadow-xl flex flex-col justify-between">
           <div className="flex justify-between items-start">
-            <span className="text-xs font-semibold text-slate-400">Utility Input Voltage (Grid)</span>
+            <span className="text-xs font-semibold text-slate-400">{isId ? "Tegangan Input PLN / Grid" : "Utility Input Voltage (Grid)"}</span>
             <div className="p-2 bg-blue-500/10 text-blue-400 rounded-xl border border-blue-500/20">
               <Plug className="w-5 h-5" />
             </div>
@@ -438,16 +445,16 @@ export const UpsPowerDashboard: React.FC<UpsPowerDashboardProps> = ({
           <div className="mt-3">
             <div className="text-2xl font-extrabold text-white font-mono">{telemetry.inputVoltage ?? 230.8} VAC</div>
             <p className="text-[11px] text-slate-400 mt-1">
-              Frequency: <span className="text-blue-300 font-mono font-bold">{telemetry.inputFrequency ?? 50.1} Hz</span> (Stable)
+              {isId ? "Frekuensi:" : "Frequency:"} <span className="text-blue-300 font-mono font-bold">{telemetry.inputFrequency ?? 50.1} Hz</span> ({isId ? "Stabil" : "Stable"})
             </p>
-            <p className="text-[11px] text-slate-500 mt-1">Status: Normal (Threshold 200V - 240V)</p>
+            <p className="text-[11px] text-slate-500 mt-1">{isId ? "Status: Normal (Ambang 200V - 240V)" : "Status: Normal (Threshold 200V - 240V)"}</p>
           </div>
         </div>
 
         {/* Card 3: Output Voltage */}
         <div className="bg-[#141416] p-5 rounded-3xl border border-slate-800 shadow-xl flex flex-col justify-between">
           <div className="flex justify-between items-start">
-            <span className="text-xs font-semibold text-slate-400">UPS Output Voltage</span>
+            <span className="text-xs font-semibold text-slate-400">{isId ? "Tegangan Output UPS" : "UPS Output Voltage"}</span>
             <div className="p-2 bg-blue-500/10 text-blue-400 rounded-xl border border-blue-500/20">
               <Zap className="w-5 h-5" />
             </div>
@@ -455,22 +462,22 @@ export const UpsPowerDashboard: React.FC<UpsPowerDashboardProps> = ({
           <div className="mt-3">
             <div className="text-2xl font-extrabold text-white font-mono">{telemetry.outputVoltage ?? 229.9} VAC</div>
             <p className="text-[11px] text-slate-400 mt-1">
-              Frequency: <span className="text-blue-300 font-mono font-bold">{telemetry.outputFrequency ?? 50.1} Hz</span>
+              {isId ? "Frekuensi:" : "Frequency:"} <span className="text-blue-300 font-mono font-bold">{telemetry.outputFrequency ?? 50.1} Hz</span>
             </p>
-            <p className="text-[11px] text-slate-500 mt-1">Output Wave: Pure Sine Wave (AOS)</p>
+            <p className="text-[11px] text-slate-500 mt-1">{isId ? "Gelombang: Pure Sine Wave (AOS)" : "Output Wave: Pure Sine Wave (AOS)"}</p>
           </div>
         </div>
 
         {/* Card 4: Load Wattage / Percent */}
         <div className="bg-[#141416] p-5 rounded-3xl border border-slate-800 shadow-xl flex flex-col justify-between">
           <div className="flex justify-between items-start">
-            <span className="text-xs font-semibold text-slate-400">UPS Electrical Load</span>
+            <span className="text-xs font-semibold text-slate-400">{isId ? "Beban Listrik UPS" : "UPS Electrical Load"}</span>
             <div className="p-2 bg-blue-500/10 text-blue-400 rounded-xl border border-blue-500/20">
               <Gauge className="w-5 h-5" />
             </div>
           </div>
           <div className="mt-3">
-            <div className="text-2xl font-extrabold text-white font-mono">{telemetry.outputWattsPercent ?? 7.3}% <span className="text-xs text-slate-400 font-normal">Load</span></div>
+            <div className="text-2xl font-extrabold text-white font-mono">{telemetry.outputWattsPercent ?? 7.3}% <span className="text-xs text-slate-400 font-normal">{isId ? "Beban" : "Load"}</span></div>
             <div className="flex items-center gap-2 mt-1">
               <div className="w-full bg-[#30363d] h-2 rounded-full overflow-hidden">
                 <div className="bg-blue-400 h-full rounded-full transition-all duration-500" style={{ width: `${Math.max(5, Math.min(100, telemetry.outputWattsPercent ?? 7.3))}%` }}></div>
@@ -478,7 +485,7 @@ export const UpsPowerDashboard: React.FC<UpsPowerDashboardProps> = ({
               <span className="text-[10px] text-blue-400 font-mono font-bold shrink-0">{telemetry.outputWattsPercent ?? 7.3}%</span>
             </div>
             <p className="text-[11px] text-slate-400 mt-2">
-              Output Current: <span className="text-slate-200 font-mono font-bold">{telemetry.outputCurrent ?? 1.94} Ampere</span>
+              {isId ? "Arus Keluaran:" : "Output Current:"} <span className="text-slate-200 font-mono font-bold">{telemetry.outputCurrent ?? 1.94} Ampere</span>
             </p>
           </div>
         </div>
@@ -491,10 +498,10 @@ export const UpsPowerDashboard: React.FC<UpsPowerDashboardProps> = ({
           <div className="flex justify-between items-center pb-3 border-b border-slate-800">
             <h3 className="text-sm font-bold text-white flex items-center gap-2">
               <Zap className="w-4 h-4 text-blue-400" />
-              AC Power Telemetry (Real-time Input & Output)
+              {isId ? "Telemetri Daya AC (Input & Output Waktu Nyata)" : "AC Power Telemetry (Real-time Input & Output)"}
             </h3>
             <span className="text-[10px] bg-blue-500/10 text-blue-400 px-2.5 py-1 rounded-lg border border-blue-500/20 font-mono">
-              Live SSH Polling
+              {isId ? "Polling SSH Langsung" : "Live SSH Polling"}
             </span>
           </div>
 
@@ -503,39 +510,39 @@ export const UpsPowerDashboard: React.FC<UpsPowerDashboardProps> = ({
               <div>
                 <span className="text-xs font-bold text-slate-200 flex items-center gap-2">
                   <span className="w-2 h-2 rounded-full bg-blue-400"></span>
-                  Utility Input Feed (PLN / Grid)
+                  {isId ? "Jalur Input Utilitas (PLN / Grid)" : "Utility Input Feed (PLN / Grid)"}
                 </span>
                 <span className="text-[11px] text-slate-400 mt-0.5 block">
-                  Voltage: <span className="text-white font-bold">{telemetry.inputVoltage ?? 230.8} VAC</span> | Frequency: <span className="text-blue-300 font-bold">{telemetry.inputFrequency ?? 50.1} Hz</span>
+                  {isId ? "Tegangan" : "Voltage"}: <span className="text-white font-bold">{telemetry.inputVoltage ?? 230.8} VAC</span> | {isId ? "Frekuensi" : "Frequency"}: <span className="text-blue-300 font-bold">{telemetry.inputFrequency ?? 50.1} Hz</span>
                 </span>
               </div>
-              <span className="text-xs font-bold text-blue-400 bg-blue-500/10 px-2.5 py-1 rounded-lg border border-blue-500/20">NORMAL</span>
+              <span className="text-xs font-bold text-blue-400 bg-blue-500/10 px-2.5 py-1 rounded-lg border border-blue-500/20">{isId ? "NORMAL" : "NORMAL"}</span>
             </div>
 
             <div className="bg-slate-900/60 p-3.5 rounded-2xl border border-slate-800/80 flex justify-between items-center">
               <div>
                 <span className="text-xs font-bold text-slate-200 flex items-center gap-2">
                   <span className="w-2 h-2 rounded-full bg-blue-400"></span>
-                  Load Output Feed (Critical Infrastructure)
+                  {isId ? "Jalur Output Beban (Infrastruktur Kritis)" : "Load Output Feed (Critical Infrastructure)"}
                 </span>
                 <span className="text-[11px] text-slate-400 mt-0.5 block">
-                  Voltage: <span className="text-blue-300 font-bold">{telemetry.outputVoltage ?? 229.9} VAC</span> | Frequency: <span className="text-blue-300 font-bold">{telemetry.outputFrequency ?? 50.1} Hz</span>
+                  {isId ? "Tegangan" : "Voltage"}: <span className="text-blue-300 font-bold">{telemetry.outputVoltage ?? 229.9} VAC</span> | {isId ? "Frekuensi" : "Frequency"}: <span className="text-blue-300 font-bold">{telemetry.outputFrequency ?? 50.1} Hz</span>
                 </span>
               </div>
-              <span className="text-xs font-bold text-blue-400 bg-blue-500/10 px-2.5 py-1 rounded-lg border border-blue-500/20">ACTIVE</span>
+              <span className="text-xs font-bold text-blue-400 bg-blue-500/10 px-2.5 py-1 rounded-lg border border-blue-500/20">{isId ? "AKTIF" : "ACTIVE"}</span>
             </div>
 
             <div className="bg-slate-900/60 p-3.5 rounded-2xl border border-slate-800/80 flex justify-between items-center">
               <div>
                 <span className="text-xs font-bold text-slate-200 flex items-center gap-2">
                   <span className="w-2 h-2 rounded-full bg-blue-400"></span>
-                  Connected Load & Current Draw
+                  {isId ? "Beban Terhubung & Tarikan Arus" : "Connected Load & Current Draw"}
                 </span>
                 <span className="text-[11px] text-slate-400 mt-0.5 block">
-                  Power Load: <span className="text-blue-400 font-bold">{telemetry.outputWattsPercent ?? 7.3}%</span> | Measured Current: <span className="text-blue-400 font-bold">{telemetry.outputCurrent ?? 1.94} A</span>
+                  {isId ? "Beban Daya" : "Power Load"}: <span className="text-blue-400 font-bold">{telemetry.outputWattsPercent ?? 7.3}%</span> | {isId ? "Arus Terukur" : "Measured Current"}: <span className="text-blue-400 font-bold">{telemetry.outputCurrent ?? 1.94} A</span>
                 </span>
               </div>
-              <span className="text-xs font-bold text-blue-400 bg-blue-500/10 px-2.5 py-1 rounded-lg border border-blue-500/20">STABLE</span>
+              <span className="text-xs font-bold text-blue-400 bg-blue-500/10 px-2.5 py-1 rounded-lg border border-blue-500/20">{isId ? "STABIL" : "STABLE"}</span>
             </div>
           </div>
         </div>
@@ -545,36 +552,36 @@ export const UpsPowerDashboard: React.FC<UpsPowerDashboardProps> = ({
           <div className="flex justify-between items-center pb-3 border-b border-slate-800">
             <h3 className="text-sm font-bold text-white flex items-center gap-2">
               <BatteryCharging className="w-4 h-4 text-blue-400" />
-              Battery Diagnostics & Specs (APC OS)
+              {isId ? "Diagnostik & Spesifikasi Baterai (APC OS)" : "Battery Diagnostics & Specs (APC OS)"}
             </h3>
             <span className="text-[10px] bg-blue-500/10 text-blue-400 px-2.5 py-1 rounded-lg border border-blue-500/20 font-mono font-bold">
-              Health: GOOD (100%)
+              {isId ? "Kesehatan: BAIK (100%)" : "Health: GOOD (100%)"}
             </span>
           </div>
 
           <div className="grid grid-cols-2 gap-3">
             <div className="bg-slate-900/60 p-3.5 rounded-2xl border border-slate-800/80">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">DC Bus Voltage</span>
+              <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">{isId ? "Tegangan Bus DC" : "DC Bus Voltage"}</span>
               <span className="text-lg font-bold text-white font-mono">{telemetry.batteryVoltage ?? 217.5} VDC</span>
-              <span className="text-[10px] text-slate-500 block mt-0.5">Float Charging Active</span>
+              <span className="text-[10px] text-slate-500 block mt-0.5">{isId ? "Pengisian Float Aktif" : "Float Charging Active"}</span>
             </div>
 
             <div className="bg-slate-900/60 p-3.5 rounded-2xl border border-slate-800/80">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">Battery Pack Temperature</span>
+              <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">{isId ? "Suhu Paket Baterai" : "Battery Pack Temperature"}</span>
               <span className="text-lg font-bold text-blue-400 font-mono">{telemetry.batteryTemp ?? 22.0} °C</span>
-              <span className="text-[10px] text-slate-500 block mt-0.5">Optimal Operating Temp</span>
+              <span className="text-[10px] text-slate-500 block mt-0.5">{isId ? "Suhu Operasional Optimal" : "Optimal Operating Temp"}</span>
             </div>
 
             <div className="bg-slate-900/60 p-3.5 rounded-2xl border border-slate-800/80">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">Self-Test Result</span>
-              <span className="text-xs font-bold text-blue-400 font-mono block truncate" title={telemetry.selfTestResult || "Passed via internal operation"}>{telemetry.selfTestResult || "Passed"}</span>
-              <span className="text-[10px] text-slate-500 block mt-0.5">Test Date: {telemetry.selfTestDate || "07/18/2026"}</span>
+              <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">{isId ? "Hasil Uji Mandiri" : "Self-Test Result"}</span>
+              <span className="text-xs font-bold text-blue-400 font-mono block truncate" title={telemetry.selfTestResult || "Passed via internal operation"}>{telemetry.selfTestResult || (isId ? "Lulus" : "Passed")}</span>
+              <span className="text-[10px] text-slate-500 block mt-0.5">{isId ? "Tgl Uji" : "Test Date"}: {telemetry.selfTestDate || "07/18/2026"}</span>
             </div>
 
             <div className="bg-slate-900/60 p-3.5 rounded-2xl border border-slate-800/80">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">Next Battery Replacement</span>
+              <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">{isId ? "Penggantian Baterai Berikutnya" : "Next Battery Replacement"}</span>
               <span className="text-base font-bold text-amber-400 font-mono">{telemetry.nextReplacementDate || "09/21/2027"}</span>
-              <span className="text-[10px] text-slate-500 block mt-0.5 font-mono">APC Maintenance Schedule</span>
+              <span className="text-[10px] text-slate-500 block mt-0.5 font-mono">{isId ? "Jadwal Pemeliharaan APC" : "APC Maintenance Schedule"}</span>
             </div>
           </div>
         </div>
@@ -586,15 +593,15 @@ export const UpsPowerDashboard: React.FC<UpsPowerDashboardProps> = ({
           <div>
             <h3 className="text-sm font-bold text-white flex items-center gap-2">
               <History className="w-4 h-4 text-blue-400" />
-              Full UPS Event Logs & SSH Telemetry Audit Trail
+              {isId ? "Log Peristiwa UPS Lengkap & Jejak Audit Telemetri SSH" : "Full UPS Event Logs & SSH Telemetry Audit Trail"}
             </h3>
-            <p className="text-xs text-slate-400">APC NMC internal hardware event records, SSH session activity, and real-time power telemetry audits.</p>
+            <p className="text-xs text-slate-400">{isId ? "Catatan peristiwa internal APC NMC, aktivitas sesi SSH, dan audit telemetri daya real-time." : "APC NMC internal hardware event records, SSH session activity, and real-time power telemetry audits."}</p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             {/* Filter Date Picker */}
             <div className="flex items-center gap-1.5 bg-slate-900 px-3 py-1.5 rounded-xl border border-slate-800">
               <Calendar className="w-3.5 h-3.5 text-blue-400 shrink-0" />
-              <span className="text-[11px] text-slate-400 font-medium hidden sm:inline">Date:</span>
+              <span className="text-[11px] text-slate-400 font-medium hidden sm:inline">{isId ? "Tgl:" : "Date:"}</span>
               <input
                 type="date"
                 value={selectedDateDraft}
@@ -609,7 +616,7 @@ export const UpsPowerDashboard: React.FC<UpsPowerDashboardProps> = ({
               <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
-                placeholder="Search event / user..."
+                placeholder={isId ? "Cari event / user..." : "Search event / user..."}
                 value={searchDraft}
                 onChange={(e) => setSearchDraft(e.target.value)}
                 onKeyDown={(e) => { if (e.key === "Enter") handleApplySearch(); }}
@@ -622,10 +629,10 @@ export const UpsPowerDashboard: React.FC<UpsPowerDashboardProps> = ({
               type="button"
               onClick={handleApplySearch}
               className="px-3.5 py-1.5 bg-blue-600 hover:bg-blue-500 !text-white rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 shadow-md shadow-blue-500/20 active:scale-95"
-              title="Click to search logs"
+              title={isId ? "Klik untuk mencari log" : "Click to search logs"}
             >
               <Search className="w-3.5 h-3.5" />
-              <span>Search Logs</span>
+              <span>{isId ? "Cari Log" : "Search Logs"}</span>
             </button>
 
             {/* Tombol Reset */}
@@ -634,14 +641,14 @@ export const UpsPowerDashboard: React.FC<UpsPowerDashboardProps> = ({
                 type="button"
                 onClick={handleResetSearch}
                 className="px-2.5 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-xl text-xs font-semibold transition-all cursor-pointer border border-slate-700 active:scale-95"
-                title="Reset all filters"
+                title={isId ? "Reset semua filter" : "Reset all filters"}
               >
                 Reset
               </button>
             )}
 
             <span className="text-[11px] bg-blue-500/20 text-blue-300 px-2.5 py-1 rounded-lg border border-blue-500/30 font-mono font-bold shrink-0">
-              Total Logs: {displayLogs.length}
+              {isId ? "Total Log:" : "Total Logs:"} {displayLogs.length}
             </span>
           </div>
         </div>
@@ -650,18 +657,18 @@ export const UpsPowerDashboard: React.FC<UpsPowerDashboardProps> = ({
           <table className="w-full text-left border-collapse font-mono text-xs">
             <thead className="sticky top-0 bg-[#141416] z-10 shadow-sm">
               <tr className="bg-slate-900 text-slate-400 border-b border-slate-800 text-[10px] uppercase">
-                <th className="py-2.5 px-4">Event Timestamp</th>
-                <th className="py-2.5 px-4">UPS Unit</th>
-                <th className="py-2.5 px-4">Device Event Log Details</th>
-                <th className="py-2.5 px-4">User / Telemetry Parameter</th>
-                <th className="py-2.5 px-4 text-center">Log Type</th>
+                <th className="py-2.5 px-4">{isId ? "Waktu Peristiwa" : "Event Timestamp"}</th>
+                <th className="py-2.5 px-4">{isId ? "Unit UPS" : "UPS Unit"}</th>
+                <th className="py-2.5 px-4">{isId ? "Detail Log Peristiwa Perangkat" : "Device Event Log Details"}</th>
+                <th className="py-2.5 px-4">{isId ? "User / Parameter Telemetri" : "User / Telemetry Parameter"}</th>
+                <th className="py-2.5 px-4 text-center">{isId ? "Tipe Log" : "Log Type"}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-800/50">
               {displayLogs.length === 0 ? (
                 <tr>
                   <td colSpan={5} className="py-6 text-center text-slate-500 italic">
-                    No event logs match the current search filter.
+                    {isId ? "Tidak ada log peristiwa yang cocok dengan filter pencarian." : "No event logs match the current search filter."}
                   </td>
                 </tr>
               ) : (
@@ -672,7 +679,7 @@ export const UpsPowerDashboard: React.FC<UpsPowerDashboardProps> = ({
                     <td className="py-2.5 px-4 text-blue-300 font-semibold">{log.event}</td>
                     <td className="py-2.5 px-4 text-slate-400">User: <span className="text-blue-400 font-bold">{log.user || "apc"}</span></td>
                     <td className="py-2.5 px-4 text-center">
-                      <span className="px-2 py-0.5 bg-blue-500/20 text-blue-300 border border-blue-500/30 rounded text-[10px] font-bold">EVENT LOG</span>
+                      <span className="px-2 py-0.5 bg-blue-500/20 text-blue-300 border border-blue-500/30 rounded text-[10px] font-bold">{isId ? "LOG PERISTIWA" : "EVENT LOG"}</span>
                     </td>
                   </tr>
                 ))

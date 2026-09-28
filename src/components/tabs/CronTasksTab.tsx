@@ -2,6 +2,8 @@ import React, { useState } from "react";
 import { Server, CronJob } from "../../types";
 import { Server as ServerIcon, RefreshCw } from "lucide-react";
 
+import { useLanguage } from "../../i18n";
+
 export interface CronTasksTabProps {
   servers: Server[];
   crons: CronJob[];
@@ -9,6 +11,7 @@ export interface CronTasksTabProps {
   onScanRealCrons: () => void;
   onDeleteCronJob?: (id: string, name: string) => void;
   onTriggerCron?: (id: string, name: string) => void;
+  currentLanguage?: string;
 }
 
 export const CronTasksTab: React.FC<CronTasksTabProps> = ({
@@ -17,8 +20,12 @@ export const CronTasksTab: React.FC<CronTasksTabProps> = ({
   isScanningCrons,
   onScanRealCrons,
   onDeleteCronJob,
-  onTriggerCron
+  onTriggerCron,
+  currentLanguage
 }) => {
+  const { language } = useLanguage();
+  const activeLang = currentLanguage || language;
+  const isId = activeLang === "id";
   const [selectedCronFilterServer, setSelectedCronFilterServer] = useState<string>("all");
 
   const connectedServers = servers.filter(srv => {
@@ -60,7 +67,7 @@ export const CronTasksTab: React.FC<CronTasksTabProps> = ({
           <div className="flex items-center justify-between">
             <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 font-mono flex items-center gap-1.5">
               <ServerIcon className="w-3.5 h-3.5 text-cyan-400" />
-              Filter Cron Tasks ({connectedServers.length} Connected):
+              {isId ? `Filter Tugas Cron (${connectedServers.length} Terkoneksi):` : `Filter Cron Tasks (${connectedServers.length} Connected):`}
             </span>
             <div className="flex items-center gap-3">
               {selectedCronFilterServer !== "all" && (
@@ -68,17 +75,17 @@ export const CronTasksTab: React.FC<CronTasksTabProps> = ({
                   onClick={() => setSelectedCronFilterServer("all")}
                   className="text-[11px] text-cyan-400 hover:text-cyan-300 font-semibold underline cursor-pointer"
                 >
-                  Reset Filter
+                  {isId ? "Reset Filter" : "Reset Filter"}
                 </button>
               )}
               <button 
                 onClick={onScanRealCrons}
                 disabled={isScanningCrons}
                 className="bg-cyan-600 hover:bg-cyan-500 text-white px-3.5 py-1.5 rounded-xl flex items-center justify-center gap-2 font-semibold text-xs shadow-lg shadow-cyan-500/20 cursor-pointer transition-all active:scale-95 disabled:opacity-50"
-                title="Scan Live Crontab via SSH"
+                title={isId ? "Pindai Crontab Langsung via SSH" : "Scan Live Crontab via SSH"}
               >
                 <RefreshCw className={`w-3.5 h-3.5 ${isScanningCrons ? "animate-spin" : ""}`} />
-                {isScanningCrons ? "Scanning SSH..." : "Scan Crontab (SSH)"}
+                {isScanningCrons ? (isId ? "Memindai SSH..." : "Scanning SSH...") : (isId ? "Pindai Crontab (SSH)" : "Scan Crontab (SSH)")}
               </button>
             </div>
           </div>
@@ -92,7 +99,7 @@ export const CronTasksTab: React.FC<CronTasksTabProps> = ({
                   : "bg-slate-900/90 text-slate-400 border-slate-800 hover:text-white hover:border-slate-700"
               }`}
             >
-              <span>All Connected Servers</span>
+              <span>{isId ? "Semua Server Terkoneksi" : "All Connected Servers"}</span>
               <span className={`text-[10px] px-2 py-0.5 rounded-full font-mono font-bold leading-none ${
                 selectedCronFilterServer === "all"
                   ? "bg-black/30 text-white border border-white/20"
@@ -155,7 +162,7 @@ export const CronTasksTab: React.FC<CronTasksTabProps> = ({
                     cron.status === "success" ? "bg-emerald-500/10 text-emerald-400 border border-emerald-500/20" :
                     cron.status === "failed" ? "bg-rose-500/10 text-rose-400 border border-rose-500/20" :
                     "bg-blue-500/10 text-blue-400 border border-blue-500/20 animate-pulse"
-                  }`}>{cron.status}</span>
+                  }`}>{cron.status === "success" ? (isId ? "SUKSES" : "SUCCESS") : cron.status === "failed" ? (isId ? "GAGAL" : "FAILED") : cron.status}</span>
                 </div>
 
                 <h3 className="font-bold text-white text-base leading-tight">{cron.name}</h3>
@@ -165,7 +172,7 @@ export const CronTasksTab: React.FC<CronTasksTabProps> = ({
                 </p>
 
                 <div className="mt-4 p-3 bg-black/40 rounded-xl border border-slate-800">
-                  <span className="text-[9px] uppercase font-bold text-slate-500 block mb-1">Last Console Output:</span>
+                  <span className="text-[9px] uppercase font-bold text-slate-500 block mb-1">{isId ? "Output Konsol Terakhir:" : "Last Console Output:"}</span>
                   <pre className="text-[10px] font-mono text-slate-400 overflow-x-auto whitespace-pre-wrap max-h-20 no-scrollbar">
                     {cron.output}
                   </pre>
@@ -174,14 +181,14 @@ export const CronTasksTab: React.FC<CronTasksTabProps> = ({
 
               <div className="flex justify-between items-center pt-4 border-t border-slate-800/60 text-xs mt-2">
                 <div className="text-slate-500 font-mono">
-                  Last: {cron.lastRun !== "Never" ? new Date(cron.lastRun).toLocaleTimeString() : "Never"}
+                  {isId ? "Terakhir:" : "Last:"} {cron.lastRun !== "Never" ? new Date(cron.lastRun).toLocaleTimeString(isId ? "id-ID" : "en-US") : (isId ? "Belum Pernah" : "Never")}
                 </div>
               </div>
             </div>
           ))}
           {filteredCrons.length === 0 && (
             <div className="col-span-full text-center p-12 bg-slate-900/20 rounded-2xl border border-dashed border-slate-800 text-slate-500">
-              No Cron tasks registered for this connected server.
+              {isId ? "Belum ada tugas Cron yang terdaftar untuk server yang terkoneksi ini." : "No Cron tasks registered for this connected server."}
             </div>
           )}
         </div>

@@ -1,5 +1,6 @@
 import React from "react";
 import { Server, BandwidthTestResult } from "../../types";
+import { useLanguage } from "../../i18n";
 import { 
   Globe, 
   Server as ServerIcon, 
@@ -24,6 +25,7 @@ export interface BandwidthTabProps {
   setSelectedLocalTargetIp: (ip: string) => void;
   handleRunLocalSpeedtest: () => void;
   isRunningLocalTest: boolean;
+  currentLanguage?: string;
 }
 
 export const BandwidthTab: React.FC<BandwidthTabProps> = ({
@@ -38,8 +40,12 @@ export const BandwidthTab: React.FC<BandwidthTabProps> = ({
   selectedLocalTargetIp,
   setSelectedLocalTargetIp,
   handleRunLocalSpeedtest,
-  isRunningLocalTest
+  isRunningLocalTest,
+  currentLanguage
 }) => {
+  const { language } = useLanguage();
+  const activeLang = currentLanguage || language;
+  const isId = activeLang === "id";
   const safeHistory = Array.isArray(bandwidthHistory) ? bandwidthHistory : [];
 
   return (
@@ -56,7 +62,7 @@ export const BandwidthTab: React.FC<BandwidthTabProps> = ({
             }`}
           >
             <Globe className="w-4 h-4 text-blue-400" />
-            <span>Internet Bandwidth (WAN)</span>
+            <span>{isId ? "Bandwidth Internet (WAN)" : "Internet Bandwidth (WAN)"}</span>
           </button>
           <button
             onClick={() => setBandwidthTab("local")}
@@ -67,7 +73,7 @@ export const BandwidthTab: React.FC<BandwidthTabProps> = ({
             }`}
           >
             <ServerIcon className="w-4 h-4 text-blue-400" />
-            <span>Local Node Bandwidth (LAN)</span>
+            <span>{isId ? "Bandwidth Node Lokal (LAN)" : "Local Node Bandwidth (LAN)"}</span>
           </button>
         </div>
 
@@ -79,7 +85,9 @@ export const BandwidthTab: React.FC<BandwidthTabProps> = ({
             className="px-4 py-2 bg-blue-600 hover:bg-blue-500 !text-white rounded-xl text-xs font-bold transition-all shadow-lg shadow-blue-600/20 flex items-center gap-2 cursor-pointer disabled:opacity-50"
           >
             <RefreshCw className={`w-4 h-4 ${isRunningInternetTest ? "animate-spin" : ""}`} />
-            {isRunningInternetTest ? "Testing WAN Speed..." : "Run Internet Speed Test"}
+            {isRunningInternetTest 
+              ? (isId ? "Menguji Kecepatan WAN..." : "Testing WAN Speed...") 
+              : (isId ? "Jalankan Tes Kecepatan Internet" : "Run Internet Speed Test")}
           </button>
         )}
       </div>
@@ -105,7 +113,7 @@ export const BandwidthTab: React.FC<BandwidthTabProps> = ({
                   <div className="absolute top-0 right-0 p-3 opacity-10 text-blue-400">
                     <Download className="w-16 h-16" />
                   </div>
-                  <span className="text-xs font-bold text-white uppercase tracking-wider block">Download Speed</span>
+                  <span className="text-xs font-bold text-white uppercase tracking-wider block">{isId ? "Kecepatan Unduh" : "Download Speed"}</span>
                   <div className="flex items-baseline gap-2 mt-2">
                     <span className="text-3xl font-extrabold text-blue-400 font-mono">
                       {downloadVal}
@@ -118,7 +126,7 @@ export const BandwidthTab: React.FC<BandwidthTabProps> = ({
                       style={{ width: `${Math.min(100, (downloadVal / 150) * 100)}%` }}
                     />
                   </div>
-                  <span className="text-[10px] text-slate-500 mt-2 block font-mono">WAN Downstream Throughput</span>
+                  <span className="text-[10px] text-slate-500 mt-2 block font-mono">{isId ? "Throughput Downstream WAN" : "WAN Downstream Throughput"}</span>
                 </div>
 
                 {/* Upload */}
@@ -126,7 +134,7 @@ export const BandwidthTab: React.FC<BandwidthTabProps> = ({
                   <div className="absolute top-0 right-0 p-3 opacity-10 text-blue-400">
                     <Activity className="w-16 h-16" />
                   </div>
-                  <span className="text-xs font-bold text-white uppercase tracking-wider block">Upload Speed</span>
+                  <span className="text-xs font-bold text-white uppercase tracking-wider block">{isId ? "Kecepatan Unggah" : "Upload Speed"}</span>
                   <div className="flex items-baseline gap-2 mt-2">
                     <span className="text-3xl font-extrabold text-blue-400 font-mono">
                       {uploadVal}
@@ -139,7 +147,7 @@ export const BandwidthTab: React.FC<BandwidthTabProps> = ({
                       style={{ width: `${Math.min(100, (uploadVal / 100) * 100)}%` }}
                     />
                   </div>
-                  <span className="text-[10px] text-slate-500 mt-2 block font-mono">WAN Upstream Throughput</span>
+                  <span className="text-[10px] text-slate-500 mt-2 block font-mono">{isId ? "Throughput Upstream WAN" : "WAN Upstream Throughput"}</span>
                 </div>
 
                 {/* Latency Ping */}
@@ -147,7 +155,7 @@ export const BandwidthTab: React.FC<BandwidthTabProps> = ({
                   <div className="absolute top-0 right-0 p-3 opacity-10 text-blue-400">
                     <Signal className="w-16 h-16" />
                   </div>
-                  <span className="text-xs font-bold text-white uppercase tracking-wider block">Latency (RTT)</span>
+                  <span className="text-xs font-bold text-white uppercase tracking-wider block">{isId ? "Latensi (RTT)" : "Latency (RTT)"}</span>
                   <div className="flex items-baseline gap-2 mt-2">
                     <span className="text-3xl font-extrabold text-blue-400 font-mono">
                       {pingVal}
@@ -155,9 +163,9 @@ export const BandwidthTab: React.FC<BandwidthTabProps> = ({
                     <span className="text-sm font-semibold text-slate-400">ms</span>
                   </div>
                   <div className="mt-3 flex items-center justify-between text-[10px] text-slate-400">
-                    <span>Jitter: <strong className="text-slate-200">{jitterVal} ms</strong></span>
+                    <span>{isId ? "Jitter" : "Jitter"}: <strong className="text-slate-200">{jitterVal} ms</strong></span>
                     <span className={latestInternet ? "text-blue-400 font-semibold" : "text-slate-500 font-semibold"}>
-                      {latestInternet ? "● Excellent" : "● Not Tested"}
+                      {latestInternet ? (isId ? "● Sangat Baik" : "● Excellent") : (isId ? "● Belum Diuji" : "● Not Tested")}
                     </span>
                   </div>
                 </div>
@@ -165,7 +173,7 @@ export const BandwidthTab: React.FC<BandwidthTabProps> = ({
                 {/* Network / ISP Info */}
                 <div className="bg-slate-900/60 p-5 rounded-2xl border border-slate-800 flex flex-col justify-between">
                   <div>
-                    <span className="text-xs font-bold text-white uppercase tracking-wider block">Gateway / ISP</span>
+                    <span className="text-xs font-bold text-white uppercase tracking-wider block">{isId ? "Gateway / ISP" : "Gateway / ISP"}</span>
                     <div className="mt-2 text-sm font-bold text-slate-200 truncate">
                       {ispVal}
                     </div>
@@ -174,7 +182,7 @@ export const BandwidthTab: React.FC<BandwidthTabProps> = ({
                     </div>
                   </div>
                   <div className="pt-2 border-t border-slate-800/60 text-[10px] text-slate-500 font-mono">
-                    Last test: {lastTestVal}
+                    {isId ? "Tes terakhir" : "Last test"}: {lastTestVal}
                   </div>
                 </div>
               </div>
@@ -185,19 +193,19 @@ export const BandwidthTab: React.FC<BandwidthTabProps> = ({
           <div className="bg-[#141416] p-6 rounded-3xl border border-slate-800 space-y-4">
             <h3 className="text-sm font-bold text-white flex items-center gap-2">
               <Globe className="w-4 h-4 text-blue-400" />
-              <span>Internet Bandwidth Historical Telemetry (WAN)</span>
+              <span>{isId ? "Riwayat Telemetri Bandwidth Internet (WAN)" : "Internet Bandwidth Historical Telemetry (WAN)"}</span>
             </h3>
 
             <div className="overflow-x-auto">
               <table className="w-full text-xs text-left">
                 <thead>
                   <tr className="border-b border-slate-800 text-slate-400 font-bold uppercase text-[10px]">
-                    <th className="py-2.5 px-3">Test Timestamp</th>
-                    <th className="py-2.5 px-3">Download (Mbps)</th>
-                    <th className="py-2.5 px-3">Upload (Mbps)</th>
-                    <th className="py-2.5 px-3">Ping Latency</th>
-                    <th className="py-2.5 px-3">Gateway / ISP</th>
-                    <th className="py-2.5 px-3 text-right">Link Quality</th>
+                    <th className="py-2.5 px-3">{isId ? "Waktu Uji" : "Test Timestamp"}</th>
+                    <th className="py-2.5 px-3">{isId ? "Unduh (Mbps)" : "Download (Mbps)"}</th>
+                    <th className="py-2.5 px-3">{isId ? "Unggah (Mbps)" : "Upload (Mbps)"}</th>
+                    <th className="py-2.5 px-3">{isId ? "Latensi Ping" : "Ping Latency"}</th>
+                    <th className="py-2.5 px-3">{isId ? "Gateway / ISP" : "Gateway / ISP"}</th>
+                    <th className="py-2.5 px-3 text-right">{isId ? "Kualitas Link" : "Link Quality"}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-800/60 text-slate-300">
@@ -207,7 +215,7 @@ export const BandwidthTab: React.FC<BandwidthTabProps> = ({
                     .map((item) => (
                       <tr key={item.id} className="hover:bg-slate-900/30 transition-all font-sans">
                         <td className="py-3 px-3 font-mono text-slate-400">
-                          {new Date(item.timestamp).toLocaleString("en-US")}
+                          {new Date(item.timestamp).toLocaleString(isId ? "id-ID" : "en-US")}
                         </td>
                         <td className="py-3 px-3 font-mono font-bold text-blue-400 text-sm">
                           ↓ {item.downloadMbps} Mbps
@@ -233,7 +241,7 @@ export const BandwidthTab: React.FC<BandwidthTabProps> = ({
                   {safeHistory.filter(b => b.type === "internet").length === 0 && (
                     <tr>
                       <td colSpan={6} className="text-center py-8 text-slate-500 italic">
-                        No internet speed test history. Click "Run Internet Speed Test" above.
+                        {isId ? "Belum ada riwayat tes kecepatan internet. Klik \"Jalankan Tes Kecepatan Internet\" di atas." : "No internet speed test history. Click \"Run Internet Speed Test\" above."}
                       </td>
                     </tr>
                   )}
@@ -252,10 +260,10 @@ export const BandwidthTab: React.FC<BandwidthTabProps> = ({
             <div className="space-y-1">
               <h3 className="text-base font-bold text-white flex items-center gap-2">
                 <Zap className="w-5 h-5 text-blue-400" />
-                <span>Internal Node Bandwidth Diagnostics (LAN Throughput)</span>
+                <span>{isId ? "Diagnostik Bandwidth Node Internal (Throughput LAN)" : "Internal Node Bandwidth Diagnostics (LAN Throughput)"}</span>
               </h3>
               <p className="text-xs text-slate-400">
-                Select source and target cluster nodes across the local network to test internal SSH data transfer speeds (Throughput & RTT).
+                {isId ? "Pilih node kluster asal dan target di jaringan lokal untuk menguji kecepatan transfer data SSH internal (Throughput & RTT)." : "Select source and target cluster nodes across the local network to test internal SSH data transfer speeds (Throughput & RTT)."}
               </p>
             </div>
 
@@ -265,7 +273,7 @@ export const BandwidthTab: React.FC<BandwidthTabProps> = ({
                 onChange={(e) => setSelectedLocalSourceIp(e.target.value)}
                 className="bg-[#1e1e21] text-slate-200 py-2.5 px-3 rounded-xl text-xs border border-slate-800 focus:outline-none focus:border-blue-500 cursor-pointer min-w-[160px]"
               >
-                <option value="192.168.6.91">Monitoring Host (192.168.6.91)</option>
+                <option value="192.168.6.91">{isId ? "Host Monitoring (192.168.6.91)" : "Monitoring Host (192.168.6.91)"}</option>
                 {servers.filter(s => !s.isInactive && s.status === "online").map((s) => (
                   <option key={s.id} value={s.ip}>
                     {s.name} ({s.ip})
@@ -280,7 +288,7 @@ export const BandwidthTab: React.FC<BandwidthTabProps> = ({
                 onChange={(e) => setSelectedLocalTargetIp(e.target.value)}
                 className="bg-[#1e1e21] text-slate-200 py-2.5 px-3 rounded-xl text-xs border border-slate-800 focus:outline-none focus:border-blue-500 cursor-pointer min-w-[160px]"
               >
-                <option value="">-- Select Target Node --</option>
+                <option value="">{isId ? "-- Pilih Node Target --" : "-- Select Target Node --"}</option>
                 {servers.filter(s => !s.isInactive && s.status === "online").map((s) => (
                   <option key={s.id} value={s.ip}>
                     {s.name} ({s.ip})
@@ -294,7 +302,9 @@ export const BandwidthTab: React.FC<BandwidthTabProps> = ({
                 className="px-4 py-2.5 bg-blue-600 hover:bg-blue-500 !text-white rounded-xl text-xs font-bold transition-all shadow-lg shadow-blue-600/20 flex items-center gap-2 cursor-pointer disabled:opacity-50 whitespace-nowrap"
               >
                 <Activity className={`w-4 h-4 ${isRunningLocalTest ? "animate-spin" : ""}`} />
-                {isRunningLocalTest ? "Testing LAN..." : "Run LAN Speedtest"}
+                {isRunningLocalTest 
+                  ? (isId ? "Menguji LAN..." : "Testing LAN...") 
+                  : (isId ? "Jalankan Speedtest LAN" : "Run LAN Speedtest")}
               </button>
             </div>
           </div>
@@ -304,10 +314,10 @@ export const BandwidthTab: React.FC<BandwidthTabProps> = ({
             <div className="flex justify-between items-center pb-2 border-b border-slate-800">
               <h3 className="text-sm font-bold text-white flex items-center gap-2">
                 <ServerIcon className="w-4 h-4 text-blue-400" />
-                <span>Local Network Throughput Test Results (LAN)</span>
+                <span>{isId ? "Hasil Uji Throughput Jaringan Lokal (LAN)" : "Local Network Throughput Test Results (LAN)"}</span>
               </h3>
               <span className="text-xs text-slate-500 font-mono">
-                {safeHistory.filter(b => b.type === "local").length} Records
+                {safeHistory.filter(b => b.type === "local").length} {isId ? "Catatan" : "Records"}
               </span>
             </div>
 
@@ -315,13 +325,13 @@ export const BandwidthTab: React.FC<BandwidthTabProps> = ({
               <table className="w-full text-xs text-left">
                 <thead>
                   <tr className="border-b border-slate-800 text-slate-400 font-bold uppercase text-[10px]">
-                    <th className="py-2.5 px-3">Source Node</th>
-                    <th className="py-2.5 px-3">Target Node</th>
-                    <th className="py-2.5 px-3">Download Throughput</th>
-                    <th className="py-2.5 px-3">Upload Throughput</th>
-                    <th className="py-2.5 px-3">LAN RTT Ping</th>
-                    <th className="py-2.5 px-3">Timestamp</th>
-                    <th className="py-2.5 px-3 text-right">Status</th>
+                    <th className="py-2.5 px-3">{isId ? "Node Asal" : "Source Node"}</th>
+                    <th className="py-2.5 px-3">{isId ? "Node Target" : "Target Node"}</th>
+                    <th className="py-2.5 px-3">{isId ? "Throughput Unduh" : "Download Throughput"}</th>
+                    <th className="py-2.5 px-3">{isId ? "Throughput Unggah" : "Upload Throughput"}</th>
+                    <th className="py-2.5 px-3">{isId ? "Ping RTT LAN" : "LAN RTT Ping"}</th>
+                    <th className="py-2.5 px-3">{isId ? "Waktu" : "Timestamp"}</th>
+                    <th className="py-2.5 px-3 text-right">{isId ? "Status" : "Status"}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-800/60 text-slate-300">
@@ -330,11 +340,11 @@ export const BandwidthTab: React.FC<BandwidthTabProps> = ({
                     .map((item) => (
                       <tr key={item.id} className="hover:bg-slate-900/30 transition-all font-sans">
                         <td className="py-3 px-3 font-semibold text-white">
-                          <div>{item.clientName || "Monitoring Host"}</div>
+                          <div>{item.clientName || (isId ? "Host Monitoring" : "Monitoring Host")}</div>
                           <div className="text-[10px] font-mono text-slate-500">{item.clientIp}</div>
                         </td>
                         <td className="py-3 px-3 font-semibold text-white">
-                          <div>{item.targetName || item.isp || "Target Node"}</div>
+                          <div>{item.targetName || item.isp || (isId ? "Node Target" : "Target Node")}</div>
                           <div className="text-[10px] font-mono text-slate-500">{item.targetIp || "-"}</div>
                         </td>
                         <td className="py-3 px-3 font-mono font-bold text-blue-400 text-sm">
@@ -347,7 +357,7 @@ export const BandwidthTab: React.FC<BandwidthTabProps> = ({
                           {item.pingMs} ms
                         </td>
                         <td className="py-3 px-3 font-mono text-slate-500 text-[11px]">
-                          {new Date(item.timestamp).toLocaleString("en-US")}
+                          {new Date(item.timestamp).toLocaleString(isId ? "id-ID" : "en-US")}
                         </td>
                         <td className="py-3 px-3 text-right">
                           <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase border ${
@@ -355,7 +365,7 @@ export const BandwidthTab: React.FC<BandwidthTabProps> = ({
                               ? "bg-blue-500/10 text-blue-400 border-blue-500/20"
                               : "bg-rose-500/10 text-rose-400 border-rose-500/20"
                           }`}>
-                            {item.status === "completed" || !item.status ? "COMPLETED" : item.status}
+                            {item.status === "completed" || !item.status ? (isId ? "SELESAI" : "COMPLETED") : item.status}
                           </span>
                         </td>
                       </tr>
@@ -364,7 +374,7 @@ export const BandwidthTab: React.FC<BandwidthTabProps> = ({
                   {safeHistory.filter(b => b.type === "local").length === 0 && (
                     <tr>
                       <td colSpan={7} className="text-center py-8 text-slate-500 italic font-sans">
-                        No local bandwidth tests recorded. Select a target node and click "Run LAN Speedtest".
+                        {isId ? "Belum ada pengujian bandwidth lokal tercatat. Pilih node target dan klik \"Jalankan Speedtest LAN\"." : "No local bandwidth tests recorded. Select a target node and click \"Run LAN Speedtest\"."}
                       </td>
                     </tr>
                   )}

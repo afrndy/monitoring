@@ -1,6 +1,7 @@
 import React from "react";
 import { Server } from "../../types";
 import { FolderOpen, ArrowUp, Folder, RefreshCw, FileCode, Pencil, Download, Save } from "lucide-react";
+import { useLanguage } from "../../i18n";
 
 export interface SftpFileManagerModalProps {
   isSftpOpen: boolean;
@@ -21,6 +22,7 @@ export interface SftpFileManagerModalProps {
   setEditorContent: (content: string) => void;
   editorLoading: boolean;
   handleSaveEditorContent: () => void;
+  currentLanguage?: string;
 }
 
 export const SftpFileManagerModal: React.FC<SftpFileManagerModalProps> = ({
@@ -41,8 +43,13 @@ export const SftpFileManagerModal: React.FC<SftpFileManagerModalProps> = ({
   editorContent,
   setEditorContent,
   editorLoading,
-  handleSaveEditorContent
+  handleSaveEditorContent,
+  currentLanguage
 }) => {
+  const { language } = useLanguage();
+  const activeLang = currentLanguage || language;
+  const isId = activeLang === "id";
+
   return (
     <>
       {isSftpOpen && sftpServer && (
@@ -56,9 +63,9 @@ export const SftpFileManagerModal: React.FC<SftpFileManagerModalProps> = ({
                 </div>
                 <div>
                   <h3 className="text-base font-bold text-white flex items-center gap-2">
-                    SFTP / FTP Remote File Manager
+                    {isId ? "Manajer Berkas Jarak Jauh SFTP / FTP" : "SFTP / FTP Remote File Manager"}
                     <span className="text-[10px] px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30 font-mono font-bold">
-                      SFTP Protocol (Port 22)
+                      {isId ? "Protokol SFTP (Port 22)" : "SFTP Protocol (Port 22)"}
                     </span>
                   </h3>
                   <p className="text-xs text-slate-500 dark:text-slate-400 font-mono">
@@ -85,10 +92,10 @@ export const SftpFileManagerModal: React.FC<SftpFileManagerModalProps> = ({
                 }}
                 disabled={sftpPath === "/"}
                 className="px-3.5 py-1.5 bg-slate-200 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 disabled:opacity-40 text-slate-800 dark:text-slate-200 border border-slate-300 dark:border-slate-700 rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-all shadow-sm active:scale-95"
-                title="Ke Direktori Induk (Up Level)"
+                title={isId ? "Ke Direktori Induk (Up Level)" : "Up Level Directory"}
               >
                 <ArrowUp className="w-3.5 h-3.5" />
-                <span>Up</span>
+                <span>{isId ? "Naik" : "Up"}</span>
               </button>
 
               <div className="flex-1 flex items-center bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700/80 rounded-xl px-3 py-1.5 shadow-sm focus-within:border-blue-500">
@@ -113,7 +120,7 @@ export const SftpFileManagerModal: React.FC<SftpFileManagerModalProps> = ({
                 className="px-4 py-1.5 bg-blue-600 hover:bg-blue-500 text-white rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-all shadow-md shadow-blue-500/20 active:scale-95"
               >
                 <RefreshCw className={`w-3.5 h-3.5 ${sftpLoading ? "animate-spin" : ""}`} />
-                <span>Refresh</span>
+                <span>{isId ? "Segarkan" : "Refresh"}</span>
               </button>
             </div>
 
@@ -122,23 +129,27 @@ export const SftpFileManagerModal: React.FC<SftpFileManagerModalProps> = ({
               {sftpLoading ? (
                 <div className="flex flex-col items-center justify-center h-full py-16 text-slate-400">
                   <RefreshCw className="w-8 h-8 text-emerald-500 animate-spin mb-3" />
-                  <p className="text-xs font-mono">Reading remote SFTP/FTP directory contents ({sftpPath})...</p>
+                  <p className="text-xs font-mono">
+                    {isId ? `Membaca isi direktori SFTP/FTP jarak jauh (${sftpPath})...` : `Reading remote SFTP/FTP directory contents (${sftpPath})...`}
+                  </p>
                 </div>
               ) : sftpItems.length === 0 ? (
                 <div className="flex flex-col items-center justify-center h-full py-16 text-slate-500">
                   <FolderOpen className="w-10 h-10 text-slate-400 mb-2" />
-                  <p className="text-xs font-mono">Directory is empty or no files were found.</p>
+                  <p className="text-xs font-mono">
+                    {isId ? "Direktori kosong atau tidak ada berkas ditemukan." : "Directory is empty or no files were found."}
+                  </p>
                 </div>
               ) : (
                 <table className="w-full text-left border-collapse text-xs">
                   <thead>
                     <tr className="border-b border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400 font-mono uppercase text-[10px]">
-                      <th className="py-2.5 px-3">File / Folder Name</th>
-                      <th className="py-2.5 px-3">Type</th>
-                      <th className="py-2.5 px-3 text-right">Size</th>
-                      <th className="py-2.5 px-3">Permissions</th>
-                      <th className="py-2.5 px-3">Modified</th>
-                      <th className="py-2.5 px-3 text-right">Actions</th>
+                      <th className="py-2.5 px-3">{isId ? "Nama Berkas / Folder" : "File / Folder Name"}</th>
+                      <th className="py-2.5 px-3">{isId ? "Tipe" : "Type"}</th>
+                      <th className="py-2.5 px-3 text-right">{isId ? "Ukuran" : "Size"}</th>
+                      <th className="py-2.5 px-3">{isId ? "Hak Akses" : "Permissions"}</th>
+                      <th className="py-2.5 px-3">{isId ? "Diubah" : "Modified"}</th>
+                      <th className="py-2.5 px-3 text-right">{isId ? "Aksi" : "Actions"}</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-200 dark:divide-slate-800/40">
@@ -165,7 +176,7 @@ export const SftpFileManagerModal: React.FC<SftpFileManagerModalProps> = ({
                           </span>
                         </td>
                         <td className="py-2.5 px-3 text-slate-500 dark:text-slate-400 font-mono text-[11px]">
-                          {item.isDirectory ? "Directory" : "File"}
+                          {item.isDirectory ? (isId ? "Direktori" : "Directory") : (isId ? "Berkas" : "File")}
                         </td>
                         <td className="py-2.5 px-3 text-right text-slate-700 dark:text-slate-300 font-mono text-[11px]">
                           {item.isDirectory ? "-" : item.size > 1024 * 1024 ? `${(item.size / (1024 * 1024)).toFixed(1)} MB` : item.size > 1024 ? `${(item.size / 1024).toFixed(1)} KB` : `${item.size} B`}
@@ -183,14 +194,14 @@ export const SftpFileManagerModal: React.FC<SftpFileManagerModalProps> = ({
                                 onClick={() => loadSftpDir(sftpServer, item.path)}
                                 className="px-2.5 py-1 bg-slate-200 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 border border-slate-300 dark:border-slate-700 rounded-lg text-[11px] font-semibold cursor-pointer shadow-sm"
                               >
-                                Open
+                                {isId ? "Buka" : "Open"}
                               </button>
                             ) : (
                               <>
                                 <button
                                   onClick={() => handleOpenSftpFileInEditor(item.path)}
                                   className="px-2.5 py-1 action-btn-edit rounded-lg text-[11px] font-semibold flex items-center gap-1 cursor-pointer transition-all shadow-sm"
-                                  title="Edit File with Visual Code Editor"
+                                  title={isId ? "Edit Berkas dengan Visual Code Editor" : "Edit File with Visual Code Editor"}
                                 >
                                   <Pencil className="w-3 h-3" />
                                   <span>Edit</span>
@@ -198,10 +209,10 @@ export const SftpFileManagerModal: React.FC<SftpFileManagerModalProps> = ({
                                 <button
                                   onClick={() => handleDownloadSftpFile(item.path, item.name)}
                                   className="px-2.5 py-1 action-btn-ssh rounded-lg text-[11px] font-semibold flex items-center gap-1 cursor-pointer transition-all shadow-sm"
-                                  title="Download Remote File to Local Computer"
+                                  title={isId ? "Unduh Berkas ke Komputer Lokal" : "Download Remote File to Local Computer"}
                                 >
                                   <Download className="w-3 h-3" />
-                                  <span>Download</span>
+                                  <span>{isId ? "Unduh" : "Download"}</span>
                                 </button>
                               </>
                             )}
@@ -217,13 +228,15 @@ export const SftpFileManagerModal: React.FC<SftpFileManagerModalProps> = ({
             {/* Footer */}
             <div className="px-6 py-3 bg-slate-100 dark:bg-[#111216] border-t border-slate-200 dark:border-slate-800 flex justify-between items-center shrink-0">
               <span className="text-xs text-slate-600 dark:text-slate-400 font-mono">
-                Total items: <strong className="text-slate-900 dark:text-white font-bold">{sftpItems.length}</strong> (Folders & Files)
+                {isId ? "Total item: " : "Total items: "}
+                <strong className="text-slate-900 dark:text-white font-bold">{sftpItems.length}</strong>
+                {isId ? " (Folder & Berkas)" : " (Folders & Files)"}
               </span>
               <button
                 onClick={() => setIsSftpOpen(false)}
                 className="px-4 py-1.5 bg-slate-200 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-300 border border-slate-300 dark:border-slate-700 rounded-xl text-xs font-semibold cursor-pointer transition-all shadow-sm"
               >
-                Close
+                {isId ? "Tutup" : "Close"}
               </button>
             </div>
           </div>
@@ -240,7 +253,7 @@ export const SftpFileManagerModal: React.FC<SftpFileManagerModalProps> = ({
                 <FileCode className="w-5 h-5 text-indigo-400" />
                 <div>
                   <h3 className="text-sm font-bold text-slate-100 flex items-center gap-2">
-                    Visual File Editor (Beta)
+                    {isId ? "Editor Berkas Visual (Beta)" : "Visual File Editor (Beta)"}
                   </h3>
                   <p className="text-[10px] text-slate-500 font-mono">{editorFilePath}</p>
                 </div>
@@ -252,13 +265,13 @@ export const SftpFileManagerModal: React.FC<SftpFileManagerModalProps> = ({
                   className="px-4 py-1.5 bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white font-bold text-xs rounded-xl transition-all cursor-pointer flex items-center gap-1.5 shadow-lg shadow-emerald-600/10"
                 >
                   <Save className="w-3.5 h-3.5" />
-                  {editorLoading ? "Saving..." : "Save File"}
+                  {editorLoading ? (isId ? "Menyimpan..." : "Saving...") : (isId ? "Simpan Berkas" : "Save File")}
                 </button>
                 <button 
                   onClick={() => setIsEditorOpen(false)}
                   className="px-4 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-xs rounded-xl transition-all cursor-pointer"
                 >
-                  Cancel
+                  {isId ? "Batal" : "Cancel"}
                 </button>
               </div>
             </div>
@@ -268,7 +281,7 @@ export const SftpFileManagerModal: React.FC<SftpFileManagerModalProps> = ({
               <textarea
                 value={editorContent}
                 onChange={(e) => setEditorContent(e.target.value)}
-                placeholder="# Write configuration or script contents here..."
+                placeholder={isId ? "# Tulis konfigurasi atau konten skrip di sini..." : "# Write configuration or script contents here..."}
                 className="w-full h-full bg-transparent text-slate-300 font-mono text-xs p-5 focus:outline-none resize-none overflow-y-auto leading-relaxed"
                 style={{ tabSize: 4 }}
               />

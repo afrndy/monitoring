@@ -624,11 +624,31 @@ export const LanguageProvider: React.FC<{
     }
   }, [initialLanguage]);
 
+  useEffect(() => {
+    const handleStorage = (e: StorageEvent) => {
+      if (e.key === "app_language" && (e.newValue === "en" || e.newValue === "id")) {
+        setLanguageState(e.newValue as Language);
+      }
+    };
+    const handleCustomLang = (e: CustomEvent<Language>) => {
+      if (e.detail === "en" || e.detail === "id") {
+        setLanguageState(e.detail);
+      }
+    };
+    window.addEventListener("storage", handleStorage);
+    window.addEventListener("app_language_change" as any, handleCustomLang);
+    return () => {
+      window.removeEventListener("storage", handleStorage);
+      window.removeEventListener("app_language_change" as any, handleCustomLang);
+    };
+  }, []);
+
   const setLanguage = (newLang: Language) => {
     setLanguageState(newLang);
     try {
       localStorage.setItem("app_language", newLang);
       document.documentElement.setAttribute("lang", newLang);
+      window.dispatchEvent(new CustomEvent("app_language_change", { detail: newLang }));
     } catch {}
     if (onLanguageChange) {
       onLanguageChange(newLang);

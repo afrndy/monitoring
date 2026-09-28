@@ -4213,6 +4213,7 @@ remoteapplicationmode:i:0
         servers={servers}
         currentUser={currentUser}
         onLogout={handleLogout}
+        currentLanguage={currentLanguage}
       />
     );
   }
@@ -5131,6 +5132,7 @@ remoteapplicationmode:i:0
                     servers={servers}
                     overviewProtocolFilter={overviewProtocolFilter}
                     setOverviewProtocolFilter={setOverviewProtocolFilter}
+                    currentLanguage={currentLanguage}
                   />
                 ) : overviewProtocolFilter === "snmp" ? (
                   <SnmpDashboard
@@ -7257,6 +7259,7 @@ remoteapplicationmode:i:0
                 servers={servers}
                 currentUser={currentUser || { id: "guest", name: "Public Guest", username: "guest", email: "guest@public", role: "guest", jabatan: "staf", createdAt: "" }}
                 onLogout={() => setActiveTab("overview")}
+                currentLanguage={currentLanguage}
               />
             )}
 

@@ -1,6 +1,7 @@
 import React, { useState, useMemo } from "react";
 import { Server, ServerLog } from "../../types";
 import { SpeedometerGauge } from "../common/SpeedometerGauge";
+import { useLanguage } from "../../i18n";
 import { 
   Thermometer, 
   RefreshCw, 
@@ -22,6 +23,7 @@ export interface NtiEnviromuxDashboardProps {
   onAddServer: () => void;
   onDeleteServer: (id: string, name: string) => void;
   onRefreshData?: () => Promise<void> | void;
+  currentLanguage?: string;
 }
 
 export const NtiEnviromuxDashboard: React.FC<NtiEnviromuxDashboardProps> = ({ 
@@ -29,8 +31,13 @@ export const NtiEnviromuxDashboard: React.FC<NtiEnviromuxDashboardProps> = ({
   logs: dbLogs = [], 
   onAddServer, 
   onDeleteServer, 
-  onRefreshData 
+  onRefreshData,
+  currentLanguage
 }) => {
+  const { language } = useLanguage();
+  const activeLang = currentLanguage || language;
+  const isId = activeLang === "id";
+
   const [selectedDate, setSelectedDate] = useState("");
   const [selectedDateApplied, setSelectedDateApplied] = useState("");
   const [searchQuery, setSearchQuery] = useState("");
@@ -46,13 +53,13 @@ export const NtiEnviromuxDashboard: React.FC<NtiEnviromuxDashboardProps> = ({
       const res = await fetch("/api/nti/poll-live", { method: "POST" });
       const data = await res.json();
       if (data.success) {
-        setLastSyncStatus("Live data sync successful");
+        setLastSyncStatus(isId ? "Sinkronisasi data langsung berhasil" : "Live data sync successful");
         if (onRefreshData) await onRefreshData();
       } else {
-        setLastSyncStatus(data.message || "Sync failed");
+        setLastSyncStatus(data.message || (isId ? "Sinkronisasi gagal" : "Sync failed"));
       }
     } catch (err: any) {
-      setLastSyncStatus(err.message || "Sync failed");
+      setLastSyncStatus(err.message || (isId ? "Sinkronisasi gagal" : "Sync failed"));
     } finally {
       setIsSyncingLiveNti(false);
     }
@@ -63,20 +70,20 @@ export const NtiEnviromuxDashboard: React.FC<NtiEnviromuxDashboardProps> = ({
     if (val >= 28) {
       return (
         <span className="bg-rose-500/20 text-rose-400 border border-rose-500/30 px-2.5 py-0.5 rounded text-[10px] uppercase font-bold animate-pulse">
-          Critical (≥28°C)
+          {isId ? "Kritis (≥28°C)" : "Critical (≥28°C)"}
         </span>
       );
     }
     if (val >= 26) {
       return (
         <span className="bg-amber-500/20 text-amber-400 border border-amber-500/30 px-2.5 py-0.5 rounded text-[10px] uppercase font-bold animate-pulse">
-          Warning (26-28°C)
+          {isId ? "Peringatan (26-28°C)" : "Warning (26-28°C)"}
         </span>
       );
     }
     return (
       <span className="bg-blue-500/15 text-blue-400 border border-blue-500/30 px-2.5 py-0.5 rounded text-[10px] uppercase font-bold">
-        Normal (&lt;26°C)
+        {isId ? "Normal (<26°C)" : "Normal (<26°C)"}
       </span>
     );
   };
@@ -203,7 +210,7 @@ export const NtiEnviromuxDashboard: React.FC<NtiEnviromuxDashboardProps> = ({
           <div>
             <div className="flex items-center gap-2">
               <h2 className="text-xl font-bold text-white">
-                {isAdded ? ntiServer.name : "Unit: LPDB-KUMKM Model: E-16D"}
+                {isAdded ? ntiServer.name : (isId ? "Unit: LPDB-KUMKM Model: E-16D" : "Unit: LPDB-KUMKM Model: E-16D")}
               </h2>
               {isAdded ? (
                 <span className={`text-xs px-2.5 py-0.5 rounded-full border font-mono font-bold flex items-center gap-1 ${
@@ -224,11 +231,11 @@ export const NtiEnviromuxDashboard: React.FC<NtiEnviromuxDashboardProps> = ({
                 </span>
               ) : (
                 <span className="bg-slate-800/60 text-slate-400 text-xs px-2.5 py-0.5 rounded-full border border-slate-700 font-mono font-bold flex items-center gap-1">
-                  NOT CONNECTED
+                  {isId ? "TIDAK TERHUBUNG" : "NOT CONNECTED"}
                 </span>
               )}
             </div>
-            <p className="text-xs text-slate-400 mt-1 font-mono">Uptime: {isAdded && realNtiServer?.createdAt && ntiServer.status !== "offline" ? (() => { const diffMs = Math.max(0, Date.now() - new Date(realNtiServer.createdAt).getTime()); const totalMins = Math.floor(diffMs / (1000 * 60)); const days = Math.floor(totalMins / (60 * 24)); const hours = Math.floor((totalMins % (60 * 24)) / 60); const mins = totalMins % 60; return days + " days, " + hours + " hours, " + mins + " mins"; })() : "0 mins"} • Protocol: SSH • NTI ENVIROMUX E-16D</p>
+            <p className="text-xs text-slate-400 mt-1 font-mono">Uptime: {isAdded && realNtiServer?.createdAt && ntiServer.status !== "offline" ? (() => { const diffMs = Math.max(0, Date.now() - new Date(realNtiServer.createdAt).getTime()); const totalMins = Math.floor(diffMs / (1000 * 60)); const days = Math.floor(totalMins / (60 * 24)); const hours = Math.floor((totalMins % (60 * 24)) / 60); const mins = totalMins % 60; return isId ? `${days} hari, ${hours} jam, ${mins} menit` : `${days} days, ${hours} hours, ${mins} mins`; })() : (isId ? "0 menit" : "0 mins")} • Protocol: SSH • NTI ENVIROMUX E-16D</p>
           </div>
         </div>
 
@@ -236,25 +243,25 @@ export const NtiEnviromuxDashboard: React.FC<NtiEnviromuxDashboardProps> = ({
           {isAdded ? (
             <div className="flex items-center gap-3 bg-[#1e1e21] px-4 py-2 rounded-2xl border border-slate-800 flex-wrap">
               <span className="text-xs text-slate-400 font-mono">
-                Connected Server
+                {isId ? "Server Terhubung" : "Connected Server"}
               </span>
               <button
                 type="button"
                 onClick={handleSyncLiveNti}
                 disabled={isSyncingLiveNti}
                 className="bg-blue-600/15 hover:bg-blue-600/25 text-blue-400 px-3.5 py-1.5 rounded-xl transition-all border border-blue-500/30 flex items-center gap-1.5 font-bold text-xs cursor-pointer active:scale-95 disabled:opacity-50"
-                title="Fetch Real-Time Sensor Telemetry Now from NTI SSH (192.168.6.4)"
+                title={isId ? "Ambil Telemetri Sensor Real-Time Sekarang dari SSH NTI (192.168.6.4)" : "Fetch Real-Time Sensor Telemetry Now from NTI SSH (192.168.6.4)"}
               >
                 <RefreshCw className={`w-3.5 h-3.5 ${isSyncingLiveNti ? "animate-spin text-blue-400" : ""}`} />
-                <span>{isSyncingLiveNti ? "Reading SSH..." : "Sync Live SSH"}</span>
+                <span>{isSyncingLiveNti ? (isId ? "Membaca SSH..." : "Reading SSH...") : (isId ? "Sinkron SSH Langsung" : "Sync Live SSH")}</span>
               </button>
               <button
                 onClick={() => onDeleteServer(ntiServer.id, ntiServer.name)}
                 className="bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 px-3.5 py-1.5 rounded-xl transition-all border border-rose-500/25 flex items-center gap-1.5 font-bold text-xs cursor-pointer hover:scale-105 active:scale-95"
-                title="Remove / Logout NTI Server"
+                title={isId ? "Hapus / Logout Server NTI" : "Remove / Logout NTI Server"}
               >
                 <LogOut className="w-3.5 h-3.5" />
-                Logout
+                {isId ? "Keluar" : "Logout"}
               </button>
             </div>
           ) : (
@@ -263,7 +270,7 @@ export const NtiEnviromuxDashboard: React.FC<NtiEnviromuxDashboardProps> = ({
               className="bg-blue-600 hover:bg-blue-500 text-white px-4 py-2 rounded-2xl flex items-center gap-2 font-bold text-xs shadow-lg shadow-blue-500/20 cursor-pointer transition-all hover:scale-105 active:scale-95"
             >
               <Plus className="w-4 h-4" />
-              Add NTI Server (SSH / SNMP)
+              {isId ? "Tambah Server NTI (SSH / SNMP)" : "Add NTI Server (SSH / SNMP)"}
             </button>
           )}
         </div>
@@ -275,12 +282,12 @@ export const NtiEnviromuxDashboard: React.FC<NtiEnviromuxDashboardProps> = ({
         const tempVal = isOnline && ntiServer.temperature !== undefined ? ntiServer.temperature : 0;
         const humVal = isOnline && ntiServer.humidity !== undefined ? ntiServer.humidity : 0;
         const voltVal = isOnline && ntiServer.powerVoltage !== undefined ? ntiServer.powerVoltage : 0;
-        const gaugeStatus = !isAdded ? "NOT CONNECTED" : (ntiServer.status === "offline" ? "OFFLINE" : undefined);
+        const gaugeStatus = !isAdded ? (isId ? "TIDAK TERHUBUNG" : "NOT CONNECTED") : (ntiServer.status === "offline" ? (isId ? "TERPUTUS" : "OFFLINE") : undefined);
 
         return (
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             <SpeedometerGauge
-              title="Internal Temperature"
+              title={isId ? "Suhu Internal" : "Internal Temperature"}
               value={tempVal}
               min={0}
               max={50}
@@ -295,7 +302,7 @@ export const NtiEnviromuxDashboard: React.FC<NtiEnviromuxDashboardProps> = ({
               }}
             />
             <SpeedometerGauge
-              title="Internal Humidity"
+              title={isId ? "Kelembapan Internal" : "Internal Humidity"}
               value={humVal}
               min={0}
               max={100}
@@ -311,7 +318,7 @@ export const NtiEnviromuxDashboard: React.FC<NtiEnviromuxDashboardProps> = ({
               }}
             />
             <SpeedometerGauge
-              title="Input Voltage"
+              title={isId ? "Tegangan Input" : "Input Voltage"}
               value={voltVal}
               min={0}
               max={24}
@@ -335,10 +342,10 @@ export const NtiEnviromuxDashboard: React.FC<NtiEnviromuxDashboardProps> = ({
         <div className="flex justify-between items-center pb-3 border-b border-slate-800">
           <h3 className="text-sm font-bold text-white flex items-center gap-2">
             <Cpu className="w-5 h-5 text-blue-400" />
-            Internal Sensors
+            {isId ? "Sensor Internal" : "Internal Sensors"}
           </h3>
           <span className="text-xs font-mono text-blue-400 bg-blue-500/10 border border-blue-500/20 px-3 py-1 rounded-full font-bold">
-            3 Active Internal Sensors
+            {isId ? "3 Sensor Internal Aktif" : "3 Active Internal Sensors"}
           </span>
         </div>
 
@@ -346,18 +353,18 @@ export const NtiEnviromuxDashboard: React.FC<NtiEnviromuxDashboardProps> = ({
           <table className="w-full text-left border-collapse">
             <thead className="bg-[#18181b] text-[11px] uppercase font-mono text-slate-400 border-b border-slate-800">
               <tr>
-                <th className="py-2.5 px-4">No.</th>
-                <th className="py-2.5 px-4">Description</th>
-                <th className="py-2.5 px-4">Type</th>
-                <th className="py-2.5 px-4">Value</th>
-                <th className="py-2.5 px-4">Status</th>
+                <th className="py-2.5 px-4">{isId ? "No." : "No."}</th>
+                <th className="py-2.5 px-4">{isId ? "Deskripsi" : "Description"}</th>
+                <th className="py-2.5 px-4">{isId ? "Tipe" : "Type"}</th>
+                <th className="py-2.5 px-4">{isId ? "Nilai" : "Value"}</th>
+                <th className="py-2.5 px-4">{isId ? "Status" : "Status"}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-800/60 text-xs font-mono">
               <tr className="hover:bg-slate-900/40 transition-colors">
                 <td className="py-3 px-4 text-slate-400">1</td>
-                <td className="py-3 px-4 font-bold text-white">Internal Temperature</td>
-                <td className="py-3 px-4 text-slate-300">Temperature</td>
+                <td className="py-3 px-4 font-bold text-white">{isId ? "Suhu Internal" : "Internal Temperature"}</td>
+                <td className="py-3 px-4 text-slate-300">{isId ? "Suhu" : "Temperature"}</td>
                 <td className={`py-3 px-4 text-sm ${isAdded ? getTempColorClass(ntiServer.temperature) : "text-slate-400"}`}>
                   {isAdded && ntiServer.temperature !== undefined ? `${ntiServer.temperature.toFixed(1)}°C` : "-"}
                 </td>
@@ -367,27 +374,27 @@ export const NtiEnviromuxDashboard: React.FC<NtiEnviromuxDashboardProps> = ({
               </tr>
               <tr className="hover:bg-slate-900/40 transition-colors">
                 <td className="py-3 px-4 text-slate-400">2</td>
-                <td className="py-3 px-4 font-bold text-white">Internal Humidity</td>
-                <td className="py-3 px-4 text-slate-300">Humidity</td>
+                <td className="py-3 px-4 font-bold text-white">{isId ? "Kelembapan Internal" : "Internal Humidity"}</td>
+                <td className="py-3 px-4 text-slate-300">{isId ? "Kelembapan" : "Humidity"}</td>
                 <td className="py-3 px-4 font-extrabold text-blue-400 text-sm">
                   {isAdded && ntiServer.humidity !== undefined ? `${ntiServer.humidity}%` : "-"}
                 </td>
                 <td className="py-3 px-4">
                   {isAdded ? (
-                    <span className="bg-blue-500/15 text-blue-400 border border-blue-500/30 px-2.5 py-0.5 rounded text-[10px] uppercase font-bold">Normal</span>
+                    <span className="bg-blue-500/15 text-blue-400 border border-blue-500/30 px-2.5 py-0.5 rounded text-[10px] uppercase font-bold">{isId ? "Normal" : "Normal"}</span>
                   ) : "-"}
                 </td>
               </tr>
               <tr className="hover:bg-slate-900/40 transition-colors">
                 <td className="py-3 px-4 text-slate-400">3</td>
-                <td className="py-3 px-4 font-bold text-white">Input Voltage</td>
-                <td className="py-3 px-4 text-slate-300">Voltage</td>
+                <td className="py-3 px-4 font-bold text-white">{isId ? "Tegangan Input" : "Input Voltage"}</td>
+                <td className="py-3 px-4 text-slate-300">{isId ? "Tegangan" : "Voltage"}</td>
                 <td className="py-3 px-4 font-extrabold text-blue-400 text-sm">
                   {isAdded && ntiServer.powerVoltage !== undefined ? `${ntiServer.powerVoltage.toFixed(1)}V` : "-"}
                 </td>
                 <td className="py-3 px-4">
                   {isAdded ? (
-                    <span className="bg-blue-500/15 text-blue-400 border border-blue-500/30 px-2.5 py-0.5 rounded text-[10px] uppercase font-bold">Normal</span>
+                    <span className="bg-blue-500/15 text-blue-400 border border-blue-500/30 px-2.5 py-0.5 rounded text-[10px] uppercase font-bold">{isId ? "Normal" : "Normal"}</span>
                   ) : "-"}
                 </td>
               </tr>
@@ -401,10 +408,10 @@ export const NtiEnviromuxDashboard: React.FC<NtiEnviromuxDashboardProps> = ({
         <div className="flex justify-between items-center pb-3 border-b border-slate-800">
           <h3 className="text-sm font-bold text-white flex items-center gap-2">
             <Layers className="w-5 h-5 text-blue-400" />
-            Sensors (External Rack & Water Detection)
+            {isId ? "Sensor (Rak Eksternal & Deteksi Air)" : "Sensors (External Rack & Water Detection)"}
           </h3>
           <span className="text-xs font-mono text-blue-400 bg-blue-500/10 border border-blue-500/20 px-3 py-1 rounded-full font-bold">
-            9 Registered Sensors
+            {isId ? "9 Sensor Terdaftar" : "9 Registered Sensors"}
           </span>
         </div>
 
@@ -412,18 +419,18 @@ export const NtiEnviromuxDashboard: React.FC<NtiEnviromuxDashboardProps> = ({
           <table className="w-full text-left border-collapse">
             <thead className="bg-[#18181b] text-[11px] uppercase font-mono text-slate-400 border-b border-slate-800">
               <tr>
-                <th className="py-2.5 px-4">Conn.</th>
-                <th className="py-2.5 px-4">Description</th>
-                <th className="py-2.5 px-4">Type</th>
-                <th className="py-2.5 px-4">Value</th>
-                <th className="py-2.5 px-4">Status</th>
+                <th className="py-2.5 px-4">{isId ? "Koneksi" : "Conn."}</th>
+                <th className="py-2.5 px-4">{isId ? "Deskripsi" : "Description"}</th>
+                <th className="py-2.5 px-4">{isId ? "Tipe" : "Type"}</th>
+                <th className="py-2.5 px-4">{isId ? "Nilai" : "Value"}</th>
+                <th className="py-2.5 px-4">{isId ? "Status" : "Status"}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-800/60 text-xs font-mono">
               <tr className="hover:bg-slate-900/40 transition-colors">
                 <td className="py-2.5 px-4 text-slate-400">1.1</td>
-                <td className="py-2.5 px-4 font-bold text-white">Temperature Rack #1</td>
-                <td className="py-2.5 px-4 text-slate-400">Temperature/Humidity</td>
+                <td className="py-2.5 px-4 font-bold text-white">{isId ? "Suhu Rak #1" : "Temperature Rack #1"}</td>
+                <td className="py-2.5 px-4 text-slate-400">{isId ? "Suhu/Kelembapan" : "Temperature/Humidity"}</td>
                 <td className={`py-2.5 px-4 ${isAdded ? getTempColorClass(ntiServer.tempRack1) : "text-slate-400"}`}>
                   {isAdded && ntiServer.tempRack1 !== undefined ? `${ntiServer.tempRack1.toFixed(1)}°C` : "-"}
                 </td>
@@ -433,21 +440,21 @@ export const NtiEnviromuxDashboard: React.FC<NtiEnviromuxDashboardProps> = ({
               </tr>
               <tr className="hover:bg-slate-900/40 transition-colors">
                 <td className="py-2.5 px-4 text-slate-400">1.2</td>
-                <td className="py-2.5 px-4 font-bold text-white">Humidity Rack #1</td>
-                <td className="py-2.5 px-4 text-slate-400">Temperature/Humidity</td>
+                <td className="py-2.5 px-4 font-bold text-white">{isId ? "Kelembapan Rak #1" : "Humidity Rack #1"}</td>
+                <td className="py-2.5 px-4 text-slate-400">{isId ? "Suhu/Kelembapan" : "Temperature/Humidity"}</td>
                 <td className="py-2.5 px-4 font-bold text-blue-400">
                   {isAdded && ntiServer.humRack1 !== undefined ? `${ntiServer.humRack1.toFixed(1)}%` : "-"}
                 </td>
                 <td className="py-2.5 px-4">
                   {isAdded ? (
-                    <span className="bg-blue-500/15 text-blue-400 border border-blue-500/30 px-2.5 py-0.5 rounded text-[10px] uppercase font-bold">Normal</span>
+                    <span className="bg-blue-500/15 text-blue-400 border border-blue-500/30 px-2.5 py-0.5 rounded text-[10px] uppercase font-bold">{isId ? "Normal" : "Normal"}</span>
                   ) : "-"}
                 </td>
               </tr>
               <tr className="hover:bg-slate-900/40 transition-colors">
                 <td className="py-2.5 px-4 text-slate-400">2.1</td>
-                <td className="py-2.5 px-4 font-bold text-white">Temperature Rack #2</td>
-                <td className="py-2.5 px-4 text-slate-400">Temperature/Humidity</td>
+                <td className="py-2.5 px-4 font-bold text-white">{isId ? "Suhu Rak #2" : "Temperature Rack #2"}</td>
+                <td className="py-2.5 px-4 text-slate-400">{isId ? "Suhu/Kelembapan" : "Temperature/Humidity"}</td>
                 <td className={`py-2.5 px-4 ${isAdded ? getTempColorClass(ntiServer.tempRack2) : "text-slate-400"}`}>
                   {isAdded && ntiServer.tempRack2 !== undefined ? `${ntiServer.tempRack2.toFixed(1)}°C` : "-"}
                 </td>
@@ -457,21 +464,21 @@ export const NtiEnviromuxDashboard: React.FC<NtiEnviromuxDashboardProps> = ({
               </tr>
               <tr className="hover:bg-slate-900/40 transition-colors">
                 <td className="py-2.5 px-4 text-slate-400">2.2</td>
-                <td className="py-2.5 px-4 font-bold text-white">Humidity Rack #2</td>
-                <td className="py-2.5 px-4 text-slate-400">Temperature/Humidity</td>
+                <td className="py-2.5 px-4 font-bold text-white">{isId ? "Kelembapan Rak #2" : "Humidity Rack #2"}</td>
+                <td className="py-2.5 px-4 text-slate-400">{isId ? "Suhu/Kelembapan" : "Temperature/Humidity"}</td>
                 <td className="py-2.5 px-4 font-bold text-blue-400">
                   {isAdded && ntiServer.humRack2 !== undefined ? `${ntiServer.humRack2.toFixed(1)}%` : "-"}
                 </td>
                 <td className="py-2.5 px-4">
                   {isAdded ? (
-                    <span className="bg-blue-500/15 text-blue-400 border border-blue-500/30 px-2.5 py-0.5 rounded text-[10px] uppercase font-bold">Normal</span>
+                    <span className="bg-blue-500/15 text-blue-400 border border-blue-500/30 px-2.5 py-0.5 rounded text-[10px] uppercase font-bold">{isId ? "Normal" : "Normal"}</span>
                   ) : "-"}
                 </td>
               </tr>
               <tr className="hover:bg-slate-900/40 transition-colors">
                 <td className="py-2.5 px-4 text-slate-400">3.1</td>
-                <td className="py-2.5 px-4 font-bold text-white">Temperature Rack #3</td>
-                <td className="py-2.5 px-4 text-slate-400">Temperature/Humidity</td>
+                <td className="py-2.5 px-4 font-bold text-white">{isId ? "Suhu Rak #3" : "Temperature Rack #3"}</td>
+                <td className="py-2.5 px-4 text-slate-400">{isId ? "Suhu/Kelembapan" : "Temperature/Humidity"}</td>
                 <td className={`py-2.5 px-4 ${isAdded ? getTempColorClass(ntiServer.tempRack3) : "text-slate-400"}`}>
                   {isAdded && ntiServer.tempRack3 !== undefined ? `${ntiServer.tempRack3.toFixed(1)}°C` : "-"}
                 </td>
@@ -481,21 +488,21 @@ export const NtiEnviromuxDashboard: React.FC<NtiEnviromuxDashboardProps> = ({
               </tr>
               <tr className="hover:bg-slate-900/40 transition-colors">
                 <td className="py-2.5 px-4 text-slate-400">3.2</td>
-                <td className="py-2.5 px-4 font-bold text-white">Humidity Rack #3</td>
-                <td className="py-2.5 px-4 text-slate-400">Temperature/Humidity</td>
+                <td className="py-2.5 px-4 font-bold text-white">{isId ? "Kelembapan Rak #3" : "Humidity Rack #3"}</td>
+                <td className="py-2.5 px-4 text-slate-400">{isId ? "Suhu/Kelembapan" : "Temperature/Humidity"}</td>
                 <td className="py-2.5 px-4 font-bold text-blue-400">
                   {isAdded && ntiServer.humRack3 !== undefined ? `${ntiServer.humRack3.toFixed(1)}%` : "-"}
                 </td>
                 <td className="py-2.5 px-4">
                   {isAdded ? (
-                    <span className="bg-blue-500/15 text-blue-400 border border-blue-500/30 px-2.5 py-0.5 rounded text-[10px] uppercase font-bold">Normal</span>
+                    <span className="bg-blue-500/15 text-blue-400 border border-blue-500/30 px-2.5 py-0.5 rounded text-[10px] uppercase font-bold">{isId ? "Normal" : "Normal"}</span>
                   ) : "-"}
                 </td>
               </tr>
               <tr className="hover:bg-slate-900/40 transition-colors">
                 <td className="py-2.5 px-4 text-slate-400">4.1</td>
-                <td className="py-2.5 px-4 font-bold text-white">Temperature Rack #4</td>
-                <td className="py-2.5 px-4 text-slate-400">Temperature/Humidity</td>
+                <td className="py-2.5 px-4 font-bold text-white">{isId ? "Suhu Rak #4" : "Temperature Rack #4"}</td>
+                <td className="py-2.5 px-4 text-slate-400">{isId ? "Suhu/Kelembapan" : "Temperature/Humidity"}</td>
                 <td className={`py-2.5 px-4 ${isAdded ? getTempColorClass(ntiServer.tempRack4) : "text-slate-400"}`}>
                   {isAdded && ntiServer.tempRack4 !== undefined ? `${ntiServer.tempRack4.toFixed(1)}°C` : "-"}
                 </td>
@@ -505,21 +512,21 @@ export const NtiEnviromuxDashboard: React.FC<NtiEnviromuxDashboardProps> = ({
               </tr>
               <tr className="hover:bg-slate-900/40 transition-colors">
                 <td className="py-2.5 px-4 text-slate-400">4.2</td>
-                <td className="py-2.5 px-4 font-bold text-white">Humidity Rack #4</td>
-                <td className="py-2.5 px-4 text-slate-400">Temperature/Humidity</td>
+                <td className="py-2.5 px-4 font-bold text-white">{isId ? "Kelembapan Rak #4" : "Humidity Rack #4"}</td>
+                <td className="py-2.5 px-4 text-slate-400">{isId ? "Suhu/Kelembapan" : "Temperature/Humidity"}</td>
                 <td className="py-2.5 px-4 font-bold text-blue-400">
                   {isAdded && ntiServer.humRack4 !== undefined ? `${ntiServer.humRack4.toFixed(1)}%` : "-"}
                 </td>
                 <td className="py-2.5 px-4">
                   {isAdded ? (
-                    <span className="bg-blue-500/15 text-blue-400 border border-blue-500/30 px-2.5 py-0.5 rounded text-[10px] uppercase font-bold">Normal</span>
+                    <span className="bg-blue-500/15 text-blue-400 border border-blue-500/30 px-2.5 py-0.5 rounded text-[10px] uppercase font-bold">{isId ? "Normal" : "Normal"}</span>
                   ) : "-"}
                 </td>
               </tr>
               <tr className="hover:bg-slate-900/40 transition-colors">
                 <td className="py-2.5 px-4 text-slate-400">5.1</td>
-                <td className="py-2.5 px-4 font-bold text-white">Water Leak Detection</td>
-                <td className="py-2.5 px-4 text-slate-400">Water</td>
+                <td className="py-2.5 px-4 font-bold text-white">{isId ? "Deteksi Kebocoran Air" : "Water Leak Detection"}</td>
+                <td className="py-2.5 px-4 text-slate-400">{isId ? "Air" : "Water"}</td>
                 <td className="py-2.5 px-4 font-bold text-slate-200">
                   {isAdded && ntiServer.waterLeak !== undefined ? ntiServer.waterLeak : "-"}
                 </td>
@@ -530,7 +537,7 @@ export const NtiEnviromuxDashboard: React.FC<NtiEnviromuxDashboardProps> = ({
                         ? "bg-rose-500/20 text-rose-400 border border-rose-500/30 font-bold"
                         : "bg-blue-500/15 text-blue-400 border border-blue-500/30 uppercase font-bold"
                     } px-2.5 py-0.5 rounded text-[10px]`}>
-                      {ntiServer.waterLeak?.toLowerCase() === "alarm" ? "Alarm" : "Normal"}
+                      {ntiServer.waterLeak?.toLowerCase() === "alarm" ? (isId ? "Alarm" : "Alarm") : (isId ? "Normal" : "Normal")}
                     </span>
                   ) : "-"}
                 </td>
@@ -545,10 +552,10 @@ export const NtiEnviromuxDashboard: React.FC<NtiEnviromuxDashboardProps> = ({
         <div className="flex justify-between items-center pb-3 border-b border-slate-800">
           <h3 className="text-sm font-bold text-white flex items-center gap-2">
             <ShieldCheck className="w-5 h-5 text-blue-400" />
-            Digital Inputs (Fire & PAC Alarms)
+            {isId ? "Input Digital (Alarm Kebakaran & PAC)" : "Digital Inputs (Fire & PAC Alarms)"}
           </h3>
           <span className="text-xs font-mono text-blue-400 bg-blue-500/10 border border-blue-500/20 px-3 py-1 rounded-full font-bold">
-            3 Input Channels
+            {isId ? "3 Kanal Input" : "3 Input Channels"}
           </span>
         </div>
 
@@ -556,18 +563,18 @@ export const NtiEnviromuxDashboard: React.FC<NtiEnviromuxDashboardProps> = ({
           <table className="w-full text-left border-collapse">
             <thead className="bg-[#18181b] text-[11px] uppercase font-mono text-slate-400 border-b border-slate-800">
               <tr>
-                <th className="py-2.5 px-4">Conn.</th>
-                <th className="py-2.5 px-4">Description</th>
-                <th className="py-2.5 px-4">Type</th>
-                <th className="py-2.5 px-4">Value</th>
-                <th className="py-2.5 px-4">Status</th>
+                <th className="py-2.5 px-4">{isId ? "Koneksi" : "Conn."}</th>
+                <th className="py-2.5 px-4">{isId ? "Deskripsi" : "Description"}</th>
+                <th className="py-2.5 px-4">{isId ? "Tipe" : "Type"}</th>
+                <th className="py-2.5 px-4">{isId ? "Nilai" : "Value"}</th>
+                <th className="py-2.5 px-4">{isId ? "Status" : "Status"}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-800/60 text-xs font-mono">
               <tr className="hover:bg-slate-900/40 transition-colors">
                 <td className="py-2.5 px-4 text-slate-400">1</td>
-                <td className="py-2.5 px-4 font-bold text-white">Fire Alarm System</td>
-                <td className="py-2.5 px-4 text-slate-400">Digital Input</td>
+                <td className="py-2.5 px-4 font-bold text-white">{isId ? "Sistem Alarm Kebakaran" : "Fire Alarm System"}</td>
+                <td className="py-2.5 px-4 text-slate-400">{isId ? "Input Digital" : "Digital Input"}</td>
                 <td className="py-2.5 px-4 font-bold text-slate-200">
                   {isAdded && ntiServer.fireAlarm !== undefined ? ntiServer.fireAlarm : "-"}
                 </td>
@@ -578,15 +585,15 @@ export const NtiEnviromuxDashboard: React.FC<NtiEnviromuxDashboardProps> = ({
                         ? "bg-rose-500/20 text-rose-400 border border-rose-500/30 font-bold"
                         : "bg-blue-500/15 text-blue-400 border border-blue-500/30 uppercase font-bold"
                     } px-2.5 py-0.5 rounded text-[10px]`}>
-                      {ntiServer.fireAlarm?.toLowerCase() === "alarm" ? "Alarm" : "Normal"}
+                      {ntiServer.fireAlarm?.toLowerCase() === "alarm" ? (isId ? "Alarm" : "Alarm") : (isId ? "Normal" : "Normal")}
                     </span>
                   ) : "-"}
                 </td>
               </tr>
               <tr className="hover:bg-slate-900/40 transition-colors">
                 <td className="py-2.5 px-4 text-slate-400">2</td>
-                <td className="py-2.5 px-4 font-bold text-white">General Alarm PAC#1</td>
-                <td className="py-2.5 px-4 text-slate-400">Digital Input</td>
+                <td className="py-2.5 px-4 font-bold text-white">{isId ? "Alarm Umum PAC#1" : "General Alarm PAC#1"}</td>
+                <td className="py-2.5 px-4 text-slate-400">{isId ? "Input Digital" : "Digital Input"}</td>
                 <td className="py-2.5 px-4 font-bold text-slate-200">
                   {isAdded && ntiServer.pac1Alarm !== undefined ? ntiServer.pac1Alarm : "-"}
                 </td>
@@ -597,15 +604,15 @@ export const NtiEnviromuxDashboard: React.FC<NtiEnviromuxDashboardProps> = ({
                         ? "bg-rose-500/20 text-rose-400 border border-rose-500/30 font-bold"
                         : "bg-blue-500/15 text-blue-400 border border-blue-500/30 uppercase font-bold"
                     } px-2.5 py-0.5 rounded text-[10px]`}>
-                      {ntiServer.pac1Alarm?.toLowerCase() === "alarm" ? "Alarm" : "Normal"}
+                      {ntiServer.pac1Alarm?.toLowerCase() === "alarm" ? (isId ? "Alarm" : "Alarm") : (isId ? "Normal" : "Normal")}
                     </span>
                   ) : "-"}
                 </td>
               </tr>
               <tr className="hover:bg-slate-900/40 transition-colors">
                 <td className="py-2.5 px-4 text-slate-400">3</td>
-                <td className="py-2.5 px-4 font-bold text-white">General Alarm PAC#2</td>
-                <td className="py-2.5 px-4 text-slate-400">Digital Input</td>
+                <td className="py-2.5 px-4 font-bold text-white">{isId ? "Alarm Umum PAC#2" : "General Alarm PAC#2"}</td>
+                <td className="py-2.5 px-4 text-slate-400">{isId ? "Input Digital" : "Digital Input"}</td>
                 <td className="py-2.5 px-4 font-bold text-slate-200">
                   {isAdded && ntiServer.pac2Alarm !== undefined ? ntiServer.pac2Alarm : "-"}
                 </td>
@@ -616,7 +623,7 @@ export const NtiEnviromuxDashboard: React.FC<NtiEnviromuxDashboardProps> = ({
                         ? "bg-rose-500/20 text-rose-400 border border-rose-500/30 font-bold"
                         : "bg-blue-500/15 text-blue-400 border border-blue-500/30 uppercase font-bold"
                     } px-2.5 py-0.5 rounded text-[10px]`}>
-                      {ntiServer.pac2Alarm?.toLowerCase() === "alarm" ? "Alarm" : "Normal"}
+                      {ntiServer.pac2Alarm?.toLowerCase() === "alarm" ? (isId ? "Alarm" : "Alarm") : (isId ? "Normal" : "Normal")}
                     </span>
                   ) : "-"}
                 </td>
@@ -633,11 +640,13 @@ export const NtiEnviromuxDashboard: React.FC<NtiEnviromuxDashboardProps> = ({
             <div className="flex items-center gap-2">
               <FileText className="w-5 h-5 text-blue-400" />
               <h3 className="text-sm font-bold text-white">
-                Log Events & Telemetry Sensor NTI ENVIROMUX E-16D
+                {isId ? "Log Peristiwa & Sensor Telemetri NTI ENVIROMUX E-16D" : "Log Events & Telemetry Sensor NTI ENVIROMUX E-16D"}
               </h3>
             </div>
             <p className="text-xs text-slate-400 mt-1">
-              Complete event log history for environmental sensors, digital alarm inputs, and NTI SSH telemetry.
+              {isId 
+                ? "Riwayat log lengkap peristiwa sensor lingkungan, input alarm digital, dan telemetri SSH NTI."
+                : "Complete event log history for environmental sensors, digital alarm inputs, and NTI SSH telemetry."}
             </p>
           </div>
 
@@ -650,7 +659,7 @@ export const NtiEnviromuxDashboard: React.FC<NtiEnviromuxDashboardProps> = ({
                   : "bg-slate-800/80 text-slate-400 hover:text-white hover:bg-slate-700"
               }`}
             >
-              All ({sampleNtiLogs.length})
+              {isId ? "Semua" : "All"} ({sampleNtiLogs.length})
             </button>
             <button
               onClick={() => setActiveCategory("sensor")}
@@ -660,7 +669,7 @@ export const NtiEnviromuxDashboard: React.FC<NtiEnviromuxDashboardProps> = ({
                   : "bg-slate-800/80 text-slate-400 hover:text-white hover:bg-slate-700"
               }`}
             >
-              Sensors
+              {isId ? "Sensor" : "Sensors"}
             </button>
             <button
               onClick={() => setActiveCategory("alarm")}
@@ -670,7 +679,7 @@ export const NtiEnviromuxDashboard: React.FC<NtiEnviromuxDashboardProps> = ({
                   : "bg-slate-800/80 text-slate-400 hover:text-white hover:bg-slate-700"
               }`}
             >
-              Alarm & Input
+              {isId ? "Alarm & Input" : "Alarm & Input"}
             </button>
             <button
               onClick={() => setActiveCategory("system")}
@@ -680,7 +689,7 @@ export const NtiEnviromuxDashboard: React.FC<NtiEnviromuxDashboardProps> = ({
                   : "bg-slate-800/80 text-slate-400 hover:text-white hover:bg-slate-700"
               }`}
             >
-              System Audit
+              {isId ? "Audit Sistem" : "System Audit"}
             </button>
           </div>
         </div>
@@ -700,7 +709,7 @@ export const NtiEnviromuxDashboard: React.FC<NtiEnviromuxDashboardProps> = ({
                 onClick={() => setSelectedDateApplied(selectedDate)}
                 className="bg-blue-600 hover:bg-blue-500 !text-white px-3 py-1 rounded-lg text-[11px] font-bold transition-all cursor-pointer shadow-sm"
               >
-                Filter Date
+                {isId ? "Filter Tanggal" : "Filter Date"}
               </button>
               {selectedDateApplied && (
                 <button
@@ -719,7 +728,7 @@ export const NtiEnviromuxDashboard: React.FC<NtiEnviromuxDashboardProps> = ({
               <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
-                placeholder="Search NTI logs (temperature, humidity, water leak, SSH)..."
+                placeholder={isId ? "Cari log NTI (suhu, kelembapan, kebocoran air, SSH)..." : "Search NTI logs (temperature, humidity, water leak, SSH)..."}
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 onKeyDown={(e) => {
@@ -734,12 +743,12 @@ export const NtiEnviromuxDashboard: React.FC<NtiEnviromuxDashboardProps> = ({
               className="bg-blue-600 hover:bg-blue-500 !text-white px-3.5 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer shadow-md shadow-blue-500/20"
             >
               <Search className="w-3.5 h-3.5" />
-              Search Logs
+              {isId ? "Cari Log" : "Search Logs"}
             </button>
           </div>
 
           <div className="text-xs font-mono text-slate-400">
-            Filtered Logs: <span className="text-blue-400 font-bold">{displayNtiLogs.length}</span>
+            {isId ? "Log Terfilter" : "Filtered Logs"}: <span className="text-blue-400 font-bold">{displayNtiLogs.length}</span>
           </div>
         </div>
 
@@ -748,17 +757,17 @@ export const NtiEnviromuxDashboard: React.FC<NtiEnviromuxDashboardProps> = ({
           <table className="w-full text-left border-collapse">
             <thead className="bg-[#18181b] text-[11px] uppercase font-mono text-slate-400 border-b border-slate-800 sticky top-0 z-10 shadow-md">
               <tr>
-                <th className="py-2.5 px-4">Log Timestamp</th>
-                <th className="py-2.5 px-4">Category / Sensor</th>
-                <th className="py-2.5 px-4">NTI Event Log Details</th>
-                <th className="py-2.5 px-4 text-center">Category Type</th>
+                <th className="py-2.5 px-4">{isId ? "Waktu Log" : "Log Timestamp"}</th>
+                <th className="py-2.5 px-4">{isId ? "Kategori / Sensor" : "Category / Sensor"}</th>
+                <th className="py-2.5 px-4">{isId ? "Detail Log Peristiwa NTI" : "NTI Event Log Details"}</th>
+                <th className="py-2.5 px-4 text-center">{isId ? "Tipe Kategori" : "Category Type"}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-800/60 text-xs font-mono">
               {displayNtiLogs.length === 0 ? (
                 <tr>
                   <td colSpan={4} className="py-8 text-center text-slate-500 italic">
-                    No NTI logs match the current search filter.
+                    {isId ? "Tidak ada log NTI yang cocok dengan filter pencarian saat ini." : "No NTI logs match the current search filter."}
                   </td>
                 </tr>
               ) : (
