@@ -564,10 +564,37 @@ function pruneLogsPerServer(logs: ServerLog[], maxPerServer: number = 100, maxTo
 function getDB(): DBState {
   if (memoryDB) return memoryDB;
   try {
-    const targetFile = fs.existsSync(DB_FILE) ? DB_FILE : (fs.existsSync(SEED_DB_FILE) ? SEED_DB_FILE : null);
-    if (targetFile) {
-      const content = fs.readFileSync(targetFile, "utf-8");
-      const parsed = JSON.parse(content);
+    let sourceContent: string | null = null;
+    let targetFile = DB_FILE;
+
+    // Check both DB_FILE (runtime data) and SEED_DB_FILE (db.json)
+    if (fs.existsSync(SEED_DB_FILE) && fs.existsSync(DB_FILE)) {
+      try {
+        const seedData = JSON.parse(fs.readFileSync(SEED_DB_FILE, "utf-8"));
+        const runtimeData = JSON.parse(fs.readFileSync(DB_FILE, "utf-8"));
+        const seedCount = Array.isArray(seedData.servers) ? seedData.servers.length : 0;
+        const runtimeCount = Array.isArray(runtimeData.servers) ? runtimeData.servers.length : 0;
+
+        // If root db.json has more servers/data than runtime_db.json, prioritize db.json
+        if (seedCount >= runtimeCount && seedCount > 0) {
+          sourceContent = fs.readFileSync(SEED_DB_FILE, "utf-8");
+          try { fs.writeFileSync(DB_FILE, sourceContent, "utf-8"); } catch (_) {}
+          targetFile = SEED_DB_FILE;
+        } else {
+          sourceContent = fs.readFileSync(DB_FILE, "utf-8");
+        }
+      } catch (_) {
+        sourceContent = fs.readFileSync(DB_FILE, "utf-8");
+      }
+    } else if (fs.existsSync(DB_FILE)) {
+      sourceContent = fs.readFileSync(DB_FILE, "utf-8");
+    } else if (fs.existsSync(SEED_DB_FILE)) {
+      sourceContent = fs.readFileSync(SEED_DB_FILE, "utf-8");
+      try { fs.writeFileSync(DB_FILE, sourceContent, "utf-8"); } catch (_) {}
+    }
+
+    if (sourceContent) {
+      const parsed = JSON.parse(sourceContent);
       if (!parsed.exclusionRequests) parsed.exclusionRequests = [];
       if (!parsed.auditLogs) parsed.auditLogs = [];
       if (!parsed.downtimeHistories) parsed.downtimeHistories = [];
