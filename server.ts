@@ -53,6 +53,17 @@ app.use(
   })
 );
 
+// CORS & Preflight headers for cross-origin & LAN requests
+app.use((req, res, next) => {
+  res.header("Access-Control-Allow-Origin", "*");
+  res.header("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, PATCH, OPTIONS");
+  res.header("Access-Control-Allow-Headers", "Origin, X-Requested-With, Content-Type, Accept, Authorization, X-User-Name, x-session-token");
+  if (req.method === "OPTIONS") {
+    return res.sendStatus(200);
+  }
+  next();
+});
+
 // Core Middleware
 app.use(express.json({ limit: "50mb" }));
 app.use(express.urlencoded({ extended: true, limit: "50mb" }));
@@ -61,7 +72,7 @@ app.use(express.urlencoded({ extended: true, limit: "50mb" }));
 const oopServerApp = new ServerApp();
 oopServerApp.registerRoutes(app);
 
-const PORT = 3000;
+const PORT = Number(process.env.PORT) || 3000;
 
 // Setup Isolated Runtime Data Storage in data/ Directory (Ignored by Git)
 const DATA_DIR = path.join(process.cwd(), "data");

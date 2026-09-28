@@ -96,8 +96,17 @@ export async function addServer(serverData: {
     body: JSON.stringify(serverData),
   });
   if (!res.ok) {
-    const err = await res.json();
-    throw new Error(err.error || "Failed to add server");
+    let errMsg = "Failed to add server";
+    try {
+      const err = await res.json();
+      errMsg = err.error || err.message || errMsg;
+    } catch (_) {
+      try {
+        const text = await res.text();
+        if (text) errMsg = text;
+      } catch (_) {}
+    }
+    throw new Error(errMsg);
   }
   return res.json();
 }
@@ -128,8 +137,17 @@ export async function updateServer(id: string, serverData: {
     body: JSON.stringify(serverData),
   });
   if (!res.ok) {
-    const err = await res.json();
-    throw new Error(err.error || "Failed to update server");
+    let errMsg = "Failed to update server";
+    try {
+      const err = await res.json();
+      errMsg = err.error || err.message || errMsg;
+    } catch (_) {
+      try {
+        const text = await res.text();
+        if (text) errMsg = text;
+      } catch (_) {}
+    }
+    throw new Error(errMsg);
   }
   return res.json();
 }
