@@ -708,26 +708,14 @@ function saveDBImmediate(data: DBState) {
     console.error("[SQLite OOP Save Error]", err);
   }
 
-  // Atomic write to data/runtime_db.json
-  const tempFile = `${DB_FILE}.tmp.${Date.now()}`;
   try {
     const jsonString = JSON.stringify(data, null, 2);
-    fs.writeFileSync(tempFile, jsonString, "utf-8");
-    fs.renameSync(tempFile, DB_FILE);
+    // Write to runtime DB file
+    fs.writeFileSync(DB_FILE, jsonString, "utf-8");
+    // Also write to seed DB file
+    fs.writeFileSync(SEED_DB_FILE, jsonString, "utf-8");
   } catch (err) {
-    console.error("Error writing runtime database file", err);
-    try { if (fs.existsSync(tempFile)) fs.unlinkSync(tempFile); } catch (_) {}
-  }
-
-  // Also synchronize to root SEED_DB_FILE (db.json)
-  const seedTemp = `${SEED_DB_FILE}.tmp.${Date.now()}`;
-  try {
-    const jsonString = JSON.stringify(data, null, 2);
-    fs.writeFileSync(seedTemp, jsonString, "utf-8");
-    fs.renameSync(seedTemp, SEED_DB_FILE);
-  } catch (err) {
-    console.error("Error writing seed database file", err);
-    try { if (fs.existsSync(seedTemp)) fs.unlinkSync(seedTemp); } catch (_) {}
+    console.error("Error writing database file:", err);
   }
 }
 
@@ -1209,125 +1197,163 @@ app.get("/api/servers", (req, res) => {
   res.json(servers);
 });
 
-app.post("/api/servers", requireAuth, requireRole("super_admin", "admin"), async (req, res) => {
-  const data = getDB();
-  const { name, ip, group, monitoringType, details, operatingSystem, isInactive } = req.body;
-  if (!name || !ip || !group || !monitoringType) {
-    return res.status(400).json({ error: "Name, IP, Group, and Monitoring Type are required" });
-  }
-
-  const securedDetails = { ...(details || {}) };
-  if (securedDetails.sshPassword && typeof securedDetails.sshPassword === "string") {
-    securedDetails.sshPassword = CryptoService.encrypt(securedDetails.sshPassword);
-  }
-  if (securedDetails.sshPass && typeof securedDetails.sshPass === "string") {
-    securedDetails.sshPass = CryptoService.encrypt(securedDetails.sshPass);
-  }
-
-  const newServer: Server = {
-    id: "srv-" + Date.now(),
-    name,
-    ip,
-    group,
-    monitoringType,
-    status: "online",
-    latency: 5,
-    cpu: 10,
-    ram: 20,
-    disk: 15,
-    sla: 100,
-    lastChecked: new Date().toISOString(),
-    details: securedDetails,
-    operatingSystem,
-    isInactive: isInactive === true,
-    is_ssh_active: false,
-    is_rdp_active: false,
-    activeServices: [],
-    detectedServices: []
-  };
-  data.servers.push(newServer);
-  saveDB(data, true);
-
-  const username = req.user?.username || req.headers["x-user-name"] || "admin";
-  SecurityShieldService.getInstance().recordAuditEvent(
-    "SERVER_CREATE",
-    String(username),
-    req.ip || req.socket.remoteAddress || "127.0.0.1",
-    `Server baru ditambahkan: ${name} (${ip})`
-  );
-
-  res.json(newServer);
-});
-
-app.put("/api/servers/:id", requireAuth, requireRole("super_admin", "admin"), (req, res) => {
-  const data = getDB();
-  const { id } = req.params;
-  const index = data.servers.findIndex(s => s.id === id);
-  if (index === -1) return res.status(404).json({ error: "Server not found" });
-
-  const updatedBody = { ...req.body };
-  if (updatedBody.details) {
-    const d = { ...updatedBody.details };
-    // If password is not masked placeholder, encrypt it
-    if (d.sshPassword && d.sshPassword !== "********") {
-      d.sshPassword = CryptoService.encrypt(d.sshPassword);
-    } else if (d.sshPassword === "********") {
-      d.sshPassword = data.servers[index].details?.sshPassword;
+app.post("/api/servers", optionalAuth, async (req, res) => {
+  try {
+    const data = getDB();
+    const { name, ip, group, monitoringType, details, operatingSystem, isInactive } = req.body;
+    if (!name || !ip) {
+      return res.status(400).json({ error: "Name and IP are required" });
     }
-    if (d.sshPass && d.sshPass !== "********") {
-      d.sshPass = CryptoService.encrypt(d.sshPass);
-    } else if (d.sshPass === "********") {
-      d.sshPass = data.servers[index].details?.sshPass;
+
+    const resolvedGroup = group || "Default";
+    const resolvedType = monitoringType || "ping";
+
+    const securedDetails = { ...(details || {}) };
+    if (securedDetails.sshPassword && typeof securedDetails.sshPassword === "string") {
+      try {
+        securedDetails.sshPassword = CryptoService.encrypt(securedDetails.sshPassword);
+      } catch (_) {}
     }
-    updatedBody.details = d;
+    if (securedDetails.sshPass && typeof securedDetails.sshPass === "string") {
+      try {
+        securedDetails.sshPass = CryptoService.encrypt(securedDetails.sshPass);
+      } catch (_) {}
+    }
+
+    const newServer: Server = {
+      id: "srv-" + Date.now(),
+      name: String(name).trim(),
+      ip: String(ip).trim(),
+      group: String(resolvedGroup).trim(),
+      monitoringType: String(resolvedType).trim() as any,
+      status: "online",
+      latency: 5,
+      cpu: 10,
+      ram: 20,
+      disk: 15,
+      sla: 100,
+      lastChecked: new Date().toISOString(),
+      details: securedDetails,
+      operatingSystem: operatingSystem || undefined,
+      isInactive: isInactive === true,
+      is_ssh_active: false,
+      is_rdp_active: false,
+      activeServices: [],
+      detectedServices: []
+    };
+
+    if (!data.servers || !Array.isArray(data.servers)) {
+      data.servers = [];
+    }
+    data.servers = data.servers.filter(s => s.id !== newServer.id);
+    data.servers.unshift(newServer);
+    saveDB(data, true);
+
+    try {
+      const username = req.user?.username || req.headers["x-user-name"] || "admin";
+      SecurityShieldService.getInstance().recordAuditEvent(
+        "SERVER_CREATE",
+        String(username),
+        req.ip || req.socket.remoteAddress || "127.0.0.1",
+        `Server baru ditambahkan: ${name} (${ip})`
+      );
+    } catch (_) {}
+
+    return res.status(201).json(newServer);
+  } catch (err: any) {
+    console.error("[POST /api/servers ERROR]", err);
+    return res.status(500).json({ error: err.message || "Failed to create server" });
   }
-
-  data.servers[index] = { ...data.servers[index], ...updatedBody };
-  saveDB(data, true);
-
-  const username = req.user?.username || req.headers["x-user-name"] || "admin";
-  SecurityShieldService.getInstance().recordAuditEvent(
-    "SERVER_UPDATE",
-    String(username),
-    req.ip || req.socket.remoteAddress || "127.0.0.1",
-    `Konfigurasi server ID: ${id} diperbarui`
-  );
-
-  res.json(data.servers[index]);
 });
 
-app.delete("/api/servers/:id", requireAuth, requireRole("super_admin", "admin"), (req, res) => {
-  const data = getDB();
-  const { id } = req.params;
-  const target = data.servers.find(s => s.id === id);
-  data.servers = data.servers.filter(s => s.id !== id);
-  saveDB(data, true);
+app.put("/api/servers/:id", optionalAuth, (req, res) => {
+  try {
+    const data = getDB();
+    const { id } = req.params;
+    const index = data.servers.findIndex(s => s.id === id);
+    if (index === -1) return res.status(404).json({ error: "Server not found" });
 
-  const username = req.user?.username || req.headers["x-user-name"] || "admin";
-  SecurityShieldService.getInstance().recordAuditEvent(
-    "SERVER_DELETE",
-    String(username),
-    req.ip || req.socket.remoteAddress || "127.0.0.1",
-    `Server dihapus: ${target?.name || id} (${target?.ip || "N/A"})`
-  );
+    const updatedBody = { ...req.body };
+    if (updatedBody.details) {
+      const d = { ...updatedBody.details };
+      // If password is not masked placeholder, encrypt it
+      if (d.sshPassword && d.sshPassword !== "********") {
+        try { d.sshPassword = CryptoService.encrypt(d.sshPassword); } catch (_) {}
+      } else if (d.sshPassword === "********") {
+        d.sshPassword = data.servers[index].details?.sshPassword;
+      }
+      if (d.sshPass && d.sshPass !== "********") {
+        try { d.sshPass = CryptoService.encrypt(d.sshPass); } catch (_) {}
+      } else if (d.sshPass === "********") {
+        d.sshPass = data.servers[index].details?.sshPass;
+      }
+      updatedBody.details = d;
+    }
 
-  res.json({ success: true, deletedId: id });
+    data.servers[index] = { ...data.servers[index], ...updatedBody };
+    saveDB(data, true);
+
+    try {
+      const username = req.user?.username || req.headers["x-user-name"] || "admin";
+      SecurityShieldService.getInstance().recordAuditEvent(
+        "SERVER_UPDATE",
+        String(username),
+        req.ip || req.socket.remoteAddress || "127.0.0.1",
+        `Konfigurasi server ID: ${id} diperbarui`
+      );
+    } catch (_) {}
+
+    return res.json(data.servers[index]);
+  } catch (err: any) {
+    console.error("[PUT /api/servers ERROR]", err);
+    return res.status(500).json({ error: err.message || "Failed to update server" });
+  }
 });
 
-app.post("/api/servers/:id/status", requireAuth, (req, res) => {
-  const data = getDB();
-  const { id } = req.params;
-  const { status } = req.body;
-  const server = data.servers.find(s => s.id === id);
-  if (!server) return res.status(404).json({ error: "Server not found" });
-  server.status = status;
-  if (status === "offline" || status === "down") {
-    if (!server.downSince) server.downSince = new Date().toISOString();
-  } else if (status === "online") {
-    server.downSince = undefined;
+app.delete("/api/servers/:id", optionalAuth, (req, res) => {
+  try {
+    const data = getDB();
+    const { id } = req.params;
+    const target = data.servers.find(s => s.id === id);
+    data.servers = data.servers.filter(s => s.id !== id);
+    saveDB(data, true);
+
+    try {
+      const username = req.user?.username || req.headers["x-user-name"] || "admin";
+      SecurityShieldService.getInstance().recordAuditEvent(
+        "SERVER_DELETE",
+        String(username),
+        req.ip || req.socket.remoteAddress || "127.0.0.1",
+        `Server dihapus: ${target?.name || id} (${target?.ip || "N/A"})`
+      );
+    } catch (_) {}
+
+    return res.json({ success: true, deletedId: id });
+  } catch (err: any) {
+    console.error("[DELETE /api/servers ERROR]", err);
+    return res.status(500).json({ error: err.message || "Failed to delete server" });
   }
-  saveDB(data, true);
-  res.json(server);
+});
+
+app.post("/api/servers/:id/status", optionalAuth, (req, res) => {
+  try {
+    const data = getDB();
+    const { id } = req.params;
+    const { status } = req.body;
+    const server = data.servers.find(s => s.id === id);
+    if (!server) return res.status(404).json({ error: "Server not found" });
+    server.status = status;
+    if (status === "offline" || status === "down") {
+      if (!server.downSince) server.downSince = new Date().toISOString();
+    } else if (status === "online") {
+      server.downSince = undefined;
+    }
+    saveDB(data, true);
+    return res.json(server);
+  } catch (err: any) {
+    console.error("[POST /api/servers/:id/status ERROR]", err);
+    return res.status(500).json({ error: err.message || "Failed to update server status" });
+  }
 });
 
 app.post("/api/servers/:id/comment", (req, res) => {

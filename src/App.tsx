@@ -2218,9 +2218,11 @@ export default function App() {
       setNodeGroupFilter("all");
       setListServerStatusFilter("all");
       setListServerSearchQuery("");
-      setNodeTableSearchQuery("");
-
-      await loadAllData(true);
+      try {
+        await loadAllData(true);
+      } catch (loadErr) {
+        console.warn("Background data reload non-critical error:", loadErr);
+      }
     } catch (err: any) {
       triggerNotification("error", err.message || "Failed to save server node.");
     } finally {
