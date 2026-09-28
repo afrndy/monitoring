@@ -7,14 +7,22 @@ import {
   AlertTriangle, 
   RefreshCw, 
   FileText, 
-  ArrowRight,
-  Download,
-  Key,
+  Download, 
+  Key, 
   ExternalLink,
   Maximize2,
   Minimize2,
-  Maximize,
-  Monitor
+  Monitor,
+  ZoomIn,
+  ZoomOut,
+  RotateCcw,
+  Sliders,
+  ChevronUp,
+  ChevronDown,
+  Layers,
+  Sparkles,
+  Command,
+  ArrowRight
 } from "lucide-react";
 
 export interface GuacamoleRdpViewportProps {
@@ -42,6 +50,7 @@ export const GuacamoleRdpViewport: React.FC<GuacamoleRdpViewportProps> = ({
   const keyboardRef = useRef<any>(null);
   const hiddenInputRef = useRef<HTMLInputElement | null>(null);
   const pingTimerRef = useRef<any>(null);
+  const resizeDebounceRef = useRef<any>(null);
 
   const cleanIp = server.ip.split(":")[0];
 
@@ -49,9 +58,12 @@ export const GuacamoleRdpViewport: React.FC<GuacamoleRdpViewportProps> = ({
   const [authFailed, setAuthFailed] = useState<boolean>(false);
   const [errorMessage, setErrorMessage] = useState<string>("");
   const [resolution, setResolution] = useState({ width: 1920, height: 1080 });
-  const [latencyMs] = useState<number>(2);
+  const [latencyMs, setLatencyMs] = useState<number>(2);
   const [scaleMode, setScaleMode] = useState<"fill" | "fit" | "native">("fill");
+  const [zoomLevel, setZoomLevel] = useState<number>(1.0);
   const [isFullscreen, setIsFullscreen] = useState<boolean>(false);
+  const [isHeaderCollapsed, setIsHeaderCollapsed] = useState<boolean>(false);
+  const [showShortcutsMenu, setShowShortcutsMenu] = useState<boolean>(false);
 
   const [typedText, setTypedText] = useState<string>("");
   const [isTextInputOpen, setIsTextInputOpen] = useState<boolean>(false);
@@ -74,6 +86,93 @@ export const GuacamoleRdpViewport: React.FC<GuacamoleRdpViewportProps> = ({
     setTypedText("");
     setIsTextInputOpen(false);
   };
+
+  const sendShortcut = (combo: "cad" | "win" | "win_r" | "win_d" | "taskmgr") => {
+    if (!clientRef.current) return;
+    try {
+      if (combo === "cad") {
+        clientRef.current.sendKeyEvent(1, 0xFFE3); // Ctrl
+        clientRef.current.sendKeyEvent(1, 0xFFE9); // Alt
+        clientRef.current.sendKeyEvent(1, 0xFFFF); // Delete
+        setTimeout(() => {
+          clientRef.current.sendKeyEvent(0, 0xFFFF);
+          clientRef.current.sendKeyEvent(0, 0xFFE9);
+          clientRef.current.sendKeyEvent(0, 0xFFE3);
+        }, 100);
+      } else if (combo === "win") {
+        clientRef.current.sendKeyEvent(1, 0xFFEB); // Super/Windows
+        setTimeout(() => clientRef.current.sendKeyEvent(0, 0xFFEB), 80);
+      } else if (combo === "win_r") {
+        clientRef.current.sendKeyEvent(1, 0xFFEB);
+        clientRef.current.sendKeyEvent(1, 0x0072); // 'r'
+        setTimeout(() => {
+          clientRef.current.sendKeyEvent(0, 0x0072);
+          clientRef.current.sendKeyEvent(0, 0xFFEB);
+        }, 80);
+      } else if (combo === "win_d") {
+        clientRef.current.sendKeyEvent(1, 0xFFEB);
+        clientRef.current.sendKeyEvent(1, 0x0064); // 'd'
+        setTimeout(() => {
+          clientRef.current.sendKeyEvent(0, 0x0064);
+          clientRef.current.sendKeyEvent(0, 0xFFEB);
+        }, 80);
+      } else if (combo === "taskmgr") {
+        clientRef.current.sendKeyEvent(1, 0xFFE3); // Ctrl
+        clientRef.current.sendKeyEvent(1, 0xFFE1); // Shift
+        clientRef.current.sendKeyEvent(1, 0xFF1B); // Escape
+        setTimeout(() => {
+          clientRef.current.sendKeyEvent(0, 0xFF1B);
+          clientRef.current.sendKeyEvent(0, 0xFFE1);
+          clientRef.current.sendKeyEvent(0, 0xFFE3);
+        }, 100);
+      }
+    } catch (_) {}
+    setShowShortcutsMenu(false);
+  };
+
+  const sendDynamicSize = useCallback((width: number, height: number) => {
+    if (!clientRef.current) return;
+    try {
+      if (typeof clientRef.current.sendSize === "function") {
+        clientRef.current.sendSize(Math.round(width), Math.round(height));
+      }
+    } catch (_) {}
+  }, []);
+
+  const scaleDisplay = useCallback(() => {
+    const container = containerRef.current;
+    if (!container || !clientRef.current) return;
+    const display = clientRef.current.getDisplay();
+    if (!display) return;
+
+    const cw = container.clientWidth;
+    const ch = container.clientHeight;
+    if (cw <= 0 || ch <= 0) return;
+
+    const dw = display.getWidth() || 1920;
+    const dh = display.getHeight() || 1080;
+    const el = display.getElement();
+
+    let baseScale = 1;
+    if (scaleMode === "fill") {
+      // Scale to cover full width and full height (edge-to-edge without letterbox bars)
+      baseScale = Math.max(cw / dw, ch / dh);
+    } else if (scaleMode === "fit") {
+      // Proportional aspect ratio
+      baseScale = Math.min(cw / dw, ch / dh);
+    } else {
+      // Native 1:1
+      baseScale = 1;
+    }
+
+    const finalScale = (baseScale > 0 && isFinite(baseScale) ? baseScale : 1) * zoomLevel;
+    display.scale(finalScale);
+
+    if (el) {
+      el.style.width = Math.round(dw * finalScale) + "px";
+      el.style.height = Math.round(dh * finalScale) + "px";
+    }
+  }, [scaleMode, zoomLevel]);
 
   const connectGuacamoleRdp = useCallback(async () => {
     const container = containerRef.current;
@@ -213,7 +312,9 @@ export const GuacamoleRdpViewport: React.FC<GuacamoleRdpViewportProps> = ({
       pingTimerRef.current = setInterval(() => {
         if (tunnelRef.current) {
           try {
+            const start = performance.now();
             tunnelRef.current.sendMessage("nop");
+            setLatencyMs(Math.max(1, Math.round(performance.now() - start)));
           } catch (_) {}
         }
       }, 3000);
@@ -242,7 +343,7 @@ export const GuacamoleRdpViewport: React.FC<GuacamoleRdpViewportProps> = ({
       setAuthFailed(true);
       setErrorMessage(`Gagal terhubung ke Target RDP (${cleanIp}): ${err.message}`);
     }
-  }, [server, cleanIp, username, password, domain]);
+  }, [server, cleanIp, username, password, domain, scaleDisplay]);
 
   useEffect(() => {
     connectGuacamoleRdp();
@@ -278,47 +379,6 @@ export const GuacamoleRdpViewport: React.FC<GuacamoleRdpViewportProps> = ({
     }
   };
 
-  const scaleDisplay = useCallback(() => {
-    const container = containerRef.current;
-    if (!container || !clientRef.current) return;
-    const display = clientRef.current.getDisplay();
-    if (!display) return;
-
-    const cw = container.clientWidth;
-    const ch = container.clientHeight;
-    if (cw <= 0 || ch <= 0) return;
-
-    const dw = display.getWidth() || 1280;
-    const dh = display.getHeight() || 720;
-    const el = display.getElement();
-
-    if (scaleMode === "fill") {
-      // Scale to cover full width and full height (edge-to-edge without letterbox bars)
-      const scale = Math.max(cw / dw, ch / dh);
-      display.scale(scale);
-      if (el) {
-        el.style.width = Math.round(dw * scale) + "px";
-        el.style.height = Math.round(dh * scale) + "px";
-      }
-    } else if (scaleMode === "native") {
-      display.scale(1);
-      if (el) {
-        el.style.width = dw + "px";
-        el.style.height = dh + "px";
-      }
-    } else {
-      // "fit" proportional aspect ratio
-      const scale = Math.min(cw / dw, ch / dh);
-      if (scale > 0 && isFinite(scale)) {
-        display.scale(scale);
-        if (el) {
-          el.style.width = Math.round(dw * scale) + "px";
-          el.style.height = Math.round(dh * scale) + "px";
-        }
-      }
-    }
-  }, [scaleMode]);
-
   useEffect(() => {
     const handleFsChange = () => {
       setIsFullscreen(!!document.fullscreenElement);
@@ -332,7 +392,19 @@ export const GuacamoleRdpViewport: React.FC<GuacamoleRdpViewportProps> = ({
     const container = containerRef.current;
     if (!container) return;
 
-    const observer = new ResizeObserver(() => scaleDisplay());
+    const observer = new ResizeObserver(() => {
+      scaleDisplay();
+      if (resizeDebounceRef.current) clearTimeout(resizeDebounceRef.current);
+      resizeDebounceRef.current = setTimeout(() => {
+        if (container && clientRef.current) {
+          const cw = container.clientWidth;
+          const ch = container.clientHeight;
+          if (cw > 300 && ch > 200) {
+            sendDynamicSize(cw, ch);
+          }
+        }
+      }, 500);
+    });
     observer.observe(container);
     window.addEventListener("resize", scaleDisplay);
 
@@ -340,113 +412,243 @@ export const GuacamoleRdpViewport: React.FC<GuacamoleRdpViewportProps> = ({
 
     return () => {
       observer.disconnect();
+      if (resizeDebounceRef.current) clearTimeout(resizeDebounceRef.current);
       window.removeEventListener("resize", scaleDisplay);
     };
-  }, [scaleDisplay]);
+  }, [scaleDisplay, sendDynamicSize]);
 
   return (
     <div className="flex-1 flex flex-col bg-black overflow-hidden relative select-none font-sans focus:outline-none">
-      <div className="bg-slate-900 border-b border-slate-800 px-4 py-2.5 flex flex-wrap justify-between items-center text-xs font-mono text-slate-200 z-30 shrink-0 cursor-auto shadow-lg gap-2">
-        <div className="flex items-center gap-3 text-[11px] text-slate-400">
-          <div className="flex items-center gap-1.5 text-emerald-400 font-bold">
-            <Signal className="w-3.5 h-3.5 animate-pulse" />
-            <span>{latencyMs}ms • {server.name} ({cleanIp}:3389)</span>
+      {/* Sleek Dynamic Control Header */}
+      <div className={`bg-slate-900/95 backdrop-blur-md border-b border-slate-800 transition-all duration-200 z-30 shrink-0 shadow-lg ${
+        isHeaderCollapsed ? "px-4 py-1 flex justify-between items-center" : "px-4 py-2 space-y-1.5"
+      }`}>
+        <div className="flex flex-wrap justify-between items-center gap-2 text-xs font-mono text-slate-200">
+          <div className="flex items-center gap-2.5 text-[11px] text-slate-400">
+            <div className="flex items-center gap-1.5 text-emerald-400 font-bold bg-emerald-950/60 px-2 py-0.5 rounded-md border border-emerald-800/40">
+              <Signal className="w-3.5 h-3.5 animate-pulse" />
+              <span>{latencyMs}ms • {server.name}</span>
+            </div>
+            <span className="text-slate-700 hidden sm:inline">|</span>
+            <span className="text-slate-300 font-semibold hidden sm:inline bg-slate-800/80 px-2 py-0.5 rounded border border-slate-700">
+              {resolution.width}x{resolution.height}
+            </span>
+            <span className="text-slate-700 hidden md:inline">|</span>
+            <span className="text-indigo-400 font-semibold hidden md:inline uppercase text-[10px] tracking-wider">
+              {scaleMode === "fill" ? "⚡ Dinamis (Penuh)" : scaleMode === "fit" ? "🔍 Fit Proporsi" : "🎯 Native 1:1"} {zoomLevel !== 1 && `(${Math.round(zoomLevel * 100)}%)`}
+            </span>
           </div>
-          <span className="text-slate-700 hidden sm:inline">|</span>
-          <span className="text-slate-300 font-bold hidden sm:inline">{resolution.width}x{resolution.height}</span>
-          <span className="text-slate-700 hidden md:inline">|</span>
-          <span className="text-indigo-400 font-semibold hidden md:inline">{scaleMode === "fill" ? "FULLSCREEN (FILL)" : "ASPECT RATIO (FIT)"}</span>
-        </div>
 
-        <div className="flex items-center flex-wrap gap-2">
-          <button
-            type="button"
-            onClick={() => setScaleMode(prev => prev === "fill" ? "fit" : "fill")}
-            className={`px-2.5 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5 transition-all cursor-pointer border ${
-              scaleMode === "fill"
-                ? "bg-indigo-600/30 text-indigo-300 border-indigo-500/50 hover:bg-indigo-600/40"
-                : "bg-slate-800 text-slate-200 border-slate-700 hover:bg-slate-700"
-            }`}
-            title={scaleMode === "fill" ? "Tampilan Penuh Layar (Klik untuk beralih ke mode Fit proporsional)" : "Tampilan Fit Proporsional (Klik untuk mode Layar Penuh)"}
-          >
-            <Monitor className="w-3.5 h-3.5 text-indigo-400" />
-            <span className="hidden md:inline">{scaleMode === "fill" ? "Mode: Penuh (Full)" : "Mode: Fit (Proporsi)"}</span>
-          </button>
+          <div className="flex items-center flex-wrap gap-1.5">
+            {/* Dynamic Scale Mode Switcher */}
+            <div className="inline-flex rounded-lg bg-slate-950/80 p-0.5 border border-slate-800">
+              <button
+                type="button"
+                onClick={() => setScaleMode("fill")}
+                className={`px-2 py-1 rounded text-[11px] font-medium transition-all cursor-pointer ${
+                  scaleMode === "fill"
+                    ? "bg-indigo-600 text-white shadow-sm"
+                    : "text-slate-400 hover:text-slate-200 hover:bg-slate-800"
+                }`}
+                title="Penuh Layar Dinamis (Edge-to-Edge Fill)"
+              >
+                Penuh (Full)
+              </button>
+              <button
+                type="button"
+                onClick={() => setScaleMode("fit")}
+                className={`px-2 py-1 rounded text-[11px] font-medium transition-all cursor-pointer ${
+                  scaleMode === "fit"
+                    ? "bg-indigo-600 text-white shadow-sm"
+                    : "text-slate-400 hover:text-slate-200 hover:bg-slate-800"
+                }`}
+                title="Fit Proporsional (Jaga Rasio Asli)"
+              >
+                Fit Rasio
+              </button>
+            </div>
 
-          <button
-            type="button"
-            onClick={toggleFullscreen}
-            className="bg-slate-800 hover:bg-slate-700 text-slate-200 px-2.5 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5 transition-all cursor-pointer border border-slate-700"
-            title="Layar Penuh Browser (Fullscreen)"
-          >
-            {isFullscreen ? (
-              <>
-                <Minimize2 className="w-3.5 h-3.5 text-amber-400" />
-                <span className="hidden md:inline">Exit Fullscreen</span>
-              </>
-            ) : (
-              <>
-                <Maximize2 className="w-3.5 h-3.5 text-amber-400" />
-                <span className="hidden md:inline">Fullscreen</span>
-              </>
-            )}
-          </button>
+            {/* Dynamic Zoom Controls */}
+            <div className="inline-flex items-center rounded-lg bg-slate-950/80 p-0.5 border border-slate-800 gap-0.5">
+              <button
+                type="button"
+                onClick={() => setZoomLevel(prev => Math.max(0.6, Number((prev - 0.1).toFixed(1))))}
+                className="p-1 rounded text-slate-400 hover:text-white hover:bg-slate-800 transition-all cursor-pointer"
+                title="Zoom Out (-10%)"
+              >
+                <ZoomOut className="w-3.5 h-3.5" />
+              </button>
+              <span className="text-[10px] font-mono text-slate-300 px-1 font-bold">
+                {Math.round(zoomLevel * 100)}%
+              </span>
+              <button
+                type="button"
+                onClick={() => setZoomLevel(prev => Math.min(2.0, Number((prev + 0.1).toFixed(1))))}
+                className="p-1 rounded text-slate-400 hover:text-white hover:bg-slate-800 transition-all cursor-pointer"
+                title="Zoom In (+10%)"
+              >
+                <ZoomIn className="w-3.5 h-3.5" />
+              </button>
+              {zoomLevel !== 1.0 && (
+                <button
+                  type="button"
+                  onClick={() => setZoomLevel(1.0)}
+                  className="p-1 rounded text-amber-400 hover:text-amber-300 hover:bg-slate-800 transition-all cursor-pointer"
+                  title="Reset Zoom ke 100%"
+                >
+                  <RotateCcw className="w-3 h-3" />
+                </button>
+              )}
+            </div>
 
-          <button
-            type="button"
-            onClick={() => setIsTextInputOpen(true)}
-            className="bg-slate-800 hover:bg-slate-700 text-slate-200 px-2.5 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5 transition-all cursor-pointer border border-slate-700"
-            title="Ketik atau paste teks langsung ke remote desktop"
-          >
-            <FileText className="w-3.5 h-3.5 text-sky-400" />
-            <span className="hidden md:inline">Paste Teks</span>
-          </button>
+            {/* Windows Shortcut Dropdown */}
+            <div className="relative">
+              <button
+                type="button"
+                onClick={() => setShowShortcutsMenu(prev => !prev)}
+                className="bg-slate-800 hover:bg-slate-700 text-slate-200 px-2.5 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5 transition-all cursor-pointer border border-slate-700"
+                title="Kirim Tombol Shortcut Windows (Ctrl+Alt+Del, Start, Run, dll)"
+              >
+                <Command className="w-3.5 h-3.5 text-indigo-400" />
+                <span className="hidden md:inline">Shortcuts</span>
+              </button>
 
-          <button
-            type="button"
-            onClick={() => onDownloadRdp(server)}
-            className="bg-slate-800 hover:bg-slate-700 text-slate-200 px-2.5 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5 transition-all cursor-pointer border border-slate-700"
-            title="Download file .RDP untuk dibuka via Remote Desktop Connection (mstsc.exe)"
-          >
-            <Download className="w-3.5 h-3.5 text-amber-400" />
-            <span className="hidden md:inline">Download .RDP</span>
-          </button>
+              {showShortcutsMenu && (
+                <div 
+                  className="absolute right-0 top-full mt-1.5 w-48 bg-slate-900 border border-slate-700 rounded-xl shadow-2xl py-1 z-50 animate-fadeIn"
+                  onClick={(e) => e.stopPropagation()}
+                >
+                  <button
+                    type="button"
+                    onClick={() => sendShortcut("cad")}
+                    className="w-full text-left px-3 py-2 text-xs text-rose-300 hover:bg-slate-800 flex items-center justify-between cursor-pointer"
+                  >
+                    <span>Ctrl + Alt + Del</span>
+                    <span className="text-[10px] text-slate-500 font-mono">CAD</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => sendShortcut("taskmgr")}
+                    className="w-full text-left px-3 py-2 text-xs text-slate-200 hover:bg-slate-800 flex items-center justify-between cursor-pointer"
+                  >
+                    <span>Task Manager</span>
+                    <span className="text-[10px] text-slate-500 font-mono">Ctrl+Shift+Esc</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => sendShortcut("win")}
+                    className="w-full text-left px-3 py-2 text-xs text-slate-200 hover:bg-slate-800 flex items-center justify-between cursor-pointer"
+                  >
+                    <span>Windows Start</span>
+                    <span className="text-[10px] text-slate-500 font-mono">Win Key</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => sendShortcut("win_r")}
+                    className="w-full text-left px-3 py-2 text-xs text-slate-200 hover:bg-slate-800 flex items-center justify-between cursor-pointer"
+                  >
+                    <span>Run Dialog</span>
+                    <span className="text-[10px] text-slate-500 font-mono">Win + R</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => sendShortcut("win_d")}
+                    className="w-full text-left px-3 py-2 text-xs text-slate-200 hover:bg-slate-800 flex items-center justify-between cursor-pointer"
+                  >
+                    <span>Show Desktop</span>
+                    <span className="text-[10px] text-slate-500 font-mono">Win + D</span>
+                  </button>
+                </div>
+              )}
+            </div>
 
-          <button
-            type="button"
-            onClick={handleLaunchNativeRdp}
-            className="bg-slate-800 hover:bg-slate-700 text-slate-200 px-2.5 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5 transition-all cursor-pointer border border-slate-700"
-            title="Buka via Remote Desktop Client Native (rdp://)"
-          >
-            <ExternalLink className="w-3.5 h-3.5 text-indigo-400" />
-            <span className="hidden md:inline">Native RDP</span>
-          </button>
+            <button
+              type="button"
+              onClick={() => setIsTextInputOpen(true)}
+              className="bg-slate-800 hover:bg-slate-700 text-slate-200 px-2.5 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5 transition-all cursor-pointer border border-slate-700"
+              title="Ketik atau paste teks langsung ke remote desktop"
+            >
+              <FileText className="w-3.5 h-3.5 text-sky-400" />
+              <span className="hidden md:inline">Paste Teks</span>
+            </button>
 
-          <button
-            type="button"
-            onClick={onEditCredentials}
-            className="bg-slate-800 hover:bg-slate-700 text-slate-200 px-2.5 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5 transition-all cursor-pointer border border-slate-700"
-            title="Ubah username & password RDP"
-          >
-            <Key className="w-3.5 h-3.5 text-emerald-400" />
-            <span className="hidden md:inline">Kredensial</span>
-          </button>
+            <button
+              type="button"
+              onClick={toggleFullscreen}
+              className="bg-slate-800 hover:bg-slate-700 text-slate-200 px-2.5 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5 transition-all cursor-pointer border border-slate-700"
+              title="Layar Penuh Browser (Fullscreen F11)"
+            >
+              {isFullscreen ? (
+                <>
+                  <Minimize2 className="w-3.5 h-3.5 text-amber-400" />
+                  <span className="hidden md:inline">Exit Fullscreen</span>
+                </>
+              ) : (
+                <>
+                  <Maximize2 className="w-3.5 h-3.5 text-amber-400" />
+                  <span className="hidden md:inline">Fullscreen</span>
+                </>
+              )}
+            </button>
 
-          <button
-            type="button"
-            onClick={onClose}
-            className="bg-rose-600 hover:bg-rose-500 text-white px-3 py-1.5 rounded-lg font-bold text-xs flex items-center gap-1.5 transition-all cursor-pointer shadow-md"
-          >
-            <X className="w-3.5 h-3.5" />
-            <span>Disconnect</span>
-          </button>
+            <button
+              type="button"
+              onClick={() => onDownloadRdp(server)}
+              className="bg-slate-800 hover:bg-slate-700 text-slate-200 px-2.5 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5 transition-all cursor-pointer border border-slate-700"
+              title="Download file .RDP untuk dibuka via Remote Desktop Connection (mstsc.exe)"
+            >
+              <Download className="w-3.5 h-3.5 text-amber-400" />
+              <span className="hidden lg:inline">.RDP</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={handleLaunchNativeRdp}
+              className="bg-slate-800 hover:bg-slate-700 text-slate-200 px-2.5 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5 transition-all cursor-pointer border border-slate-700"
+              title="Buka via Remote Desktop Client Native (rdp://)"
+            >
+              <ExternalLink className="w-3.5 h-3.5 text-indigo-400" />
+              <span className="hidden lg:inline">Native</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={onEditCredentials}
+              className="bg-slate-800 hover:bg-slate-700 text-slate-200 px-2.5 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5 transition-all cursor-pointer border border-slate-700"
+              title="Ubah username & password RDP"
+            >
+              <Key className="w-3.5 h-3.5 text-emerald-400" />
+              <span className="hidden lg:inline">Kredensial</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={onClose}
+              className="bg-rose-600 hover:bg-rose-500 text-white px-3 py-1.5 rounded-lg font-bold text-xs flex items-center gap-1.5 transition-all cursor-pointer shadow-md"
+            >
+              <X className="w-3.5 h-3.5" />
+              <span>Disconnect</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setIsHeaderCollapsed(prev => !prev)}
+              className="text-slate-400 hover:text-white p-1 rounded hover:bg-slate-800 transition-all cursor-pointer"
+              title={isHeaderCollapsed ? "Tampilkan Bar Kontrol" : "Sembunyikan Bar Kontrol"}
+            >
+              {isHeaderCollapsed ? <ChevronDown className="w-4 h-4" /> : <ChevronUp className="w-4 h-4" />}
+            </button>
+          </div>
         </div>
       </div>
 
       <div
         id="rdp-viewport"
         tabIndex={0}
-        onClick={() => hiddenInputRef.current?.focus()}
+        onClick={() => {
+          setShowShortcutsMenu(false);
+          hiddenInputRef.current?.focus();
+        }}
         className="flex-1 relative bg-black flex items-center justify-center overflow-hidden cursor-none focus:outline-none"
       >
         <input
@@ -459,6 +661,13 @@ export const GuacamoleRdpViewport: React.FC<GuacamoleRdpViewportProps> = ({
           className="absolute opacity-0 w-0 h-0 pointer-events-none"
         />
         <div ref={containerRef} className="w-full h-full flex items-center justify-center bg-black overflow-hidden cursor-none" />
+
+        {statusText && !authFailed && (
+          <div className="absolute bottom-4 right-4 bg-slate-900/90 border border-slate-700/80 px-3 py-1.5 rounded-lg text-xs font-mono text-slate-300 shadow-xl backdrop-blur-sm pointer-events-none z-40 animate-fadeIn flex items-center gap-2">
+            <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping" />
+            <span>{statusText}</span>
+          </div>
+        )}
 
         {authFailed && (
           <div 
