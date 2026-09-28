@@ -2129,8 +2129,8 @@ export default function App() {
     const isNtiMode = activeTab === "nti";
     const isUpsMode = activeTab === "ups";
 
-    if (!newServerName || !newServerIp || (!isNtiMode && !isUpsMode && !newServerGroup)) {
-      triggerNotification("error", "All primary fields are required.");
+    if (!newServerName.trim() || !newServerIp.trim() || (!isNtiMode && !isUpsMode && !newServerGroup)) {
+      triggerNotification("error", "All primary fields (Server Name, IP/Host, and Group) are required.");
       return;
     }
 
@@ -2141,11 +2141,6 @@ export default function App() {
 
     if (isNewIpDuplicate) {
       triggerNotification("error", `Save Failed: IP address / Domain '${newServerIp.trim()}' is already registered.`);
-      return;
-    }
-
-    if (!testResult || !testResult.success) {
-      triggerNotification("error", "Save Failed: You must run 'Test Connection' and verify it connects successfully before saving the server.");
       return;
     }
 
@@ -2180,8 +2175,8 @@ export default function App() {
         : newServerOs;
 
       await addServer({
-        name: newServerName,
-        ip: newServerIp,
+        name: newServerName.trim(),
+        ip: newServerIp.trim(),
         group: resolvedGroup,
         monitoringType: resolvedType,
         details,
@@ -2195,10 +2190,10 @@ export default function App() {
       triggerNotification(
         "success",
         isUpsMode
-          ? `UPS Unit '${newServerName}' added to UPS Power Monitor successfully.`
+          ? `UPS Unit '${newServerName.trim()}' added to UPS Power Monitor successfully.`
           : isNtiMode
-          ? `NTI Device '${newServerName}' added to NTI Monitor successfully.`
-          : `Server '${newServerName}' added to monitoring successfully.`
+          ? `NTI Device '${newServerName.trim()}' added to NTI Monitor successfully.`
+          : `Server '${newServerName.trim()}' added to monitoring successfully.`
       );
       setIsAddServerOpen(false);
       // Reset
@@ -2208,9 +2203,10 @@ export default function App() {
       setNewServerOs("");
       setNewServerHasSsl(false);
       setNewServerSslExpiry("");
-      loadAllData();
+      setTestResult(null);
+      await loadAllData(true);
     } catch (err: any) {
-      triggerNotification("error", err.message);
+      triggerNotification("error", err.message || "Failed to save server node.");
     } finally {
       setActionLoading(false);
     }
@@ -2559,7 +2555,7 @@ export default function App() {
   const isValidIPv4 = (ip: string): boolean => {
     const cleanIp = ip.split(":")[0].trim();
     if (!cleanIp) return false;
-    if (cleanIp === "localhost") return true;
+    if (cleanIp === "localhost" || cleanIp === "127.0.0.1" || cleanIp === "::1") return true;
     const parts = cleanIp.split(".");
     if (parts.length === 4 && parts.every(part => {
       const num = parseInt(part, 10);
@@ -2567,7 +2563,8 @@ export default function App() {
     })) {
       return true;
     }
-    return /^[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/.test(cleanIp);
+    // Allow domain names, hostnames (e.g. srv-01, web.prod.local, my-cluster-node)
+    return /^[a-zA-Z0-9]([a-zA-Z0-9\-_.]{0,61}[a-zA-Z0-9])?(\.[a-zA-Z0-9\-_.]{1,})*$/.test(cleanIp);
   };
 
   // ==========================================
@@ -2770,11 +2767,6 @@ export default function App() {
       return;
     }
 
-    if (!editServerIsInactive && editTestStatus !== "success") {
-      triggerNotification("error", "Save Failed: You must run 'Test Connection' and verify it connects successfully before saving changes.");
-      return;
-    }
-
     setActionLoading(true);
     try {
       const details: any = {};
@@ -2801,8 +2793,8 @@ export default function App() {
         : editServerOs;
 
       await updateServer(editingServer.id, {
-        name: editServerName,
-        ip: editServerIp,
+        name: editServerName.trim(),
+        ip: editServerIp.trim(),
         group: resolvedGroup,
         monitoringType: editServerType,
         details,
@@ -2811,10 +2803,10 @@ export default function App() {
       });
 
       setServers((prev) =>
-        prev.map((s) => (s.id === editingServer.id ? { ...s, isInactive: editServerIsInactive, name: editServerName, ip: editServerIp, group: resolvedGroup, monitoringType: editServerType, operatingSystem: resolvedOs } : s))
+        prev.map((s) => (s.id === editingServer.id ? { ...s, isInactive: editServerIsInactive, name: editServerName.trim(), ip: editServerIp.trim(), group: resolvedGroup, monitoringType: editServerType, operatingSystem: resolvedOs } : s))
       );
 
-      triggerNotification("success", `Server '${editServerName}' was updated successfully.`);
+      triggerNotification("success", `Server '${editServerName.trim()}' was updated successfully.`);
       setIsEditServerOpen(false);
       setEditingServer(null);
       setEditServerOs("");
@@ -2824,7 +2816,7 @@ export default function App() {
       }
       await loadAllData(true);
     } catch (err: any) {
-      triggerNotification("error", err.message);
+      triggerNotification("error", err.message || "Failed to update server node.");
     } finally {
       setActionLoading(false);
     }
@@ -5040,7 +5032,7 @@ remoteapplicationmode:i:0
 
             {/* Action Buttons depending on the page context */}
 
-            {activeTab === "servers" && (
+            {(activeTab === "servers" || activeTab === "list_server") && (
               <button
                 id="add-server-top-btn"
                 onClick={() => {
@@ -7661,30 +7653,33 @@ remoteapplicationmode:i:0
               </div>
 
               <div className="pt-4 flex items-center justify-between gap-3 border-t border-slate-800/60">
-                {!testResult?.success && (
-                  <span className="text-[11px] text-amber-400 font-medium flex items-center gap-1">
-                    Test Connection (Success) is required before saving
-                  </span>
-                )}
+                <div className="text-[11px]">
+                  {testResult && (
+                    <span className={testResult.success ? "text-emerald-400 font-medium" : "text-amber-400 font-medium"}>
+                      {testResult.success ? "✓ Connection verified" : "⚠️ Connection test note: " + testResult.message}
+                    </span>
+                  )}
+                </div>
                 <div className="flex items-center gap-3 ml-auto">
                   <button
                     type="button"
-                    onClick={() => setIsAddServerOpen(false)}
+                    onClick={() => {
+                      setIsAddServerOpen(false);
+                      setTestResult(null);
+                    }}
                     className="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-xl text-xs font-semibold cursor-pointer"
                   >
                     Cancel
                   </button>
                   <button
                     type="submit"
-                    disabled={actionLoading || isNewNameDuplicate || isNewIpDuplicate || !newServerIp || !isValidIPv4(newServerIp) || !testResult?.success}
+                    disabled={actionLoading || isNewNameDuplicate || isNewIpDuplicate || !newServerName.trim() || !newServerIp.trim() || !isValidIPv4(newServerIp)}
                     title={
                       isNewNameDuplicate || isNewIpDuplicate 
                         ? "Server name or IP address is already registered in the system" 
-                        : !testResult?.success 
-                        ? "Run Test Connection (Success) first" 
                         : ""
                     }
-                    className="px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-xs font-semibold cursor-pointer flex items-center gap-1 disabled:opacity-50 disabled:pointer-events-none"
+                    className="px-5 py-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-xs font-semibold cursor-pointer flex items-center gap-1.5 disabled:opacity-50 disabled:pointer-events-none shadow-md shadow-indigo-600/30 transition-all active:scale-95"
                   >
                     {actionLoading ? "Saving..." : "Save Node"}
                   </button>
@@ -8065,17 +8060,13 @@ remoteapplicationmode:i:0
               </div>
 
               <div className="pt-4 flex items-center justify-between gap-3 border-t border-slate-800/60">
-                {!editServerIsInactive && editTestStatus !== "success" ? (
-                  <span className="text-[11px] text-amber-400 font-medium flex items-center gap-1">
-                    Test Connection (Success) is required before saving
-                  </span>
-                ) : editServerIsInactive ? (
-                  <span className="text-[11px] text-slate-400 font-medium flex items-center gap-1">
-                    Node is deactivated (Connection test optional)
-                  </span>
-                ) : (
-                  <div></div>
-                )}
+                <div className="text-[11px]">
+                  {editTestStatus && (
+                    <span className={editTestStatus === "success" ? "text-emerald-400 font-medium" : editTestStatus === "error" ? "text-amber-400 font-medium" : "text-indigo-400 font-medium"}>
+                      {editTestStatus === "success" ? "✓ Connection verified" : editTestStatus === "error" ? "⚠️ Connection test note: " + editTestMessage : "Testing..."}
+                    </span>
+                  )}
+                </div>
                 <div className="flex items-center gap-3 ml-auto">
                   <button
                     type="button"
@@ -8089,15 +8080,13 @@ remoteapplicationmode:i:0
                   </button>
                   <button
                     type="submit"
-                    disabled={actionLoading || isEditNameDuplicate || isEditIpDuplicate || !editServerIp || !isValidIPv4(editServerIp) || (!editServerIsInactive && editTestStatus !== "success")}
+                    disabled={actionLoading || isEditNameDuplicate || isEditIpDuplicate || !editServerName.trim() || !editServerIp.trim() || !isValidIPv4(editServerIp)}
                     title={
                       isEditNameDuplicate || isEditIpDuplicate 
                         ? "Server name or IP address is already registered on another node" 
-                        : !editServerIsInactive && editTestStatus !== "success" 
-                        ? "Run Test Connection (Success) first" 
                         : ""
                     }
-                    className="px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-xs font-semibold cursor-pointer flex items-center gap-1 disabled:opacity-50 disabled:pointer-events-none"
+                    className="px-5 py-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-xs font-semibold cursor-pointer flex items-center gap-1.5 disabled:opacity-50 disabled:pointer-events-none shadow-md shadow-indigo-600/30 transition-all active:scale-95"
                   >
                     {actionLoading ? "Saving..." : "Save Changes"}
                   </button>

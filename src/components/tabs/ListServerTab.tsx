@@ -33,6 +33,9 @@ export const ListServerTab: React.FC<ListServerTabProps> = ({
   setListServerSearchQuery,
   listServerStatusFilter,
   setListServerStatusFilter,
+  onOpenAddServer,
+  onOpenEditServer,
+  onDeleteServer,
   onOpenSshLogin,
   onOpenTerminal
 }) => {
@@ -159,7 +162,7 @@ export const ListServerTab: React.FC<ListServerTabProps> = ({
 
       {/* 2. SEARCH & FILTER HEADER BAR */}
       <div className="bg-white dark:bg-[#141416] p-4 sm:p-5 rounded-2xl sm:rounded-3xl border border-slate-200 dark:border-slate-800 space-y-4 shadow-sm transition-colors">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="relative flex-1 max-w-md">
             <input
               type="text"
@@ -170,6 +173,16 @@ export const ListServerTab: React.FC<ListServerTabProps> = ({
             />
             <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-3" />
           </div>
+
+          {onOpenAddServer && (
+            <button
+              onClick={onOpenAddServer}
+              className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs shadow-md shadow-blue-500/20 transition-all active:scale-95 cursor-pointer shrink-0 self-start sm:self-auto"
+            >
+              <ServerIcon className="w-4 h-4" />
+              <span>{t("add_server", "Tambah Server Baru")}</span>
+            </button>
+          )}
         </div>
 
         {/* Filter Pills */}
