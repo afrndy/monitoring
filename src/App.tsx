@@ -2174,7 +2174,7 @@ export default function App() {
         ? (newServerOs || "UPS Power System")
         : newServerOs;
 
-      await addServer({
+      const createdServer = await addServer({
         name: newServerName.trim(),
         ip: newServerIp.trim(),
         group: resolvedGroup,
@@ -2186,6 +2186,13 @@ export default function App() {
         sslExpiryDate: newServerSslExpiry || undefined,
         isInactive: newServerIsInactive
       });
+
+      if (createdServer && createdServer.id) {
+        setServers((prev) => {
+          const filtered = prev.filter(s => s.id !== createdServer.id);
+          return [createdServer, ...filtered];
+        });
+      }
 
       triggerNotification(
         "success",
@@ -2204,6 +2211,15 @@ export default function App() {
       setNewServerHasSsl(false);
       setNewServerSslExpiry("");
       setTestResult(null);
+
+      // Switch to matching protocol filter so the new server is immediately visible
+      const targetProtocol = resolvedType === "zabbix" || resolvedType === "zabbix_agent" ? "zabbix" : resolvedType === "snmp" ? "snmp" : "ping";
+      setNodeProtocolFilter(targetProtocol);
+      setNodeGroupFilter("all");
+      setListServerStatusFilter("all");
+      setListServerSearchQuery("");
+      setNodeTableSearchQuery("");
+
       await loadAllData(true);
     } catch (err: any) {
       triggerNotification("error", err.message || "Failed to save server node.");

@@ -707,6 +707,17 @@ function saveDBImmediate(data: DBState) {
     console.error("Error writing runtime database file", err);
     try { if (fs.existsSync(tempFile)) fs.unlinkSync(tempFile); } catch (_) {}
   }
+
+  // Also synchronize to root SEED_DB_FILE (db.json)
+  const seedTemp = `${SEED_DB_FILE}.tmp.${Date.now()}`;
+  try {
+    const jsonString = JSON.stringify(data, null, 2);
+    fs.writeFileSync(seedTemp, jsonString, "utf-8");
+    fs.renameSync(seedTemp, SEED_DB_FILE);
+  } catch (err) {
+    console.error("Error writing seed database file", err);
+    try { if (fs.existsSync(seedTemp)) fs.unlinkSync(seedTemp); } catch (_) {}
+  }
 }
 
 function saveDB(data: DBState, forceImmediate = false) {
@@ -1224,7 +1235,7 @@ app.post("/api/servers", requireAuth, requireRole("super_admin", "admin"), async
     detectedServices: []
   };
   data.servers.push(newServer);
-  saveDB(data);
+  saveDB(data, true);
 
   const username = req.user?.username || req.headers["x-user-name"] || "admin";
   SecurityShieldService.getInstance().recordAuditEvent(
@@ -1261,7 +1272,7 @@ app.put("/api/servers/:id", requireAuth, requireRole("super_admin", "admin"), (r
   }
 
   data.servers[index] = { ...data.servers[index], ...updatedBody };
-  saveDB(data);
+  saveDB(data, true);
 
   const username = req.user?.username || req.headers["x-user-name"] || "admin";
   SecurityShieldService.getInstance().recordAuditEvent(
@@ -1279,7 +1290,7 @@ app.delete("/api/servers/:id", requireAuth, requireRole("super_admin", "admin"),
   const { id } = req.params;
   const target = data.servers.find(s => s.id === id);
   data.servers = data.servers.filter(s => s.id !== id);
-  saveDB(data);
+  saveDB(data, true);
 
   const username = req.user?.username || req.headers["x-user-name"] || "admin";
   SecurityShieldService.getInstance().recordAuditEvent(
@@ -1304,7 +1315,7 @@ app.post("/api/servers/:id/status", requireAuth, (req, res) => {
   } else if (status === "online") {
     server.downSince = undefined;
   }
-  saveDB(data);
+  saveDB(data, true);
   res.json(server);
 });
 
@@ -1315,7 +1326,7 @@ app.post("/api/servers/:id/comment", (req, res) => {
   const server = data.servers.find(s => s.id === id);
   if (!server) return res.status(404).json({ error: "Server not found" });
   server.incidentComment = comment;
-  saveDB(data);
+  saveDB(data, true);
   res.json({ success: true, server });
 });
 
