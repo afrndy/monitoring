@@ -107,9 +107,8 @@ docker compose up -d --build
 
 ### 6. Persistensi Data (Volumes)
 Data Anda tetap aman saat kontainer di-rebuild/restart berkat volume mounting di `docker-compose.yml`:
-- `./db.json`: Database server, konfigurasi, dan riwayat alert.
+- `./data/`: Database aktif lokal (`runtime_db.json` dan `serverguard.sqlite`), terisolasi dan diabaikan dari Git.
 - `./backups/`: Direktori snapshot otomatis backup rolling harian.
-- `./data/`: File penyimpanan SQLite & session internal.
 
 ---
 
@@ -294,7 +293,7 @@ pm2 reload server-monitoring
 │   ├── App.tsx            # Main Application Shell
 │   ├── index.css          # Design System CSS (Tailwind v4 + custom tokens)
 │   └── types.ts           # Deklarasi Type Interface TypeScript
-├── db.json                # Database JSON lokal server
+├── db.seed.json           # Template database awal (seed) untuk instalasi baru
 ├── ecosystem.config.cjs   # Konfigurasi Production PM2 Process Manager
 ├── package.json           # Dependencies & build scripts
 ├── server.ts              # Entry point Express, WebSockets, & Vite SSR/Static

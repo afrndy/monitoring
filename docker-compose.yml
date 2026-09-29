@@ -17,7 +17,6 @@ services:
       - SQLITE_PATH=/app/data/serverguard.sqlite
     volumes:
       - ./data:/app/data
-      - ./db.json:/app/db.json
       - ./backups:/app/backups
     depends_on:
       guacd:

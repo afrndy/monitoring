@@ -49,7 +49,7 @@ COPY --from=builder /app/package.json ./package.json
 
 # Copy compiled production artifacts
 COPY --from=builder /app/dist ./dist
-COPY --from=builder /app/db.json ./db.json
+COPY --from=builder /app/db.seed.json* ./db.seed.json
 
 # Ensure runtime directories exist
 RUN mkdir -p /app/backups /app/data
