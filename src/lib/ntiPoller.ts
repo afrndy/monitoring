@@ -172,11 +172,7 @@ export function fetchLiveNti(ip = "192.168.6.4", user = "noc", pass = "lpdb"): P
           "aes256-gcm@openssh.com",
           "aes128-cbc",
           "aes192-cbc",
-          "aes256-cbc",
-          "3des-cbc",
-          "blowfish-cbc",
-          "cast128-cbc",
-          "arcfour"
+          "aes256-cbc"
         ],
         hmac: [
           "hmac-sha2-256",
