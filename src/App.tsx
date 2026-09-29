@@ -7523,14 +7523,14 @@ remoteapplicationmode:i:0
               )}
 
               {/* Dynamic Parameter form inputs based on selected type */}
-              {(activeTab === "nti" || activeTab === "ups" || (activeTab !== "nti" && activeTab !== "ups" && (newServerType === "zabbix" || newServerType === "zabbix_agent" || newServerType === "snmp"))) && (
+              {((activeTab as string) === "nti" || (activeTab as string) === "ups" || ((activeTab as string) !== "nti" && (activeTab as string) !== "ups" && (newServerType === "zabbix" || newServerType === "zabbix_agent" || newServerType === "snmp"))) && (
                 <div className="p-4 bg-[#21262d] rounded-xl border border-[#30363d] space-y-4">
-                  {(activeTab === "nti" || activeTab === "ups") && (
+                  {((activeTab as string) === "nti" || (activeTab as string) === "ups") && (
                     <>
                       <div className="flex items-center gap-1.5 pb-2 border-b border-slate-800/60">
                         <span className="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
                         <span className="text-[10px] font-bold text-amber-400 uppercase tracking-widest font-mono">
-                          {activeTab === "ups" ? "UPS POWER SYSTEM SSH TELEMETRY" : "NTI TEMPERATURE SSH TELEMETRY"}
+                          {(activeTab as string) === "ups" ? "UPS POWER SYSTEM SSH TELEMETRY" : "NTI TEMPERATURE SSH TELEMETRY"}
                         </span>
                       </div>
 
@@ -7891,14 +7891,14 @@ remoteapplicationmode:i:0
               </div>
 
               {/* Dynamic Parameter form inputs based on selected type */}
-              {(editingServer.monitoringType === "nti" || editingServer.monitoringType === "ups" || (editingServer.monitoringType !== "nti" && editingServer.monitoringType !== "ups" && (editServerType === "zabbix" || editServerType === "zabbix_agent" || editServerType === "snmp"))) && (
+              {((editingServer.monitoringType as string) === "nti" || (editingServer.monitoringType as string) === "ups" || ((editingServer.monitoringType as string) !== "nti" && (editingServer.monitoringType as string) !== "ups" && (editServerType === "zabbix" || editServerType === "zabbix_agent" || editServerType === "snmp"))) && (
                 <div className="p-4 bg-[#21262d] rounded-xl border border-[#30363d] space-y-4">
-                  {(editingServer.monitoringType === "nti" || editingServer.monitoringType === "ups") && (
+                  {((editingServer.monitoringType as string) === "nti" || (editingServer.monitoringType as string) === "ups") && (
                     <>
                       <div className="flex items-center gap-1.5 pb-2 border-b border-slate-800/60">
                         <span className="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
                         <span className="text-[10px] font-bold text-amber-400 uppercase tracking-widest font-mono">
-                          {editingServer.monitoringType === "ups" ? "UPS POWER SYSTEM SSH TELEMETRY" : "NTI TEMPERATURE SSH TELEMETRY"}
+                          {(editingServer.monitoringType as string) === "ups" ? "UPS POWER SYSTEM SSH TELEMETRY" : "NTI TEMPERATURE SSH TELEMETRY"}
                         </span>
                       </div>
 
