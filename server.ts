@@ -2151,35 +2151,57 @@ app.get(["/api/services/systemctl", "/api/services"], (req, res) => {
 // NTI Enviromux E-16D Real Live SSH Poller Endpoints
 app.post("/api/nti/poll-live", async (req, res) => {
   const db = getDB();
-  const ntiSrv = db.servers.find(s => s.ip === "192.168.6.4" || (s.name && s.name.toLowerCase().includes("nti")));
+  let ntiSrv = db.servers.find(s => s.ip === "192.168.6.4" || (s.name && s.name.toLowerCase().includes("nti")));
   const ip = req.body?.ip || ntiSrv?.ip || "192.168.6.4";
   const user = req.body?.user || ntiSrv?.details?.sshUser || "noc";
   const pass = req.body?.pass || ntiSrv?.details?.sshPass || "lpdb";
 
   try {
     const liveData = await fetchLiveNti(ip, user, pass);
-    if (ntiSrv) {
-      Object.assign(ntiSrv, {
-        temperature: liveData.temperature,
-        humidity: liveData.humidity,
-        powerVoltage: liveData.powerVoltage,
-        tempRack1: liveData.tempRack1,
-        humRack1: liveData.humRack1,
-        tempRack2: liveData.tempRack2,
-        humRack2: liveData.humRack2,
-        tempRack3: liveData.tempRack3,
-        humRack3: liveData.humRack3,
-        tempRack4: liveData.tempRack4,
-        humRack4: liveData.humRack4,
-        waterLeak: liveData.waterLeak,
-        fireAlarm: liveData.fireAlarm,
-        pac1Alarm: liveData.pac1Alarm,
-        pac2Alarm: liveData.pac2Alarm,
-        doorContact: liveData.doorContact,
+    if (!ntiSrv) {
+      ntiSrv = {
+        id: "srv-nti-" + Date.now(),
+        name: "NTI Enviromux E-16D",
+        ip: ip,
+        group: "NTI Environmental Sensor",
+        monitoringType: "nti",
+        status: "online",
+        latency: 1,
+        cpu: 0,
+        ram: 0,
+        disk: 0,
+        sla: 100,
+        details: { sshUser: user, sshPass: pass },
         lastChecked: new Date().toISOString()
-      });
-      saveDB(db);
+      };
+      db.servers.push(ntiSrv);
     }
+
+    if (!ntiSrv.details) ntiSrv.details = {};
+    if (req.body?.user) ntiSrv.details.sshUser = user;
+    if (req.body?.pass) ntiSrv.details.sshPass = pass;
+
+    Object.assign(ntiSrv, {
+      status: "online",
+      temperature: liveData.temperature,
+      humidity: liveData.humidity,
+      powerVoltage: liveData.powerVoltage,
+      tempRack1: liveData.tempRack1,
+      humRack1: liveData.humRack1,
+      tempRack2: liveData.tempRack2,
+      humRack2: liveData.humRack2,
+      tempRack3: liveData.tempRack3,
+      humRack3: liveData.humRack3,
+      tempRack4: liveData.tempRack4,
+      humRack4: liveData.humRack4,
+      waterLeak: liveData.waterLeak,
+      fireAlarm: liveData.fireAlarm,
+      pac1Alarm: liveData.pac1Alarm,
+      pac2Alarm: liveData.pac2Alarm,
+      doorContact: liveData.doorContact,
+      lastChecked: new Date().toISOString()
+    });
+    saveDB(db);
     res.json({ success: true, message: "Berhasil menarik data live sensor NTI via SSH", data: liveData });
   } catch (err: any) {
     res.status(500).json({ success: false, message: `Gagal polling NTI via SSH: ${err.message}` });

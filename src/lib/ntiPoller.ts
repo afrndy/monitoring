@@ -139,15 +139,52 @@ export function fetchLiveNti(ip = "192.168.6.4", user = "noc", pass = "lpdb"): P
       port: 22,
       username: user,
       password: pass,
-      readyTimeout: 7000,
+      readyTimeout: 10000,
       algorithms: {
         serverHostKey: [
           "ssh-rsa",
           "ssh-dss",
           "ecdsa-sha2-nistp256",
+          "ecdsa-sha2-nistp384",
+          "ecdsa-sha2-nistp521",
           "rsa-sha2-256",
           "rsa-sha2-512",
           "ssh-ed25519"
+        ],
+        kex: [
+          "curve25519-sha256",
+          "curve25519-sha256@libssh.org",
+          "ecdh-sha2-nistp256",
+          "ecdh-sha2-nistp384",
+          "ecdh-sha2-nistp521",
+          "diffie-hellman-group-exchange-sha256",
+          "diffie-hellman-group14-sha256",
+          "diffie-hellman-group14-sha1",
+          "diffie-hellman-group1-sha1"
+        ],
+        cipher: [
+          "aes128-ctr",
+          "aes192-ctr",
+          "aes256-ctr",
+          "aes128-gcm",
+          "aes128-gcm@openssh.com",
+          "aes256-gcm",
+          "aes256-gcm@openssh.com",
+          "aes128-cbc",
+          "aes192-cbc",
+          "aes256-cbc",
+          "3des-cbc",
+          "blowfish-cbc",
+          "cast128-cbc",
+          "arcfour"
+        ],
+        hmac: [
+          "hmac-sha2-256",
+          "hmac-sha2-512",
+          "hmac-sha1",
+          "hmac-md5",
+          "hmac-sha1-96",
+          "hmac-md5-96"
         ]
       }
     });
@@ -155,29 +192,33 @@ export function fetchLiveNti(ip = "192.168.6.4", user = "noc", pass = "lpdb"): P
 }
 
 function parseNtiOutput(raw: string): NtiTelemetryData | null {
-  if (!raw || raw.length < 50) return null;
-  const clean = raw.replace(/\x1b\[[0-9;]*[a-zA-Z]/g, " ");
+  if (!raw || raw.length < 20) return null;
+  const clean = raw.replace(/\x1b\[[0-9;]*[a-zA-Z]/g, " ").replace(/\r/g, "");
 
-  const tempMatch = clean.match(/Internal Temperature\s*([0-9.]+)\s*C/i) || clean.match(/Temperature\s*Internal Temperature\s*([0-9.]+)\s*C/i);
-  const humMatch = clean.match(/Internal Humidity\s*([0-9.]+)\s*%/i) || clean.match(/Humidity\s*Internal Humidity\s*([0-9.]+)\s*%/i);
-  const voltMatch = clean.match(/Input Voltage\s*([0-9.]+)\s*V/i) || clean.match(/Voltage\s*Input Voltage\s*([0-9.]+)\s*V/i);
+  const tempMatch = clean.match(/Internal\s*Temperature\s*[:=]?\s*([0-9.]+)\s*C/i) || 
+                    clean.match(/Temperature\s*[:=]?\s*([0-9.]+)\s*C/i);
+  const humMatch = clean.match(/Internal\s*Humidity\s*[:=]?\s*([0-9.]+)\s*%/i) || 
+                   clean.match(/Humidity\s*[:=]?\s*([0-9.]+)\s*%/i);
+  const voltMatch = clean.match(/Input\s*Voltage\s*[:=]?\s*([0-9.]+)\s*V/i) || 
+                    clean.match(/Voltage\s*[:=]?\s*([0-9.]+)\s*V/i);
 
-  const r1TMatch = clean.match(/Temperature Rack #1\s*([0-9.]+)\s*C/i);
-  const r1HMatch = clean.match(/Humidity Rack #1\s*([0-9.]+)\s*%/i);
-  const r2TMatch = clean.match(/Temperature Rack #2\s*([0-9.]+)\s*C/i);
-  const r2HMatch = clean.match(/Humidity Rack #2\s*([0-9.]+)\s*%/i);
-  const r3TMatch = clean.match(/Temperature Rack #3\s*([0-9.]+)\s*C/i);
-  const r3HMatch = clean.match(/Humidity Rack #3\s*([0-9.]+)\s*%/i);
-  const r4TMatch = clean.match(/Temperature Rack #4\s*([0-9.]+)\s*C/i);
-  const r4HMatch = clean.match(/Humidity Rack #4\s*([0-9.]+)\s*%/i);
+  const r1TMatch = clean.match(/Temperature\s*Rack\s*#?1\s*[:=]?\s*([0-9.]+)\s*C/i);
+  const r1HMatch = clean.match(/Humidity\s*Rack\s*#?1\s*[:=]?\s*([0-9.]+)\s*%/i);
+  const r2TMatch = clean.match(/Temperature\s*Rack\s*#?2\s*[:=]?\s*([0-9.]+)\s*C/i);
+  const r2HMatch = clean.match(/Humidity\s*Rack\s*#?2\s*[:=]?\s*([0-9.]+)\s*%/i);
+  const r3TMatch = clean.match(/Temperature\s*Rack\s*#?3\s*[:=]?\s*([0-9.]+)\s*C/i);
+  const r3HMatch = clean.match(/Humidity\s*Rack\s*#?3\s*[:=]?\s*([0-9.]+)\s*%/i);
+  const r4TMatch = clean.match(/Temperature\s*Rack\s*#?4\s*[:=]?\s*([0-9.]+)\s*C/i);
+  const r4HMatch = clean.match(/Humidity\s*Rack\s*#?4\s*[:=]?\s*([0-9.]+)\s*%/i);
 
-  const waterMatch = clean.match(/Water Leak Detection\s*(Open|Closed|Normal|Alarm)/i);
-  const fireMatch = clean.match(/Fire Alarm System\s*(Open|Closed|Normal|Alarm)/i);
-  const pac1Match = clean.match(/General Alarm PAC#1\s*(Open|Closed|Normal|Alarm)/i) || clean.match(/General Alarm PAC #1\s*(Open|Closed|Normal|Alarm)/i);
-  const pac2Match = clean.match(/General Alarm PAC #2\s*(Open|Closed|Normal|Alarm)/i);
+  const waterMatch = clean.match(/Water\s*Leak\s*(?:Detection)?\s*[:=]?\s*(Open|Closed|Normal|Alarm)/i);
+  const fireMatch = clean.match(/Fire\s*Alarm\s*(?:System)?\s*[:=]?\s*(Open|Closed|Normal|Alarm)/i);
+  const pac1Match = clean.match(/General\s*Alarm\s*PAC\s*#?1\s*[:=]?\s*(Open|Closed|Normal|Alarm)/i);
+  const pac2Match = clean.match(/General\s*Alarm\s*PAC\s*#?2\s*[:=]?\s*(Open|Closed|Normal|Alarm)/i);
+  const doorMatch = clean.match(/Door\s*(?:Contact)?\s*[:=]?\s*(Open|Closed|Normal|Alarm)/i);
 
-  // If at least one valid reading is found
-  if (tempMatch || humMatch || voltMatch || r1TMatch || r2TMatch) {
+  // If at least one valid reading or any measurement is found
+  if (tempMatch || humMatch || voltMatch || r1TMatch || r2TMatch || r3TMatch || r4TMatch || waterMatch || fireMatch) {
     return {
       temperature: tempMatch ? parseFloat(tempMatch[1]) : 22.2,
       humidity: humMatch ? parseFloat(humMatch[1]) : 55.1,
@@ -194,7 +235,7 @@ function parseNtiOutput(raw: string): NtiTelemetryData | null {
       fireAlarm: fireMatch ? fireMatch[1] : "Open",
       pac1Alarm: pac1Match ? pac1Match[1] : "Open",
       pac2Alarm: pac2Match ? pac2Match[1] : "Open",
-      doorContact: "CLOSED",
+      doorContact: doorMatch ? doorMatch[1] : "CLOSED",
       lastPolled: new Date().toISOString()
     };
   }

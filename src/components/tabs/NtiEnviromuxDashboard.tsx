@@ -14,7 +14,12 @@ import {
   ShieldCheck, 
   FileText, 
   Calendar, 
-  Search 
+  Search,
+  Key,
+  AlertCircle,
+  CheckCircle2,
+  X,
+  Sliders
 } from "lucide-react";
 
 export interface NtiEnviromuxDashboardProps {
@@ -44,22 +49,45 @@ export const NtiEnviromuxDashboard: React.FC<NtiEnviromuxDashboardProps> = ({
   const [searchApplied, setSearchApplied] = useState("");
   const [activeCategory, setActiveCategory] = useState<"all" | "sensor" | "alarm" | "system">("all");
   const [isSyncingLiveNti, setIsSyncingLiveNti] = useState(false);
-  const [lastSyncStatus, setLastSyncStatus] = useState<string | null>(null);
+  const [lastSyncStatus, setLastSyncStatus] = useState<{ success: boolean; message: string } | null>(null);
 
-  const handleSyncLiveNti = async () => {
+  const [isCredsModalOpen, setIsCredsModalOpen] = useState(false);
+  const [customUser, setCustomUser] = useState("noc");
+  const [customPass, setCustomPass] = useState("lpdb");
+
+  const handleSyncLiveNti = async (overrideUser?: string, overridePass?: string) => {
     setIsSyncingLiveNti(true);
     setLastSyncStatus(null);
     try {
-      const res = await fetch("/api/nti/poll-live", { method: "POST" });
+      const u = overrideUser !== undefined ? overrideUser : customUser;
+      const p = overridePass !== undefined ? overridePass : customPass;
+      const res = await fetch("/api/nti/poll-live", { 
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          ip: "192.168.6.4",
+          user: u,
+          pass: p
+        })
+      });
       const data = await res.json();
       if (data.success) {
-        setLastSyncStatus(isId ? "Sinkronisasi data langsung berhasil" : "Live data sync successful");
+        setLastSyncStatus({
+          success: true,
+          message: isId ? "Sinkronisasi live sensor NTI berhasil! Data telemetri diperbarui." : "NTI live sensor sync successful! Telemetry data updated."
+        });
         if (onRefreshData) await onRefreshData();
       } else {
-        setLastSyncStatus(data.message || (isId ? "Sinkronisasi gagal" : "Sync failed"));
+        setLastSyncStatus({
+          success: false,
+          message: data.message || (isId ? "Gagal terhubung ke SSH NTI (192.168.6.4)" : "Failed to connect to NTI SSH (192.168.6.4)")
+        });
       }
     } catch (err: any) {
-      setLastSyncStatus(err.message || (isId ? "Sinkronisasi gagal" : "Sync failed"));
+      setLastSyncStatus({
+        success: false,
+        message: err.message || (isId ? "Koneksi SSH NTI error" : "NTI SSH connection error")
+      });
     } finally {
       setIsSyncingLiveNti(false);
     }
@@ -247,7 +275,16 @@ export const NtiEnviromuxDashboard: React.FC<NtiEnviromuxDashboardProps> = ({
               </span>
               <button
                 type="button"
-                onClick={handleSyncLiveNti}
+                onClick={() => setIsCredsModalOpen(true)}
+                className="bg-slate-800 hover:bg-slate-700 text-slate-200 px-3 py-1.5 rounded-xl transition-all border border-slate-700 flex items-center gap-1.5 font-bold text-xs cursor-pointer"
+                title={isId ? "Atur Username & Password SSH untuk NTI (192.168.6.4)" : "Configure NTI SSH Username & Password (192.168.6.4)"}
+              >
+                <Key className="w-3.5 h-3.5 text-amber-400" />
+                <span>{isId ? "Kredensial SSH" : "SSH Credentials"}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => handleSyncLiveNti()}
                 disabled={isSyncingLiveNti}
                 className="bg-blue-600/15 hover:bg-blue-600/25 text-blue-400 px-3.5 py-1.5 rounded-xl transition-all border border-blue-500/30 flex items-center gap-1.5 font-bold text-xs cursor-pointer active:scale-95 disabled:opacity-50"
                 title={isId ? "Ambil Telemetri Sensor Real-Time Sekarang dari SSH NTI (192.168.6.4)" : "Fetch Real-Time Sensor Telemetry Now from NTI SSH (192.168.6.4)"}
@@ -275,6 +312,31 @@ export const NtiEnviromuxDashboard: React.FC<NtiEnviromuxDashboardProps> = ({
           )}
         </div>
       </div>
+
+      {/* SYNC STATUS NOTIFICATION BANNER */}
+      {lastSyncStatus && (
+        <div className={`p-4 rounded-2xl border flex items-center justify-between gap-3 animate-fadeIn text-xs font-mono ${
+          lastSyncStatus.success 
+            ? "bg-emerald-950/40 border-emerald-500/30 text-emerald-300" 
+            : "bg-rose-950/40 border-rose-500/30 text-rose-300"
+        }`}>
+          <div className="flex items-center gap-2.5">
+            {lastSyncStatus.success ? (
+              <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+            ) : (
+              <AlertCircle className="w-4 h-4 text-rose-400 shrink-0" />
+            )}
+            <span>{lastSyncStatus.message}</span>
+          </div>
+          <button 
+            type="button" 
+            onClick={() => setLastSyncStatus(null)}
+            className="text-slate-400 hover:text-white p-1 rounded transition-colors cursor-pointer"
+          >
+            <X className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      )}
 
       {/* SPEEDOMETER GAUGES FOR INTERNAL SENSORS */}
       {(() => {
@@ -794,6 +856,87 @@ export const NtiEnviromuxDashboard: React.FC<NtiEnviromuxDashboardProps> = ({
           </table>
         </div>
       </div>
+
+      {/* SSH CREDENTIALS CONFIGURATION MODAL */}
+      {isCredsModalOpen && (
+        <div className="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+          <div className="bg-[#161824] border border-blue-500/30 w-full max-w-md rounded-3xl p-6 shadow-2xl space-y-4 text-slate-200">
+            <div className="flex justify-between items-center border-b border-slate-800 pb-3">
+              <h4 className="font-bold text-base text-white flex items-center gap-2">
+                <Key className="w-5 h-5 text-amber-400" />
+                {isId ? "Kredensial SSH NTI Enviromux" : "NTI Enviromux SSH Credentials"}
+              </h4>
+              <button
+                type="button"
+                onClick={() => setIsCredsModalOpen(false)}
+                className="text-slate-400 hover:text-white transition-colors cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <p className="text-xs text-slate-400 leading-relaxed">
+              {isId 
+                ? "Masukkan username dan password akun SSH untuk NTI ENVIROMUX (IP: 192.168.6.4, Port 22) agar sistem dapat menarik sensor suhu, kelembaban, dan voltase secara live."
+                : "Enter SSH credentials for NTI ENVIROMUX (IP: 192.168.6.4, Port 22) to poll live temperature, humidity, and voltage sensors."}
+            </p>
+
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                setIsCredsModalOpen(false);
+                handleSyncLiveNti(customUser, customPass);
+              }}
+              className="space-y-3.5"
+            >
+              <div>
+                <label className="block text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-1">
+                  {isId ? "Username SSH" : "SSH Username"}
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={customUser}
+                  onChange={(e) => setCustomUser(e.target.value)}
+                  placeholder="noc"
+                  className="w-full bg-slate-900 border border-slate-700 focus:border-blue-500 rounded-xl px-3.5 py-2 text-xs text-white font-mono focus:outline-none"
+                />
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-1">
+                  {isId ? "Password SSH" : "SSH Password"}
+                </label>
+                <input
+                  type="password"
+                  required
+                  value={customPass}
+                  onChange={(e) => setCustomPass(e.target.value)}
+                  placeholder="••••••••"
+                  className="w-full bg-slate-900 border border-slate-700 focus:border-blue-500 rounded-xl px-3.5 py-2 text-xs text-white font-mono focus:outline-none"
+                />
+              </div>
+
+              <div className="flex justify-end gap-2 pt-3 border-t border-slate-800">
+                <button
+                  type="button"
+                  onClick={() => setIsCredsModalOpen(false)}
+                  className="px-4 py-2 rounded-xl border border-slate-700 hover:bg-slate-800 text-xs font-bold text-slate-300 cursor-pointer"
+                >
+                  {isId ? "Batal" : "Cancel"}
+                </button>
+                <button
+                  type="submit"
+                  className="px-4 py-2 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white text-xs font-bold shadow-lg shadow-blue-500/20 transition-all cursor-pointer flex items-center gap-1.5"
+                >
+                  <RefreshCw className="w-3.5 h-3.5" />
+                  <span>{isId ? "Simpan & Sinkronkan" : "Save & Sync"}</span>
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 };
