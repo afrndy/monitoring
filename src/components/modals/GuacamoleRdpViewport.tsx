@@ -173,10 +173,31 @@ export const GuacamoleRdpViewport: React.FC<GuacamoleRdpViewportProps> = ({
     setIsTextInputOpen(false);
   };
 
-  const sendShortcut = (combo: "cad" | "win" | "win_r" | "win_d" | "taskmgr" | "f5") => {
+  const sendShortcut = (combo: "cad" | "win" | "win_r" | "win_d" | "taskmgr" | "f5" | "restart_explorer") => {
     if (!clientRef.current) return;
     try {
-      if (combo === "f5") {
+      if (combo === "restart_explorer") {
+        // Send Win + R
+        clientRef.current.sendKeyEvent(1, 0xFFEB);
+        clientRef.current.sendKeyEvent(1, 0x0072); // 'r'
+        setTimeout(() => {
+          clientRef.current.sendKeyEvent(0, 0x0072);
+          clientRef.current.sendKeyEvent(0, 0xFFEB);
+          // Type explorer.exe and press Enter
+          setTimeout(() => {
+            const text = "explorer.exe";
+            for (let i = 0; i < text.length; i++) {
+              const code = text.charCodeAt(i);
+              clientRef.current.sendKeyEvent(1, code);
+              clientRef.current.sendKeyEvent(0, code);
+            }
+            setTimeout(() => {
+              clientRef.current.sendKeyEvent(1, 0xFF0D); // Enter
+              clientRef.current.sendKeyEvent(0, 0xFF0D);
+            }, 100);
+          }, 300);
+        }, 100);
+      } else if (combo === "f5") {
         clientRef.current.sendKeyEvent(1, 0xFFC2); // F5
         setTimeout(() => clientRef.current.sendKeyEvent(0, 0xFFC2), 80);
       } else if (combo === "cad") {
@@ -923,8 +944,16 @@ export const GuacamoleRdpViewport: React.FC<GuacamoleRdpViewportProps> = ({
                   </button>
                   <button
                     type="button"
+                    onClick={() => sendShortcut("restart_explorer")}
+                    className="w-full text-left px-3 py-2 text-xs text-amber-300 hover:bg-slate-800 flex items-center justify-between cursor-pointer border-t border-slate-800 font-medium"
+                  >
+                    <span>{isId ? "🚀 Pulihkan Desktop (Explorer)" : "🚀 Restore Desktop (Explorer)"}</span>
+                    <span className="text-[10px] text-slate-500 font-mono">Shell</span>
+                  </button>
+                  <button
+                    type="button"
                     onClick={() => sendShortcut("f5")}
-                    className="w-full text-left px-3 py-2 text-xs text-emerald-300 hover:bg-slate-800 flex items-center justify-between cursor-pointer border-t border-slate-800"
+                    className="w-full text-left px-3 py-2 text-xs text-emerald-300 hover:bg-slate-800 flex items-center justify-between cursor-pointer"
                   >
                     <span>{isId ? "Segarkan / Refresh Layar" : "Refresh Screen"}</span>
                     <span className="text-[10px] text-slate-500 font-mono">F5</span>
