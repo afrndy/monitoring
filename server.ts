@@ -1430,11 +1430,44 @@ app.post(["/api/servers/:id/rescan-services", "/api/servers/:id/scan-services"],
 });
 
 app.post("/api/servers/test-connection", async (req, res) => {
-  const { ip } = req.body;
+  const { ip, type, monitoringType, port, details } = req.body;
   if (!ip) return res.status(400).json({ success: false, message: "IP is required" });
-  const cleanHost = ip.split(":")[0];
+  const cleanHost = ip.split(":")[0].trim();
+  const protocol = type || monitoringType || "ping";
+
+  if (protocol === "zabbix" || protocol === "zabbix_agent") {
+    const targetPort = Number(port || details?.zabbixPort || 10050);
+    const start = Date.now();
+    const socket = net.createConnection({ host: cleanHost, port: targetPort, timeout: 3000 }, () => {
+      const latency = Date.now() - start;
+      socket.destroy();
+      return res.json({ success: true, latency, message: `Zabbix Agent connection verified on ${cleanHost}:${targetPort} (${latency}ms)` });
+    });
+    socket.on("error", (err) => {
+      socket.destroy();
+      return res.json({ success: false, message: `Connection failed to Zabbix Agent port ${targetPort}: ${err.message}` });
+    });
+    socket.on("timeout", () => {
+      socket.destroy();
+      return res.json({ success: false, message: `Connection timed out to Zabbix Agent port ${targetPort}` });
+    });
+    return;
+  }
+
+  if (protocol === "nti" || protocol === "ups") {
+    const sshUser = details?.sshUser || "monitoring";
+    const sshPass = details?.sshPass || "";
+    const sshPort = Number(details?.sshPort || 22);
+    try {
+      await execSshCommand(cleanHost, sshPort, sshUser, sshPass, "uptime", 5000);
+      return res.json({ success: true, message: `SSH Telemetry connected successfully to ${cleanHost}:${sshPort}` });
+    } catch (sshErr: any) {
+      return res.json({ success: false, message: `SSH Telemetry connection failed: ${sshErr.message}` });
+    }
+  }
+
   const ping = await pingHostDetails(cleanHost);
-  res.json({ success: ping.isOnline, message: ping.isOnline ? "Ping successful" : "Ping failed / Host unreachable" });
+  res.json({ success: ping.isOnline, latency: ping.latency, message: ping.isOnline ? `Connection verified (Ping ${ping.latency}ms)` : `Ping failed / Host '${cleanHost}' unreachable` });
 });
 
 app.post("/api/services/probe", (req, res) => {

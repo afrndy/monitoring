@@ -408,6 +408,8 @@ export default function App() {
     return translate(currentLanguage, key, fallback);
   }, [currentLanguage]);
 
+  const isId = currentLanguage === "id";
+
   const handleToggleLanguage = async () => {
     const nextLang: Language = currentLanguage === "id" ? "en" : "id";
     setCurrentLanguage(nextLang);
@@ -2141,6 +2143,11 @@ export default function App() {
 
     if (isNewIpDuplicate) {
       triggerNotification("error", `Save Failed: IP address / Domain '${newServerIp.trim()}' is already registered.`);
+      return;
+    }
+
+    if (!testResult || !testResult.success) {
+      triggerNotification("error", isId ? "Harap lakukan uji koneksi (Test Connection) dan pastikan berhasil sebelum menyimpan node." : "Please test the connection and ensure it succeeds before saving the node.");
       return;
     }
 
@@ -7688,22 +7695,50 @@ remoteapplicationmode:i:0
                       setIsAddServerOpen(false);
                       setTestResult(null);
                     }}
-                    className="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-xl text-xs font-semibold cursor-pointer"
+                    className="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-xl text-xs font-semibold cursor-pointer transition-all"
                   >
-                    Cancel
+                    {isId ? "Batal" : "Cancel"}
                   </button>
-                  <button
-                    type="submit"
-                    disabled={actionLoading || isNewNameDuplicate || isNewIpDuplicate || !newServerName.trim() || !newServerIp.trim() || !isValidIPv4(newServerIp)}
-                    title={
-                      isNewNameDuplicate || isNewIpDuplicate 
-                        ? "Server name or IP address is already registered in the system" 
-                        : ""
-                    }
-                    className="px-5 py-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-xs font-semibold cursor-pointer flex items-center gap-1.5 disabled:opacity-50 disabled:pointer-events-none shadow-md shadow-indigo-600/30 transition-all active:scale-95"
-                  >
-                    {actionLoading ? "Saving..." : "Save Node"}
-                  </button>
+
+                  {testResult && testResult.success ? (
+                    <button
+                      type="submit"
+                      disabled={actionLoading || isNewNameDuplicate || isNewIpDuplicate || !newServerName.trim() || !newServerIp.trim() || !isValidIPv4(newServerIp)}
+                      title={
+                        isNewNameDuplicate || isNewIpDuplicate 
+                          ? "Server name or IP address is already registered in the system" 
+                          : ""
+                      }
+                      className="px-5 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-xs font-bold cursor-pointer flex items-center gap-1.5 disabled:opacity-50 disabled:pointer-events-none shadow-md shadow-emerald-600/30 transition-all active:scale-95 animate-fade-in"
+                    >
+                      <CheckCircle2 className="w-3.5 h-3.5" />
+                      <span>{actionLoading ? (isId ? "Menyimpan..." : "Saving...") : (isId ? "Simpan Node" : "Save Node")}</span>
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => handleTestConnection(false)}
+                      disabled={isTesting || isNewNameDuplicate || isNewIpDuplicate || !newServerName.trim() || !newServerIp.trim() || !isValidIPv4(newServerIp)}
+                      title={
+                        !newServerIp.trim() || !isValidIPv4(newServerIp)
+                          ? (isId ? "Masukkan IP/Host yang valid terlebih dahulu" : "Enter a valid IP/Host first")
+                          : (isId ? "Klik untuk menguji konektivitas sebelum menyimpan" : "Click to test connectivity before saving")
+                      }
+                      className="px-5 py-2 bg-indigo-600 hover:bg-indigo-500 disabled:bg-slate-800 text-white disabled:text-slate-500 rounded-xl text-xs font-bold cursor-pointer flex items-center gap-1.5 disabled:opacity-50 disabled:pointer-events-none shadow-md shadow-indigo-600/30 transition-all active:scale-95"
+                    >
+                      {isTesting ? (
+                        <>
+                          <span className="w-2 h-2 rounded-full bg-white animate-ping"></span>
+                          <span>{isId ? "Menguji Koneksi..." : "Testing Connection..."}</span>
+                        </>
+                      ) : (
+                        <>
+                          <Zap className="w-3.5 h-3.5" />
+                          <span>{testResult ? (isId ? "Uji Ulang Koneksi" : "Retry Connection Test") : (isId ? "Uji Koneksi Dahulu" : "Test Connection First")}</span>
+                        </>
+                      )}
+                    </button>
+                  )}
                 </div>
               </div>
             </form>
