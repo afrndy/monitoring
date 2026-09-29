@@ -273,13 +273,11 @@ export const GuacamoleRdpViewport: React.FC<GuacamoleRdpViewportProps> = ({
       display.showCursor(true);
 
       const displayElement = display.getElement();
-      displayElement.style.width = "100%";
-      displayElement.style.height = "100%";
-      displayElement.style.display = "flex";
-      displayElement.style.alignItems = "center";
-      displayElement.style.justifyContent = "center";
-      displayElement.style.overflow = "hidden";
+      displayElement.style.display = "block";
+      displayElement.style.position = "relative";
+      displayElement.style.margin = "0 auto";
       displayElement.style.cursor = "none";
+      displayElement.style.overflow = "hidden";
       container.appendChild(displayElement);
 
       display.onresize = (w: number, h: number) => {
@@ -289,14 +287,91 @@ export const GuacamoleRdpViewport: React.FC<GuacamoleRdpViewportProps> = ({
         }
       };
 
-      const mouse = new Guacamole.Mouse(displayElement);
-      if (typeof (mouse as any).setCursor === "function") {
-        (mouse as any).setCursor = () => {};
-      }
+      // Exact pixel-perfect mouse coordinate mapping with boundary clamping
+      const sendExactMouse = (e: MouseEvent) => {
+        if (!clientRef.current) return;
+        const disp = clientRef.current.getDisplay();
+        if (!disp) return;
+        const el = disp.getElement();
+        if (!el) return;
 
-      mouse.onmousedown = mouse.onmouseup = mouse.onmousemove = (mouseState: any) => {
-        client.sendMouseState(mouseState);
+        const rect = el.getBoundingClientRect();
+        if (rect.width <= 0 || rect.height <= 0) return;
+
+        const dw = disp.getWidth() || 1920;
+        const dh = disp.getHeight() || 1080;
+
+        // Calculate exact pixel position on remote Windows desktop
+        let x = ((e.clientX - rect.left) / rect.width) * dw;
+        let y = ((e.clientY - rect.top) / rect.height) * dh;
+
+        // Clamping ensures mouse can reach (0, 0) up to the exact bottom pixel (dw-1, dh-1) on the taskbar
+        x = Math.max(0, Math.min(dw - 1, Math.round(x)));
+        y = Math.max(0, Math.min(dh - 1, Math.round(y)));
+
+        let buttonMask = 0;
+        if (e.buttons & 1) buttonMask |= 1; // Left click
+        if (e.buttons & 4) buttonMask |= 2; // Middle click
+        if (e.buttons & 2) buttonMask |= 4; // Right click
+
+        const mouseState = new Guacamole.Mouse.State(
+          x,
+          y,
+          (buttonMask & 1) !== 0,
+          (buttonMask & 2) !== 0,
+          (buttonMask & 4) !== 0,
+          false,
+          false
+        );
+        clientRef.current.sendMouseState(mouseState);
       };
+
+      const handleWheel = (e: WheelEvent) => {
+        e.preventDefault();
+        if (!clientRef.current) return;
+        const disp = clientRef.current.getDisplay();
+        if (!disp) return;
+        const el = disp.getElement();
+        if (!el) return;
+
+        const rect = el.getBoundingClientRect();
+        const dw = disp.getWidth() || 1920;
+        const dh = disp.getHeight() || 1080;
+
+        let x = Math.max(0, Math.min(dw - 1, Math.round(((e.clientX - rect.left) / rect.width) * dw)));
+        let y = Math.max(0, Math.min(dh - 1, Math.round(((e.clientY - rect.top) / rect.height) * dh)));
+
+        const isUp = e.deltaY < 0;
+        const isDown = e.deltaY > 0;
+
+        clientRef.current.sendMouseState(new Guacamole.Mouse.State(
+          x,
+          y,
+          false,
+          false,
+          false,
+          isUp,
+          isDown
+        ));
+
+        setTimeout(() => {
+          if (clientRef.current) {
+            clientRef.current.sendMouseState(new Guacamole.Mouse.State(x, y, false, false, false, false, false));
+          }
+        }, 30);
+      };
+
+      displayElement.addEventListener("mousemove", sendExactMouse);
+      displayElement.addEventListener("mousedown", sendExactMouse);
+      displayElement.addEventListener("mouseup", sendExactMouse);
+      displayElement.addEventListener("contextmenu", (e) => {
+        e.preventDefault();
+        sendExactMouse(e);
+      });
+      displayElement.addEventListener("wheel", handleWheel, { passive: false });
+
+      container.addEventListener("mousemove", sendExactMouse);
+      container.addEventListener("mouseup", sendExactMouse);
 
       const keyboard = new Guacamole.Keyboard(window);
       keyboardRef.current = keyboard;
