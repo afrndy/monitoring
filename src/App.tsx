@@ -6614,7 +6614,7 @@ remoteapplicationmode:i:0
                                       {srv.detectedServices.filter(s => s.status === "active").map((svc, sIdx) => (
                                         <span key={sIdx} className="inline-flex items-center gap-1 text-[9px] bg-cyan-500/10 text-cyan-300 px-1.5 py-0.5 rounded border border-cyan-500/20 font-mono font-medium">
                                           <span className="w-1.5 h-1.5 rounded-full bg-cyan-400 animate-pulse"></span>
-                                          {svc.name} ({svc.port})
+                                          {svc.name} ({svc.port === 0 ? "Ping" : `Port ${svc.port}`})
                                         </span>
                                       ))}
                                     </div>
@@ -8824,7 +8824,7 @@ remoteapplicationmode:i:0
                   </div>
                 ) : (
                   <div className="bg-slate-50 dark:bg-slate-900/40 border border-slate-200 dark:border-slate-800 p-4 rounded-xl text-center text-xs text-slate-500 dark:text-slate-400">
-                    No active standard service ports detected yet or scan in progress...
+                    No active service ports detected yet. Click 'Rescan Services' to run live port scan.
                   </div>
                 )}
               </div>

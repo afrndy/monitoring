@@ -1307,66 +1307,292 @@ app.post("/api/servers/:id/comment", (req, res) => {
   res.json({ success: true, server });
 });
 
-const COMMON_PORTS = [
-  { port: 22, name: "SSH Remote Access", category: "Remote Access" },
-  { port: 3389, name: "RDP Remote Desktop", category: "Remote Access" },
-  { port: 80, name: "HTTP Web", category: "Web & App" },
-  { port: 443, name: "HTTPS (SSL)", category: "Web & App" },
-  { port: 8080, name: "HTTP Alternate", category: "Web & App" },
-  { port: 8443, name: "HTTPS Alternate", category: "Web & App" },
-  { port: 3000, name: "Node / Web App", category: "Web & App" },
-  { port: 5000, name: "API Service", category: "Web & App" },
-  { port: 9090, name: "Cockpit / Admin", category: "Monitoring" },
-  { port: 3306, name: "MySQL / MariaDB", category: "Database" },
-  { port: 5432, name: "PostgreSQL", category: "Database" },
-  { port: 6379, name: "Redis Cache", category: "Database" },
-  { port: 27017, name: "MongoDB", category: "Database" },
-  { port: 10050, name: "Zabbix Agent", category: "Monitoring" },
-  { port: 10051, name: "Zabbix Server", category: "Monitoring" },
-  { port: 389, name: "LDAP Directory", category: "Identity & Auth" },
-  { port: 636, name: "LDAPS Directory", category: "Identity & Auth" },
-  { port: 88, name: "Kerberos KDC", category: "Identity & Auth" },
-  { port: 21, name: "FTP Transfer", category: "File Transfer" },
-  { port: 25, name: "SMTP Mail", category: "Mail" },
-  { port: 587, name: "SMTP Submission", category: "Mail" },
-  { port: 993, name: "IMAPS Secure Mail", category: "Mail" },
-  { port: 53, name: "DNS Service", category: "Network" }
-];
+const KNOWN_PORT_DICTIONARY: Record<number, { name: string; category: string }> = {
+  20: { name: "FTP Data Transfer", category: "File Transfer" },
+  21: { name: "FTP Control Transfer", category: "File Transfer" },
+  22: { name: "SSH Remote Access", category: "Remote Access" },
+  23: { name: "Telnet Service", category: "Remote Access" },
+  25: { name: "SMTP Mail Relay", category: "Mail" },
+  53: { name: "DNS Name Resolver", category: "Network" },
+  67: { name: "DHCP Server", category: "Network" },
+  68: { name: "DHCP Client", category: "Network" },
+  69: { name: "TFTP Transfer", category: "File Transfer" },
+  80: { name: "HTTP Web", category: "Web & App" },
+  88: { name: "Kerberos KDC", category: "Identity & Auth" },
+  110: { name: "POP3 Mail", category: "Mail" },
+  111: { name: "RPCBind / Portmap", category: "Network & Storage" },
+  123: { name: "NTP Time Sync", category: "Network" },
+  135: { name: "MS RPC Endpoint", category: "Remote Access" },
+  139: { name: "NetBIOS Session", category: "File Transfer" },
+  143: { name: "IMAP Mail", category: "Mail" },
+  161: { name: "SNMP Agent", category: "Monitoring" },
+  162: { name: "SNMP Traps", category: "Monitoring" },
+  389: { name: "LDAP Directory", category: "Identity & Auth" },
+  443: { name: "HTTPS (SSL)", category: "Web & App" },
+  445: { name: "SMB / Active Directory", category: "File Transfer & Auth" },
+  465: { name: "SMTPS Secure Mail", category: "Mail" },
+  514: { name: "Syslog Daemon", category: "Logging" },
+  587: { name: "SMTP Submission", category: "Mail" },
+  636: { name: "LDAPS Directory", category: "Identity & Auth" },
+  873: { name: "RSYNC Daemon", category: "File Transfer" },
+  993: { name: "IMAPS Secure Mail", category: "Mail" },
+  995: { name: "POP3S Secure Mail", category: "Mail" },
+  1080: { name: "SOCKS5 Proxy", category: "Network Proxy" },
+  1194: { name: "OpenVPN Tunnel", category: "VPN & Security" },
+  1433: { name: "Microsoft SQL Server", category: "Database" },
+  1521: { name: "Oracle Database", category: "Database" },
+  1883: { name: "MQTT Broker", category: "IoT & Messaging" },
+  2049: { name: "NFS Network File System", category: "Storage" },
+  2181: { name: "Apache ZooKeeper", category: "Clustering" },
+  2375: { name: "Docker Engine (Plain)", category: "Container / Runtime" },
+  2376: { name: "Docker Engine (TLS)", category: "Container / Runtime" },
+  2379: { name: "etcd Client API", category: "Database & Cluster" },
+  2380: { name: "etcd Peer API", category: "Database & Cluster" },
+  3000: { name: "Node / Web App", category: "Web & App" },
+  3001: { name: "ServerGuard Web App", category: "Web & App" },
+  3002: { name: "Web Application", category: "Web & App" },
+  3022: { name: "Custom SSH (3022)", category: "Remote Access" },
+  3128: { name: "Squid HTTP Proxy", category: "Network Proxy" },
+  3306: { name: "MySQL / MariaDB", category: "Database" },
+  3307: { name: "MySQL Secondary", category: "Database" },
+  3308: { name: "MySQL Cluster Node", category: "Database" },
+  3389: { name: "RDP Remote Desktop", category: "Remote Access" },
+  3390: { name: "Secondary RDP", category: "Remote Access" },
+  4000: { name: "Web API Service", category: "Web & App" },
+  4200: { name: "Angular / Frontend App", category: "Web & App" },
+  4317: { name: "OpenTelemetry gRPC", category: "Monitoring" },
+  4318: { name: "OpenTelemetry HTTP", category: "Monitoring" },
+  5000: { name: "API Service / Flask", category: "Web & App" },
+  5001: { name: "Synology DSM / API", category: "Storage & Web" },
+  5173: { name: "Vite Dev Server", category: "Web & App" },
+  5432: { name: "PostgreSQL Database", category: "Database" },
+  5433: { name: "PostgreSQL Cluster", category: "Database" },
+  5672: { name: "RabbitMQ AMQP", category: "Message Queue" },
+  5900: { name: "VNC Remote Desktop", category: "Remote Access" },
+  5901: { name: "VNC Display 1", category: "Remote Access" },
+  6379: { name: "Redis In-Memory Cache", category: "Database" },
+  6380: { name: "Redis Sentinel / TLS", category: "Database" },
+  6443: { name: "Kubernetes API Server", category: "Container / Runtime" },
+  7000: { name: "Cassandra / Redis Cluster", category: "Database" },
+  7001: { name: "Cassandra Storage", category: "Database" },
+  8000: { name: "HTTP Alternate / Django", category: "Web & App" },
+  8001: { name: "Kong API Gateway", category: "Web & App" },
+  8006: { name: "Proxmox VE Web Management", category: "Virtualization" },
+  8080: { name: "HTTP Alternate / Tomcat", category: "Web & App" },
+  8081: { name: "Nexus / Web Service", category: "Web & App" },
+  8082: { name: "Microservice Web", category: "Web & App" },
+  8083: { name: "Microservice App", category: "Web & App" },
+  8084: { name: "Microservice API", category: "Web & App" },
+  8085: { name: "Microservice Gateway", category: "Web & App" },
+  8086: { name: "InfluxDB Time-Series", category: "Database" },
+  8088: { name: "Hadoop / REST Service", category: "Web & App" },
+  8090: { name: "Confluence / Web App", category: "Web & App" },
+  8443: { name: "HTTPS Alternate", category: "Web & App" },
+  8500: { name: "HashiCorp Consul", category: "Service Mesh" },
+  8888: { name: "Jupyter / Web App", category: "Web & App" },
+  9000: { name: "MinIO S3 / Portainer", category: "Storage & Container" },
+  9001: { name: "MinIO Console / Supervisor", category: "Monitoring & Storage" },
+  9042: { name: "Cassandra Native Client", category: "Database" },
+  9090: { name: "Cockpit / Prometheus", category: "Monitoring" },
+  9091: { name: "Prometheus Pushgateway", category: "Monitoring" },
+  9092: { name: "Apache Kafka", category: "Message Queue" },
+  9100: { name: "Prometheus Node Exporter", category: "Monitoring" },
+  9200: { name: "Elasticsearch REST API", category: "Search & Database" },
+  9300: { name: "Elasticsearch Transport", category: "Search & Database" },
+  9411: { name: "Zipkin APM Tracing", category: "Monitoring" },
+  9999: { name: "Admin Diagnostic Service", category: "Admin" },
+  10000: { name: "Webmin Server Admin", category: "System Admin" },
+  10050: { name: "Zabbix Agent", category: "Monitoring" },
+  10051: { name: "Zabbix Server", category: "Monitoring" },
+  10250: { name: "Kubernetes Kubelet", category: "Container / Runtime" },
+  11211: { name: "Memcached In-Memory", category: "Database" },
+  15672: { name: "RabbitMQ Management Web", category: "Message Queue" },
+  19999: { name: "Netdata Monitoring", category: "Monitoring" },
+  27017: { name: "MongoDB Database", category: "Database" },
+  27018: { name: "MongoDB Shard", category: "Database" },
+  28017: { name: "MongoDB Web Admin", category: "Database" },
+  50000: { name: "SAP / IBM DB2", category: "Enterprise Database" },
+  60022: { name: "SSH Alternate (60022)", category: "Remote Access" }
+};
+
+function identifyServiceByPort(port: number, processHint?: string): { name: string; category: string } {
+  const pLower = (processHint || "").toLowerCase().trim();
+
+  if (pLower) {
+    if (pLower.includes("nginx")) return { name: `Nginx Web Server (${processHint})`, category: "Web & App" };
+    if (pLower.includes("apache") || pLower.includes("httpd")) return { name: `Apache Web (${processHint})`, category: "Web & App" };
+    if (pLower.includes("mysql") || pLower.includes("mariadb")) return { name: `MySQL / MariaDB (${processHint})`, category: "Database" };
+    if (pLower.includes("postgres")) return { name: `PostgreSQL (${processHint})`, category: "Database" };
+    if (pLower.includes("redis")) return { name: `Redis Cache (${processHint})`, category: "Database" };
+    if (pLower.includes("mongo")) return { name: `MongoDB (${processHint})`, category: "Database" };
+    if (pLower.includes("docker")) return { name: `Docker Container Proxy`, category: "Container / Runtime" };
+    if (pLower.includes("sshd") || pLower === "ssh") return { name: `SSH Remote Access (${processHint})`, category: "Remote Access" };
+    if (pLower.includes("zabbix")) return { name: `Zabbix Agent (${processHint})`, category: "Monitoring" };
+    if (pLower.includes("node")) return { name: `Node.js App (${processHint})`, category: "Web & App" };
+    if (pLower.includes("python")) return { name: `Python Web / API (${processHint})`, category: "Web & App" };
+    if (pLower.includes("java")) return { name: `Java App (${processHint})`, category: "Enterprise App" };
+    if (pLower.includes("php")) return { name: `PHP-FPM (${processHint})`, category: "Web & App" };
+    if (pLower.includes("caddy")) return { name: `Caddy Web (${processHint})`, category: "Web & App" };
+    if (pLower.includes("traefik") || pLower.includes("envoy")) return { name: `Proxy Gateway (${processHint})`, category: "Web & App" };
+    if (pLower.includes("influx")) return { name: `InfluxDB (${processHint})`, category: "Database" };
+    if (pLower.includes("grafana")) return { name: `Grafana Dashboard (${processHint})`, category: "Monitoring" };
+    if (pLower.includes("prom")) return { name: `Prometheus Service (${processHint})`, category: "Monitoring" };
+  }
+
+  if (KNOWN_PORT_DICTIONARY[port]) {
+    return KNOWN_PORT_DICTIONARY[port];
+  }
+
+  if (processHint) {
+    return { name: `${processHint}`, category: port < 1024 ? "System Service" : "Custom Service" };
+  }
+
+  return {
+    name: `TCP Port ${port}`,
+    category: port < 1024 ? "System Service" : "Custom Service"
+  };
+}
+
+async function getSshListeningPorts(host: string, port: number, user: string, pass: string): Promise<Map<number, string>> {
+  const map = new Map<number, string>();
+  try {
+    const cmd = "ss -tulpn 2>/dev/null || netstat -tulpn 2>/dev/null || lsof -iTCP -sTCP:LISTEN -P -n 2>/dev/null";
+    const { stdout } = await execSshCommand(host, port, user, pass, cmd, 4000);
+    const lines = (stdout || "").split("\n");
+    for (const line of lines) {
+      const trimmed = line.trim();
+      if (!trimmed || trimmed.startsWith("Active") || trimmed.startsWith("Proto") || trimmed.startsWith("Netid") || trimmed.startsWith("COMMAND")) continue;
+
+      let procName = "";
+      const procMatch = trimmed.match(/users:\(\("([^"]+)"|(\d+)\/([^\s:]+)|^\s*([^\s]+)\s+\d+.*LISTEN/i);
+      if (procMatch) {
+        procName = (procMatch[1] || procMatch[3] || procMatch[4] || "").trim();
+      }
+
+      // Extract port numbers from local address
+      const addrMatch = trimmed.match(/(?:0\.0\.0\.0|127\.0\.0\.1|\[::\]|\*|:::?):(\d{1,5})/);
+      if (addrMatch && addrMatch[1]) {
+        const p = parseInt(addrMatch[1], 10);
+        if (p > 0 && p <= 65535) {
+          map.set(p, procName || map.get(p) || "");
+        }
+      }
+    }
+  } catch (_) {}
+  return map;
+}
 
 async function scanServerPorts(server: Server): Promise<Server> {
   const cleanHost = String(server.ip || "127.0.0.1").split(":")[0].trim();
   const ping = await pingHostDetails(cleanHost);
+
+  // 1. Check SSH listening sockets directly on host if credentials exist
+  const sshPort = Number(server.details?.sshPort || (server.details as any)?.ssh_port || 22);
+  const sshUser = server.details?.sshUsername || server.details?.sshUser || server.credentials?.username || "root";
+  const sshPass = server.details?.sshPassword || server.details?.sshPass || server.credentials?.password || "";
   
-  const portsToScan = [...COMMON_PORTS];
-  const customSshPort = Number(server.details?.sshPort || (server.details as any)?.ssh_port);
-  if (customSshPort && !portsToScan.some(p => p.port === customSshPort)) {
-    portsToScan.push({ port: customSshPort, name: `Custom SSH (Port ${customSshPort})`, category: "Remote Access" });
-  }
-  const customRdpPort = Number(server.details?.rdpPort || (server.details as any)?.rdp_port);
-  if (customRdpPort && !portsToScan.some(p => p.port === customRdpPort)) {
-    portsToScan.push({ port: customRdpPort, name: `Custom RDP (Port ${customRdpPort})`, category: "Remote Access" });
+  let sshListeningMap = new Map<number, string>();
+  if (sshUser && sshPass) {
+    sshListeningMap = await getSshListeningPorts(cleanHost, sshPort, sshUser, sshPass);
   }
 
-  const probeSinglePort = (portObj: { port: number; name: string; category: string }): Promise<{ port: number; name: string; category: string; latency: number; status: "active" } | null> => {
+  // 2. Build complete list of candidate ports to scan
+  const candidatePortSet = new Set<number>();
+
+  // Add all well-known dictionary ports
+  Object.keys(KNOWN_PORT_DICTIONARY).forEach(p => candidatePortSet.add(Number(p)));
+
+  // Add all ports found via SSH ss/netstat
+  for (const p of sshListeningMap.keys()) {
+    candidatePortSet.add(p);
+  }
+
+  // Add custom configured ports
+  if (sshPort) candidatePortSet.add(sshPort);
+  const customRdpPort = Number(server.details?.rdpPort || (server.details as any)?.rdp_port);
+  if (customRdpPort) candidatePortSet.add(customRdpPort);
+  const customZabbixPort = Number(server.details?.zabbixPort || (server.details as any)?.zabbix_port);
+  if (customZabbixPort) candidatePortSet.add(customZabbixPort);
+
+  // Add any previously detected ports
+  if (Array.isArray(server.detectedServices)) {
+    server.detectedServices.forEach(s => {
+      if (s.port && s.port > 0) candidatePortSet.add(s.port);
+    });
+  }
+
+  const allCandidatePorts = Array.from(candidatePortSet).filter(p => p > 0 && p <= 65535);
+
+  // 3. Fast Concurrent TCP Socket Probe
+  const probePort = (portNum: number): Promise<{ port: number; name: string; category: string; latency: number; status: "active" } | null> => {
     return new Promise((resolve) => {
       const start = Date.now();
-      const socket = net.createConnection({ host: cleanHost, port: portObj.port, timeout: 2000 }, () => {
+      const socket = net.createConnection({ host: cleanHost, port: portNum, timeout: 800 }, () => {
         const latency = Date.now() - start;
         socket.destroy();
-        resolve({ port: portObj.port, name: portObj.name, category: portObj.category, latency: Math.max(1, latency), status: "active" });
+        const procHint = sshListeningMap.get(portNum);
+        const info = identifyServiceByPort(portNum, procHint);
+        resolve({
+          port: portNum,
+          name: info.name,
+          category: info.category,
+          latency: Math.max(1, latency),
+          status: "active"
+        });
       });
+
       socket.on("error", () => {
         socket.destroy();
-        resolve(null);
+        // If socket refused externally but confirmed listening locally via SSH, still include it
+        if (sshListeningMap.has(portNum)) {
+          const procHint = sshListeningMap.get(portNum);
+          const info = identifyServiceByPort(portNum, procHint);
+          resolve({
+            port: portNum,
+            name: info.name,
+            category: info.category,
+            latency: 1,
+            status: "active"
+          });
+        } else {
+          resolve(null);
+        }
       });
+
       socket.on("timeout", () => {
         socket.destroy();
-        resolve(null);
+        if (sshListeningMap.has(portNum)) {
+          const procHint = sshListeningMap.get(portNum);
+          const info = identifyServiceByPort(portNum, procHint);
+          resolve({
+            port: portNum,
+            name: info.name,
+            category: info.category,
+            latency: 1,
+            status: "active"
+          });
+        } else {
+          resolve(null);
+        }
       });
     });
   };
 
-  const results = await Promise.all(portsToScan.map(p => probeSinglePort(p)));
+  // Run in chunks of 30 concurrent socket tests
+  const CHUNK_SIZE = 30;
+  const activeDetectedMap = new Map<number, { port: number; name: string; category: string; latency: number; status: "active" }>();
+
+  for (let i = 0; i < allCandidatePorts.length; i += CHUNK_SIZE) {
+    const chunk = allCandidatePorts.slice(i, i + CHUNK_SIZE);
+    const chunkResults = await Promise.all(chunk.map(p => probePort(p)));
+    for (const res of chunkResults) {
+      if (res && !activeDetectedMap.has(res.port)) {
+        activeDetectedMap.set(res.port, res);
+      }
+    }
+  }
+
+  // 4. Assemble Final Active Services & Ports List
   const activeDetected: any[] = [];
   const activeLabels: string[] = [];
 
@@ -1378,22 +1604,32 @@ async function scanServerPorts(server: Server): Promise<Server> {
       latency: ping.latency || 1,
       status: "active"
     });
-    activeLabels.push(`ICMP Ping (${ping.latency || 1}ms)`);
+    activeLabels.push(`ICMP Ping (${ping.latency || 1} ms)`);
   }
+
+  // Sort detected ports: standard primary ports first, then ascending by port number
+  const sortedPorts = Array.from(activeDetectedMap.values()).sort((a, b) => {
+    const priorityPorts = [22, 3389, 80, 443, 3306, 5432, 6379, 10050];
+    const idxA = priorityPorts.indexOf(a.port);
+    const idxB = priorityPorts.indexOf(b.port);
+    if (idxA !== -1 && idxB !== -1) return idxA - idxB;
+    if (idxA !== -1) return -1;
+    if (idxB !== -1) return 1;
+    return a.port - b.port;
+  });
 
   let isSshOpen = false;
   let isRdpOpen = false;
 
-  for (const item of results) {
-    if (item) {
-      activeDetected.push(item);
-      activeLabels.push(`${item.name} (Port ${item.port})`);
-      if (item.port === 22 || item.port === customSshPort || item.name.toLowerCase().includes("ssh")) {
-        isSshOpen = true;
-      }
-      if (item.port === 3389 || item.port === customRdpPort || item.name.toLowerCase().includes("rdp")) {
-        isRdpOpen = true;
-      }
+  for (const item of sortedPorts) {
+    activeDetected.push(item);
+    activeLabels.push(`${item.name} (Port ${item.port})`);
+
+    if (item.port === 22 || item.port === sshPort || item.name.toLowerCase().includes("ssh")) {
+      isSshOpen = true;
+    }
+    if (item.port === 3389 || item.port === customRdpPort || item.name.toLowerCase().includes("rdp")) {
+      isRdpOpen = true;
     }
   }
 
