@@ -9,5 +9,7 @@ coverage/
 data/
 *.sqlite*
 *.tmp*
+*.db
+db.json
 backups/*
 !backups/.gitkeep

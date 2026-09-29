@@ -79,7 +79,8 @@ const DATA_DIR = path.join(process.cwd(), "data");
 if (!fs.existsSync(DATA_DIR)) {
   try { fs.mkdirSync(DATA_DIR, { recursive: true }); } catch (_) {}
 }
-const SEED_DB_FILE = path.join(process.cwd(), "db.json");
+const SEED_DB_FILE = path.join(process.cwd(), "db.seed.json");
+const FALLBACK_SEED = path.join(process.cwd(), "db.json");
 const DB_FILE = process.env.DB_PATH || path.join(DATA_DIR, "runtime_db.json");
 
 const backupService = new BackupService();
@@ -565,32 +566,22 @@ function getDB(): DBState {
   if (memoryDB) return memoryDB;
   try {
     let sourceContent: string | null = null;
-    let targetFile = DB_FILE;
 
-    // Check both DB_FILE (runtime data) and SEED_DB_FILE (db.json)
-    if (fs.existsSync(SEED_DB_FILE) && fs.existsSync(DB_FILE)) {
-      try {
-        const seedData = JSON.parse(fs.readFileSync(SEED_DB_FILE, "utf-8"));
-        const runtimeData = JSON.parse(fs.readFileSync(DB_FILE, "utf-8"));
-        const seedCount = Array.isArray(seedData.servers) ? seedData.servers.length : 0;
-        const runtimeCount = Array.isArray(runtimeData.servers) ? runtimeData.servers.length : 0;
-
-        // If root db.json has more servers/data than runtime_db.json, prioritize db.json
-        if (seedCount >= runtimeCount && seedCount > 0) {
-          sourceContent = fs.readFileSync(SEED_DB_FILE, "utf-8");
-          try { fs.writeFileSync(DB_FILE, sourceContent, "utf-8"); } catch (_) {}
-          targetFile = SEED_DB_FILE;
-        } else {
-          sourceContent = fs.readFileSync(DB_FILE, "utf-8");
-        }
-      } catch (_) {
-        sourceContent = fs.readFileSync(DB_FILE, "utf-8");
-      }
-    } else if (fs.existsSync(DB_FILE)) {
+    // 1. Primary: If data/runtime_db.json exists, ALWAYS use it (Persistent user data)
+    if (fs.existsSync(DB_FILE)) {
       sourceContent = fs.readFileSync(DB_FILE, "utf-8");
-    } else if (fs.existsSync(SEED_DB_FILE)) {
-      sourceContent = fs.readFileSync(SEED_DB_FILE, "utf-8");
-      try { fs.writeFileSync(DB_FILE, sourceContent, "utf-8"); } catch (_) {}
+    } 
+    // 2. Fresh clone fallback: Only when data/runtime_db.json doesn't exist yet, copy initial seed
+    else {
+      const seedToUse = fs.existsSync(SEED_DB_FILE) ? SEED_DB_FILE : (fs.existsSync(FALLBACK_SEED) ? FALLBACK_SEED : null);
+      if (seedToUse) {
+        sourceContent = fs.readFileSync(seedToUse, "utf-8");
+        try {
+          const parentDir = path.dirname(DB_FILE);
+          if (!fs.existsSync(parentDir)) fs.mkdirSync(parentDir, { recursive: true });
+          fs.writeFileSync(DB_FILE, sourceContent, "utf-8");
+        } catch (_) {}
+      }
     }
 
     if (sourceContent) {
@@ -737,10 +728,8 @@ function saveDBImmediate(data: DBState) {
 
   try {
     const jsonString = JSON.stringify(data, null, 2);
-    // Write to runtime DB file
+    // Write ONLY to isolated runtime DB file in data/ (ignored by Git)
     fs.writeFileSync(DB_FILE, jsonString, "utf-8");
-    // Also write to seed DB file
-    fs.writeFileSync(SEED_DB_FILE, jsonString, "utf-8");
   } catch (err) {
     console.error("Error writing database file:", err);
   }

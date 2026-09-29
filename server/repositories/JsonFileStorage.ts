@@ -5,7 +5,19 @@ export class JsonFileStorage {
   private dbPath: string;
 
   constructor(dbPath?: string) {
-    this.dbPath = dbPath || path.join(process.cwd(), "db.json");
+    const dataDir = path.join(process.cwd(), "data");
+    if (!fs.existsSync(dataDir)) {
+      try { fs.mkdirSync(dataDir, { recursive: true }); } catch (_) {}
+    }
+    this.dbPath = dbPath || process.env.DB_PATH || path.join(dataDir, "runtime_db.json");
+    if (!fs.existsSync(this.dbPath)) {
+      const seed = path.join(process.cwd(), "db.seed.json");
+      const fallback = path.join(process.cwd(), "db.json");
+      const seedToUse = fs.existsSync(seed) ? seed : (fs.existsSync(fallback) ? fallback : null);
+      if (seedToUse) {
+        try { fs.copyFileSync(seedToUse, this.dbPath); } catch (_) {}
+      }
+    }
   }
 
   public readData(): any {

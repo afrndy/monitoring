@@ -80,49 +80,18 @@ export class DatabaseService {
     if (!this.sqliteDb) return;
     try {
       const row = this.sqliteDb.prepare("SELECT value FROM kv_store WHERE key = 'app_data'").get();
-      let sqliteServerCount = 0;
-      if (row && row.value) {
-        try {
-          const parsed = JSON.parse(row.value);
-          sqliteServerCount = Array.isArray(parsed.servers) ? parsed.servers.length : 0;
-        } catch (_) {}
-      }
-
-      let bestSourcePath: string | null = null;
-      let maxServers = sqliteServerCount;
-
-      if (fs.existsSync(this.seedPath)) {
-        try {
-          const raw = fs.readFileSync(this.seedPath, "utf8");
-          const parsed = JSON.parse(raw);
-          const count = Array.isArray(parsed.servers) ? parsed.servers.length : 0;
-          if (count > maxServers) {
-            maxServers = count;
-            bestSourcePath = this.seedPath;
-          }
-        } catch (_) {}
-      }
-
-      if (fs.existsSync(this.dbPath)) {
-        try {
-          const raw = fs.readFileSync(this.dbPath, "utf8");
-          const parsed = JSON.parse(raw);
-          const count = Array.isArray(parsed.servers) ? parsed.servers.length : 0;
-          if (count > maxServers) {
-            maxServers = count;
-            bestSourcePath = this.dbPath;
-          }
-        } catch (_) {}
-      }
-
-      if (!row || bestSourcePath) {
-        const sourcePath = bestSourcePath || (fs.existsSync(this.dbPath) ? this.dbPath : (fs.existsSync(this.seedPath) ? this.seedPath : null));
+      if (!row) {
+        // Fresh database initialization: load from runtime_db.json or db.seed.json or db.json
+        const seedPath = fs.existsSync(path.join(process.cwd(), "db.seed.json")) 
+          ? path.join(process.cwd(), "db.seed.json") 
+          : this.seedPath;
+        const sourcePath = fs.existsSync(this.dbPath) ? this.dbPath : (fs.existsSync(seedPath) ? seedPath : null);
         if (sourcePath) {
-          console.log(`[DB] Migrating data from ${sourcePath} to SQLite (servers: ${maxServers})...`);
+          console.log(`[DB] Initializing SQLite from ${sourcePath}...`);
           const rawJson = fs.readFileSync(sourcePath, "utf8");
           const parsed = JSON.parse(rawJson);
           this.sqliteDb.prepare("INSERT OR REPLACE INTO kv_store (key, value) VALUES ('app_data', ?)").run(JSON.stringify(parsed));
-          console.log("[DB] Migration to SQLite completed successfully!");
+          console.log("[DB] SQLite initialized successfully!");
         }
       }
     } catch (e) {
