@@ -37,6 +37,85 @@ export interface GuacamoleRdpViewportProps {
   currentLanguage?: string;
 }
 
+function getKeysymFromEvent(e: KeyboardEvent): number | null {
+  const key = e.key;
+  const code = e.code;
+
+  if (code.startsWith("Numpad")) {
+    switch (code) {
+      case "Numpad0": return 0xFFB0;
+      case "Numpad1": return 0xFFB1;
+      case "Numpad2": return 0xFFB2;
+      case "Numpad3": return 0xFFB3;
+      case "Numpad4": return 0xFFB4;
+      case "Numpad5": return 0xFFB5;
+      case "Numpad6": return 0xFFB6;
+      case "Numpad7": return 0xFFB7;
+      case "Numpad8": return 0xFFB8;
+      case "Numpad9": return 0xFFB9;
+      case "NumpadAdd": return 0xFFAB;
+      case "NumpadSubtract": return 0xFFAD;
+      case "NumpadMultiply": return 0xFFAA;
+      case "NumpadDivide": return 0xFFAF;
+      case "NumpadEnter": return 0xFF8D;
+      case "NumpadDecimal": return 0xFFAE;
+    }
+  }
+
+  switch (key) {
+    case "Backspace": return 0xFF08;
+    case "Tab": return 0xFF09;
+    case "Enter": return 0xFF0D;
+    case "Escape": return 0xFF1B;
+    case "Delete": return 0xFFFF;
+    case "Home": return 0xFF50;
+    case "ArrowLeft": return 0xFF51;
+    case "ArrowUp": return 0xFF52;
+    case "ArrowRight": return 0xFF53;
+    case "ArrowDown": return 0xFF54;
+    case "PageUp": return 0xFF55;
+    case "PageDown": return 0xFF56;
+    case "End": return 0xFF57;
+    case "Insert": return 0xFF63;
+    case "ContextMenu": return 0xFF67;
+    case "CapsLock": return 0xFFE5;
+    case "NumLock": return 0xFF7F;
+    case "ScrollLock": return 0xFF14;
+    case "Pause": return 0xFF13;
+    case "F1": return 0xFFBE;
+    case "F2": return 0xFFBF;
+    case "F3": return 0xFFC0;
+    case "F4": return 0xFFC1;
+    case "F5": return 0xFFC2;
+    case "F6": return 0xFFC3;
+    case "F7": return 0xFFC4;
+    case "F8": return 0xFFC5;
+    case "F9": return 0xFFC6;
+    case "F10": return 0xFFC7;
+    case "F11": return 0xFFC8;
+    case "F12": return 0xFFC9;
+    case "Shift":
+      return code === "ShiftRight" ? 0xFFE2 : 0xFFE1;
+    case "Control":
+      return code === "ControlRight" ? 0xFFE4 : 0xFFE3;
+    case "Alt":
+      return code === "AltRight" ? 0xFFEA : 0xFFE9;
+    case "AltGraph":
+      return 0xFE03;
+    case "Meta":
+    case "OS":
+      return code === "MetaRight" || code === "OSRight" ? 0xFFEC : 0xFFEB;
+  }
+
+  if (key.length === 1) {
+    const cp = key.codePointAt(0) || key.charCodeAt(0);
+    if (cp <= 0x00FF) return cp;
+    return 0x01000000 | cp;
+  }
+
+  return null;
+}
+
 export const GuacamoleRdpViewport: React.FC<GuacamoleRdpViewportProps> = ({ 
   server, 
   username = "Administrator", 
@@ -54,7 +133,7 @@ export const GuacamoleRdpViewport: React.FC<GuacamoleRdpViewportProps> = ({
   const containerRef = useRef<HTMLDivElement | null>(null);
   const clientRef = useRef<any>(null);
   const tunnelRef = useRef<any>(null);
-  const keyboardRef = useRef<any>(null);
+  const pressedKeysRef = useRef<Set<number>>(new Set());
   const pingTimerRef = useRef<any>(null);
   const resizeDebounceRef = useRef<any>(null);
 
@@ -395,50 +474,6 @@ export const GuacamoleRdpViewport: React.FC<GuacamoleRdpViewportProps> = ({
       });
       container.addEventListener("mouseup", sendExactMouse);
 
-      // Listen on document to reliably intercept all keystrokes while active
-      const keyboard = new Guacamole.Keyboard(document);
-      keyboardRef.current = keyboard;
-
-      keyboard.onkeydown = (keysym: number) => {
-        // If user is actively typing in a modal textarea or form input, let browser handle it
-        const activeEl = document.activeElement;
-        if (activeEl && (
-          (activeEl.tagName === "INPUT" && activeEl.id !== "rdp-hidden-input") || 
-          activeEl.tagName === "TEXTAREA" || 
-          activeEl.getAttribute("contenteditable") === "true"
-        )) {
-          return true;
-        }
-
-        if (clientRef.current) {
-          clientRef.current.sendKeyEvent(1, keysym);
-        }
-        return false;
-      };
-
-      keyboard.onkeyup = (keysym: number) => {
-        const activeEl = document.activeElement;
-        if (activeEl && (
-          (activeEl.tagName === "INPUT" && activeEl.id !== "rdp-hidden-input") || 
-          activeEl.tagName === "TEXTAREA" || 
-          activeEl.getAttribute("contenteditable") === "true"
-        )) {
-          return true;
-        }
-
-        if (clientRef.current) {
-          clientRef.current.sendKeyEvent(0, keysym);
-        }
-        return false;
-      };
-
-      const handleBlur = () => {
-        if (keyboardRef.current && typeof keyboardRef.current.reset === "function") {
-          keyboardRef.current.reset();
-        }
-      };
-      window.addEventListener("blur", handleBlur);
-
       tunnel.onerror = (error: any) => {
         console.error("[GUAC TUNNEL ERROR]", error);
         setAuthFailed(true);
@@ -508,6 +543,73 @@ export const GuacamoleRdpViewport: React.FC<GuacamoleRdpViewportProps> = ({
     }
   }, [server, cleanIp, username, password, domain, scaleDisplay]);
 
+  // Global High-Performance DOM3 Keyboard Event Capturing
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      const activeEl = document.activeElement;
+      if (activeEl && (
+        activeEl.tagName === "INPUT" ||
+        activeEl.tagName === "TEXTAREA" ||
+        activeEl.getAttribute("contenteditable") === "true"
+      )) {
+        return;
+      }
+
+      if (!clientRef.current) return;
+
+      const keysym = getKeysymFromEvent(e);
+      if (keysym !== null) {
+        e.preventDefault();
+        e.stopPropagation();
+        pressedKeysRef.current.add(keysym);
+        clientRef.current.sendKeyEvent(1, keysym);
+      }
+    };
+
+    const handleKeyUp = (e: KeyboardEvent) => {
+      const activeEl = document.activeElement;
+      if (activeEl && (
+        activeEl.tagName === "INPUT" ||
+        activeEl.tagName === "TEXTAREA" ||
+        activeEl.getAttribute("contenteditable") === "true"
+      )) {
+        return;
+      }
+
+      if (!clientRef.current) return;
+
+      const keysym = getKeysymFromEvent(e);
+      if (keysym !== null) {
+        e.preventDefault();
+        e.stopPropagation();
+        pressedKeysRef.current.delete(keysym);
+        clientRef.current.sendKeyEvent(0, keysym);
+      }
+    };
+
+    const releaseAllKeys = () => {
+      if (clientRef.current && pressedKeysRef.current.size > 0) {
+        pressedKeysRef.current.forEach((keysym) => {
+          try {
+            clientRef.current.sendKeyEvent(0, keysym);
+          } catch (_) {}
+        });
+        pressedKeysRef.current.clear();
+      }
+    };
+
+    window.addEventListener("keydown", handleKeyDown, true);
+    window.addEventListener("keyup", handleKeyUp, true);
+    window.addEventListener("blur", releaseAllKeys);
+
+    return () => {
+      window.removeEventListener("keydown", handleKeyDown, true);
+      window.removeEventListener("keyup", handleKeyUp, true);
+      window.removeEventListener("blur", releaseAllKeys);
+      releaseAllKeys();
+    };
+  }, []);
+
   useEffect(() => {
     connectGuacamoleRdp();
     return () => {
@@ -516,14 +618,13 @@ export const GuacamoleRdpViewport: React.FC<GuacamoleRdpViewportProps> = ({
         clearInterval(pingTimerRef.current);
         pingTimerRef.current = null;
       }
-      if (keyboardRef.current) {
-        try {
-          keyboardRef.current.onkeydown = null;
-          keyboardRef.current.onkeyup = null;
-          if (typeof keyboardRef.current.reset === "function") {
-            keyboardRef.current.reset();
-          }
-        } catch (_) {}
+      if (clientRef.current && pressedKeysRef.current.size > 0) {
+        pressedKeysRef.current.forEach((keysym) => {
+          try {
+            clientRef.current.sendKeyEvent(0, keysym);
+          } catch (_) {}
+        });
+        pressedKeysRef.current.clear();
       }
       if (clientRef.current) {
         try { clientRef.current.disconnect(); } catch (_) {}
