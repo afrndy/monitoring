@@ -486,6 +486,67 @@ function pruneLogsPerServer(logs: ServerLog[], maxPerServer: number = 100, maxTo
   return result.slice(0, maxTotal);
 }
 
+function tryRecoverDataFromAnySource(parsed: DBState): boolean {
+  if (parsed.servers && Array.isArray(parsed.servers) && parsed.servers.length > 0) return false;
+
+  const candidateFiles: string[] = [];
+
+  // 1. Check backups directory and data/backups directory (sorted newest first)
+  const backupDirs = [
+    path.join(process.cwd(), "backups"),
+    path.join(process.cwd(), "data", "backups"),
+    path.join(process.cwd(), "data")
+  ];
+
+  for (const bDir of backupDirs) {
+    if (fs.existsSync(bDir)) {
+      try {
+        const files = fs.readdirSync(bDir)
+          .filter(f => f.endsWith(".json") || f.endsWith(".bak"))
+          .map(f => path.join(bDir, f))
+          .sort((a, b) => {
+            try { return fs.statSync(b).mtimeMs - fs.statSync(a).mtimeMs; } catch { return 0; }
+          });
+        candidateFiles.push(...files);
+      } catch (_) {}
+    }
+  }
+
+  // 2. Check root fallback files
+  candidateFiles.push(
+    path.join(process.cwd(), "db.json"),
+    path.join(process.cwd(), "db.bak"),
+    path.join(process.cwd(), "data", "db_persistent_backup.json"),
+    path.join(process.cwd(), "data", "backup.json")
+  );
+
+  for (const file of candidateFiles) {
+    // Avoid reading the empty current runtime DB file
+    if (!fs.existsSync(file) || file === DB_FILE) continue;
+    try {
+      const content = fs.readFileSync(file, "utf-8");
+      if (!content || !content.includes('"servers"')) continue;
+      const backupData = JSON.parse(content);
+      if (backupData && backupData.servers && Array.isArray(backupData.servers) && backupData.servers.length > 0) {
+        console.log(`[AUTO RECOVERY] Successfully recovered ${backupData.servers.length} servers from ${file}!`);
+        parsed.servers = backupData.servers;
+        if (backupData.groups && Array.isArray(backupData.groups) && backupData.groups.length > 0) {
+          parsed.groups = backupData.groups;
+        }
+        if (backupData.crons && Array.isArray(backupData.crons) && backupData.crons.length > 0) {
+          parsed.crons = backupData.crons;
+        }
+        if (backupData.downtimeHistories && Array.isArray(backupData.downtimeHistories) && backupData.downtimeHistories.length > 0) {
+          parsed.downtimeHistories = backupData.downtimeHistories;
+        }
+        return true;
+      }
+    } catch (_) {}
+  }
+
+  return false;
+}
+
 function getDB(): DBState {
   if (memoryDB) return memoryDB;
   try {
@@ -516,8 +577,17 @@ function getDB(): DBState {
       if (!parsed.groups) parsed.groups = [];
       if (!parsed.users) parsed.users = [];
       if (!parsed.operatingSystems) parsed.operatingSystems = [];
+      if (!parsed.servers) parsed.servers = [];
       
       let needsSave = false;
+
+      // Auto-recover servers if current runtime database is empty but previous backups/db.json exist
+      if (!parsed.servers || parsed.servers.length === 0) {
+        const recovered = tryRecoverDataFromAnySource(parsed);
+        if (recovered) {
+          needsSave = true;
+        }
+      }
 
       if (!parsed.settings) {
         parsed.settings = DEFAULT_SETTINGS;
@@ -627,6 +697,9 @@ function getDB(): DBState {
     downtimeHistories: [],
     settings: DEFAULT_SETTINGS
   };
+
+  tryRecoverDataFromAnySource(initialDB);
+
   memoryDB = initialDB;
   saveDB(initialDB, true);
   return initialDB;
@@ -1247,6 +1320,20 @@ app.put("/api/servers/:id", optionalAuth, (req, res) => {
   } catch (err: any) {
     console.error("[PUT /api/servers ERROR]", err);
     return res.status(500).json({ error: err.message || "Failed to update server" });
+  }
+});
+
+app.post("/api/system/recover-servers", optionalAuth, (req, res) => {
+  try {
+    const data = getDB();
+    const recovered = tryRecoverDataFromAnySource(data);
+    if (recovered) {
+      saveDB(data, true);
+      return res.json({ success: true, message: `Berhasil memulihkan ${data.servers.length} server dari arsip backup.`, count: data.servers.length, servers: data.servers });
+    }
+    return res.json({ success: false, message: "Tidak ada data backup server yang ditemukan.", count: data.servers?.length || 0, servers: data.servers || [] });
+  } catch (err: any) {
+    return res.status(500).json({ success: false, error: err.message });
   }
 });
 
