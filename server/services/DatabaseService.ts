@@ -200,10 +200,14 @@ export class DatabaseService {
         }
       }
 
-      // Also keep runtime_db.json in data/ synchronized
-      const tempPath = `${this.dbPath}.tmp.${Date.now()}`;
-      fs.writeFileSync(tempPath, jsonStr, "utf8");
-      fs.renameSync(tempPath, this.dbPath);
+      // Direct write to runtime_db.json in data/ directory
+      fs.writeFileSync(this.dbPath, jsonStr, "utf8");
+
+      // Also maintain persistent backup in data directory
+      try {
+        const dataDir = path.dirname(this.dbPath);
+        fs.writeFileSync(path.join(dataDir, "db_persistent_backup.json"), jsonStr, "utf8");
+      } catch (_) {}
 
       this.isWriting = false;
       return true;

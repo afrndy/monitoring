@@ -489,9 +489,23 @@ function pruneLogsPerServer(logs: ServerLog[], maxPerServer: number = 100, maxTo
 function tryRecoverDataFromAnySource(parsed: DBState): boolean {
   if (parsed.servers && Array.isArray(parsed.servers) && parsed.servers.length > 0) return false;
 
+  // 1. Try SQLite storage first
+  try {
+    const sqliteData = oopServerApp.getDatabaseService().getData();
+    if (sqliteData && sqliteData.servers && Array.isArray(sqliteData.servers) && sqliteData.servers.length > 0) {
+      console.log(`[AUTO RECOVERY] Successfully restored ${sqliteData.servers.length} servers from SQLite storage!`);
+      parsed.servers = sqliteData.servers as any;
+      if (sqliteData.groups && Array.isArray(sqliteData.groups) && sqliteData.groups.length > 0) parsed.groups = sqliteData.groups as any;
+      if (sqliteData.users && Array.isArray(sqliteData.users) && sqliteData.users.length > 0) parsed.users = sqliteData.users as any;
+      if (sqliteData.cronJobs && Array.isArray(sqliteData.cronJobs) && sqliteData.cronJobs.length > 0) parsed.crons = sqliteData.cronJobs as any;
+      if (sqliteData.downtimeHistory && Array.isArray(sqliteData.downtimeHistory) && sqliteData.downtimeHistory.length > 0) parsed.downtimeHistories = sqliteData.downtimeHistory as any;
+      return true;
+    }
+  } catch (_) {}
+
   const candidateFiles: string[] = [];
 
-  // 1. Check known explicit file paths
+  // 2. Check known explicit file paths
   const explicitPaths = [
     path.join(process.cwd(), "data", "db_persistent_backup.json"),
     path.join(process.cwd(), "backups", "db-snapshot-latest.json"),
@@ -510,7 +524,7 @@ function tryRecoverDataFromAnySource(parsed: DBState): boolean {
     }
   }
 
-  // 2. Scan backups directory, data/backups directory, and data directory (sorted newest first)
+  // 3. Scan backups directory, data/backups directory, and data directory (sorted newest first)
   const scanDirs = [
     path.join(process.cwd(), "backups"),
     path.join(process.cwd(), "data", "backups"),
@@ -736,9 +750,22 @@ function saveDBImmediate(data: DBState) {
   }
 
   try {
+    const parentDir = path.dirname(DB_FILE);
+    if (!fs.existsSync(parentDir)) {
+      fs.mkdirSync(parentDir, { recursive: true });
+    }
     const jsonString = JSON.stringify(data, null, 2);
-    // Write ONLY to isolated runtime DB file in data/ (ignored by Git)
+    // 1. Write to primary runtime DB file in data/
     fs.writeFileSync(DB_FILE, jsonString, "utf-8");
+
+    // 2. Write to persistent backup files inside data/ and backups/
+    try {
+      fs.writeFileSync(path.join(parentDir, "db_persistent_backup.json"), jsonString, "utf-8");
+      const backupDir = path.join(process.cwd(), "backups");
+      if (!fs.existsSync(backupDir)) fs.mkdirSync(backupDir, { recursive: true });
+      fs.writeFileSync(path.join(backupDir, "db-snapshot-latest.json"), jsonString, "utf-8");
+      fs.writeFileSync(path.join(parentDir, "backups", "db-snapshot-latest.json"), jsonString, "utf-8");
+    } catch (_) {}
   } catch (err) {
     console.error("Error writing database file:", err);
   }
