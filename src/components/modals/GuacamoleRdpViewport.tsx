@@ -173,10 +173,13 @@ export const GuacamoleRdpViewport: React.FC<GuacamoleRdpViewportProps> = ({
     setIsTextInputOpen(false);
   };
 
-  const sendShortcut = (combo: "cad" | "win" | "win_r" | "win_d" | "taskmgr") => {
+  const sendShortcut = (combo: "cad" | "win" | "win_r" | "win_d" | "taskmgr" | "f5") => {
     if (!clientRef.current) return;
     try {
-      if (combo === "cad") {
+      if (combo === "f5") {
+        clientRef.current.sendKeyEvent(1, 0xFFC2); // F5
+        setTimeout(() => clientRef.current.sendKeyEvent(0, 0xFFC2), 80);
+      } else if (combo === "cad") {
         clientRef.current.sendKeyEvent(1, 0xFFE3); // Ctrl
         clientRef.current.sendKeyEvent(1, 0xFFE9); // Alt
         clientRef.current.sendKeyEvent(1, 0xFFFF); // Delete
@@ -303,10 +306,9 @@ export const GuacamoleRdpViewport: React.FC<GuacamoleRdpViewportProps> = ({
       const rawPassword = password || "";
       const cleanDomain = String(domain || "").trim();
 
-      const cw = container.clientWidth || window.innerWidth;
-      const ch = container.clientHeight || (window.innerHeight - 45);
-      const screenWidth = Math.max(cw, 1280);
-      const screenHeight = Math.max(ch, 720);
+      // Standard high-definition initial session resolution
+      const screenWidth = 1920;
+      const screenHeight = 1080;
 
       const res = await fetch("/api/v1/rdp-token", {
         method: "POST",
@@ -658,16 +660,6 @@ export const GuacamoleRdpViewport: React.FC<GuacamoleRdpViewportProps> = ({
 
     const observer = new ResizeObserver(() => {
       scaleDisplay();
-      if (resizeDebounceRef.current) clearTimeout(resizeDebounceRef.current);
-      resizeDebounceRef.current = setTimeout(() => {
-        if (container && clientRef.current) {
-          const cw = container.clientWidth;
-          const ch = container.clientHeight;
-          if (cw > 300 && ch > 200) {
-            sendDynamicSize(cw, ch);
-          }
-        }
-      }, 500);
     });
     observer.observe(container);
     window.addEventListener("resize", scaleDisplay);
@@ -676,10 +668,9 @@ export const GuacamoleRdpViewport: React.FC<GuacamoleRdpViewportProps> = ({
 
     return () => {
       observer.disconnect();
-      if (resizeDebounceRef.current) clearTimeout(resizeDebounceRef.current);
       window.removeEventListener("resize", scaleDisplay);
     };
-  }, [scaleDisplay, sendDynamicSize]);
+  }, [scaleDisplay]);
 
   return (
     <div className="flex-1 flex flex-col bg-black overflow-hidden relative select-none font-sans focus:outline-none">
@@ -929,6 +920,14 @@ export const GuacamoleRdpViewport: React.FC<GuacamoleRdpViewportProps> = ({
                   >
                     <span>{isId ? "Tampilkan Desktop" : "Show Desktop"}</span>
                     <span className="text-[10px] text-slate-500 font-mono">Win + D</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => sendShortcut("f5")}
+                    className="w-full text-left px-3 py-2 text-xs text-emerald-300 hover:bg-slate-800 flex items-center justify-between cursor-pointer border-t border-slate-800"
+                  >
+                    <span>{isId ? "Segarkan / Refresh Layar" : "Refresh Screen"}</span>
+                    <span className="text-[10px] text-slate-500 font-mono">F5</span>
                   </button>
                 </div>
               )}

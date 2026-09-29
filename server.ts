@@ -3290,6 +3290,7 @@ app.post("/api/v1/rdp-token", (req, res) => {
           password: String(password),
           domain: String(domain).trim(),
           "ignore-cert": "true",
+          "color-depth": "24",
           width: String(width || 1920),
           height: String(height || 1080),
           dpi: String(dpi || 96),
@@ -3298,7 +3299,10 @@ app.post("/api/v1/rdp-token", (req, res) => {
           "enable-theming": "true",
           "enable-font-smoothing": "true",
           "enable-full-window-drag": "true",
-          "enable-desktop-composition": "true"
+          "enable-desktop-composition": "true",
+          "disable-glyph-caching": "true",
+          "disable-bitmap-caching": "false",
+          "disable-offscreen-caching": "false"
         }
       }
     };
