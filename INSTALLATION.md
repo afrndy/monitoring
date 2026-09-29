@@ -140,28 +140,41 @@ sudo systemctl reload nginx
 
 ---
 
-### 7. Perintah Pengelolaan (Management Commands)
+### 7. Perintah Pengelolaan & Update (Management & Updates)
 
+#### A. Update Aplikasi Otomatis (Rekomendasi 1-Perintah)
 ```bash
-# Cek status aplikasi
-pm2 status
-
-# Lihat live logs output dan error
-npm run pm2:logs
-
-# Restart aplikasi
-npm run pm2:restart
-
-# Stop aplikasi
-npm run pm2:stop
-
-# Update aplikasi secara otomatis (Rekomendasi 1-Perintah):
 chmod +x update.sh
 ./update.sh
+```
 
-# Atau update manual:
+#### B. Update Manual via Git
+```bash
 git pull origin main
 npm install
 npm run build
 pm2 reload server-monitoring
 ```
+
+> [!NOTE]
+> **Keamanan Database Saat Update (`git pull`):**
+> Database aktif aplikasi tersimpan di dalam direktori `data/runtime_db.json` dan SQLite `data/serverguard.sqlite` yang masuk ke dalam `.gitignore`.
+> Saat Anda menjalankan `git pull`, Git **hanya memperbarui kode aplikasi** dan **tidak akan pernah menimpa, mereset, atau menghapus daftar server & konfigurasi lokal** yang sudah Anda buat.
+
+---
+
+### 8. Catatan Migrasi dari Versi Lama (Khusus Upgrade 1x)
+Jika server Anda sebelumnya menjalankan versi lama yang masih melacak `db.json` di Git dan mengalami pesan *“Your local changes to the following files would be overwritten by merge: db.json”*, cukup jalankan 1 kali:
+```bash
+# Salin database lama ke lokasi terisolasi yang aman
+mkdir -p data && cp db.json data/runtime_db.json
+
+# Bersihkan status file db.json lama
+git checkout db.json
+
+# Tarik update terbaru
+git pull origin main
+npm run build
+pm2 reload server-monitoring
+```
+Setelah langkah di atas dijalankan 1 kali, seluruh `git pull` di masa depan akan berjalan otomatis tanpa bentrok.

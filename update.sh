@@ -29,7 +29,13 @@ cd "$WORKDIR"
 echo -e "${BLUE}[1/5] Memeriksa status repositori Git...${NC}"
 git status --short
 
-# Discard changes to seed template if any, preserving data/ directory
+# Auto-migrate legacy db.json to isolated data/ directory if runtime_db.json is not yet created
+if [ -f "db.json" ] && [ ! -f "data/runtime_db.json" ]; then
+  mkdir -p data
+  cp db.json data/runtime_db.json
+fi
+
+# Discard changes to untracked legacy seed template so git pull succeeds seamlessly
 if [ -f "db.json" ]; then
   git checkout -- db.json 2>/dev/null || true
 fi
