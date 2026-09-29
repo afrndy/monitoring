@@ -491,19 +491,40 @@ function tryRecoverDataFromAnySource(parsed: DBState): boolean {
 
   const candidateFiles: string[] = [];
 
-  // 1. Check backups directory and data/backups directory (sorted newest first)
-  const backupDirs = [
-    path.join(process.cwd(), "backups"),
-    path.join(process.cwd(), "data", "backups"),
-    path.join(process.cwd(), "data")
+  // 1. Check known explicit file paths
+  const explicitPaths = [
+    path.join(process.cwd(), "data", "db_persistent_backup.json"),
+    path.join(process.cwd(), "backups", "db-snapshot-latest.json"),
+    path.join(process.cwd(), "data", "backups", "db-snapshot-latest.json"),
+    path.join(process.cwd(), "data", "legacy_root_db.json"),
+    path.join(process.cwd(), "data", "db.json"),
+    path.join(process.cwd(), "data", "backup.json"),
+    path.join(process.cwd(), "data", "runtime_db.json.bak"),
+    path.join(process.cwd(), "db.json"),
+    path.join(process.cwd(), "db.bak")
   ];
 
-  for (const bDir of backupDirs) {
+  for (const p of explicitPaths) {
+    if (fs.existsSync(p) && p !== DB_FILE) {
+      candidateFiles.push(p);
+    }
+  }
+
+  // 2. Scan backups directory, data/backups directory, and data directory (sorted newest first)
+  const scanDirs = [
+    path.join(process.cwd(), "backups"),
+    path.join(process.cwd(), "data", "backups"),
+    path.join(process.cwd(), "data"),
+    process.cwd()
+  ];
+
+  for (const bDir of scanDirs) {
     if (fs.existsSync(bDir)) {
       try {
         const files = fs.readdirSync(bDir)
-          .filter(f => f.endsWith(".json") || f.endsWith(".bak"))
+          .filter(f => (f.endsWith(".json") || f.endsWith(".bak")) && !f.includes("package") && !f.includes("tsconfig") && !f.includes("seed"))
           .map(f => path.join(bDir, f))
+          .filter(f => f !== DB_FILE && !candidateFiles.includes(f))
           .sort((a, b) => {
             try { return fs.statSync(b).mtimeMs - fs.statSync(a).mtimeMs; } catch { return 0; }
           });
@@ -512,23 +533,14 @@ function tryRecoverDataFromAnySource(parsed: DBState): boolean {
     }
   }
 
-  // 2. Check root fallback files
-  candidateFiles.push(
-    path.join(process.cwd(), "db.json"),
-    path.join(process.cwd(), "db.bak"),
-    path.join(process.cwd(), "data", "db_persistent_backup.json"),
-    path.join(process.cwd(), "data", "backup.json")
-  );
-
   for (const file of candidateFiles) {
-    // Avoid reading the empty current runtime DB file
-    if (!fs.existsSync(file) || file === DB_FILE) continue;
+    if (!fs.existsSync(file)) continue;
     try {
       const content = fs.readFileSync(file, "utf-8");
       if (!content || !content.includes('"servers"')) continue;
       const backupData = JSON.parse(content);
       if (backupData && backupData.servers && Array.isArray(backupData.servers) && backupData.servers.length > 0) {
-        console.log(`[AUTO RECOVERY] Successfully recovered ${backupData.servers.length} servers from ${file}!`);
+        console.log(`[AUTO RECOVERY] Successfully restored ${backupData.servers.length} servers from ${file}!`);
         parsed.servers = backupData.servers;
         if (backupData.groups && Array.isArray(backupData.groups) && backupData.groups.length > 0) {
           parsed.groups = backupData.groups;
@@ -1196,7 +1208,13 @@ setInterval(() => {
 // Server REST API Routes
 // -----------------------------------------------------
 app.get("/api/servers", (req, res) => {
-  const servers = (getDB().servers || []).map((s: Server) => {
+  const currentDB = getDB();
+  if (!currentDB.servers || currentDB.servers.length === 0) {
+    if (tryRecoverDataFromAnySource(currentDB)) {
+      saveDB(currentDB, true);
+    }
+  }
+  const servers = (currentDB.servers || []).map((s: Server) => {
     const copy = { ...s };
     if (copy.details && (copy.details.sshPassword || copy.details.sshPass)) {
       copy.details = {
