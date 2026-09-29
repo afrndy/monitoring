@@ -7523,162 +7523,108 @@ remoteapplicationmode:i:0
               )}
 
               {/* Dynamic Parameter form inputs based on selected type */}
-              <div className="p-4 bg-[#21262d] rounded-xl border border-[#30363d] space-y-4">
-                {activeTab !== "nti" && activeTab !== "ups" && (
-                  <div className="flex justify-between items-center border-b border-slate-800/60 pb-2">
-                    <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest block">
-                      Protocol Configuration Parameters
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => handleTestConnection(false)}
-                      disabled={isTesting || !newServerIp || !isValidIPv4(newServerIp)}
-                      className="text-[10px] bg-slate-800 hover:bg-slate-700 disabled:opacity-50 text-indigo-400 font-bold px-3 py-1.5 rounded-lg border border-slate-700/80 transition-all cursor-pointer flex items-center gap-1.5 active:scale-95 shadow-sm disabled:pointer-events-none"
-                    >
-                      {isTesting ? (
-                        <>
-                          <span className="w-2 h-2 rounded-full bg-indigo-500 animate-ping"></span>
-                          <span>Connecting...</span>
-                        </>
-                      ) : (
-                        <span>Test Connection</span>
-                      )}
-                    </button>
-                  </div>
-                )}
-
-                {(activeTab === "nti" || activeTab === "ups") && (
-                  <>
-                    <div className="flex justify-between items-center pb-2 border-b border-slate-800/60">
-                      <span className="text-[10px] font-bold text-amber-400 uppercase tracking-widest block font-mono flex items-center gap-1.5">
+              {(activeTab === "nti" || activeTab === "ups" || (activeTab !== "nti" && activeTab !== "ups" && (newServerType === "zabbix" || newServerType === "zabbix_agent" || newServerType === "snmp"))) && (
+                <div className="p-4 bg-[#21262d] rounded-xl border border-[#30363d] space-y-4">
+                  {(activeTab === "nti" || activeTab === "ups") && (
+                    <>
+                      <div className="flex items-center gap-1.5 pb-2 border-b border-slate-800/60">
                         <span className="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
-                        {activeTab === "ups" ? "UPS POWER SYSTEM SSH TELEMETRY CONNECTION" : "NTI TEMPERATURE SSH TELEMETRY CONNECTION"}
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => handleTestConnection(false)}
-                        disabled={isTesting || !newServerIp || !isValidIPv4(newServerIp)}
-                        className="text-[10px] bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/30 text-amber-400 font-bold px-3 py-1.5 rounded-lg transition-all cursor-pointer flex items-center gap-1.5 active:scale-95 shadow-sm disabled:opacity-50"
-                      >
-                        {isTesting ? (
-                          <>
-                            <span className="w-2 h-2 rounded-full bg-amber-400 animate-ping"></span>
-                            <span>{activeTab === "ups" ? "Testing SSH UPS..." : "Testing SSH NTI..."}</span>
-                          </>
-                        ) : (
-                          <span>{activeTab === "ups" ? "Test Connection UPS (SSH)" : "Test Connection NTI (SSH)"}</span>
-                        )}
-                      </button>
-                    </div>
+                        <span className="text-[10px] font-bold text-amber-400 uppercase tracking-widest font-mono">
+                          {activeTab === "ups" ? "UPS POWER SYSTEM SSH TELEMETRY" : "NTI TEMPERATURE SSH TELEMETRY"}
+                        </span>
+                      </div>
 
-                    <div className="grid grid-cols-2 gap-3 font-sans">
-                      <div className="space-y-1.5">
-                        <label className="text-[11px] text-slate-400 font-semibold block">SSH Username</label>
+                      <div className="grid grid-cols-2 gap-3 font-sans">
+                        <div className="space-y-1.5">
+                          <label className="text-[11px] text-slate-400 font-semibold block">SSH Username</label>
+                          <input
+                            type="text"
+                            required
+                            value={ntiSshUser}
+                            onChange={(e) => {
+                              setNtiSshUser(e.target.value);
+                              setTestResult(null);
+                            }}
+                            className="w-full bg-[#1e1e21] text-slate-200 py-2 px-3 rounded-lg text-xs border border-slate-800 focus:outline-none focus:border-indigo-500"
+                          />
+                        </div>
+                        <div className="space-y-1.5">
+                          <label className="text-[11px] text-slate-400 font-semibold block">SSH Password</label>
+                          <input
+                            type="password"
+                            required
+                            value={ntiSshPass}
+                            onChange={(e) => {
+                              setNtiSshPass(e.target.value);
+                              setTestResult(null);
+                            }}
+                            className="w-full bg-[#1e1e21] text-slate-200 py-2 px-3 rounded-lg text-xs border border-slate-800 focus:outline-none focus:border-indigo-500"
+                          />
+                        </div>
+                      </div>
+
+                      <div className="space-y-1.5 font-sans">
+                        <label className="text-[11px] text-slate-400 font-semibold block">SSH Port</label>
                         <input
-                          type="text"
+                          type="number"
                           required
-                          value={ntiSshUser}
+                          value={ntiSshPort}
                           onChange={(e) => {
-                            setNtiSshUser(e.target.value);
+                            setNtiSshPort(parseInt(e.target.value) || 22);
                             setTestResult(null);
                           }}
                           className="w-full bg-[#1e1e21] text-slate-200 py-2 px-3 rounded-lg text-xs border border-slate-800 focus:outline-none focus:border-indigo-500"
                         />
                       </div>
-                      <div className="space-y-1.5">
-                        <label className="text-[11px] text-slate-400 font-semibold block">SSH Password</label>
-                        <input
-                          type="password"
-                          required
-                          value={ntiSshPass}
-                          onChange={(e) => {
-                            setNtiSshPass(e.target.value);
-                            setTestResult(null);
-                          }}
-                          className="w-full bg-[#1e1e21] text-slate-200 py-2 px-3 rounded-lg text-xs border border-slate-800 focus:outline-none focus:border-indigo-500"
-                        />
-                      </div>
-                    </div>
+                    </>
+                  )}
 
-                    <div className="space-y-1.5 font-sans">
-                      <label className="text-[11px] text-slate-400 font-semibold block">SSH Port</label>
-                      <input
-                        type="number"
+                  {activeTab !== "nti" && activeTab !== "ups" && (newServerType === "zabbix" || newServerType === "zabbix_agent") && (
+                    <div className="space-y-1.5">
+                      <label className="text-[11px] text-slate-400 font-semibold block">Zabbix Port</label>
+                      <input 
+                        type="number" 
                         required
-                        value={ntiSshPort}
+                        value={zabbixPort}
                         onChange={(e) => {
-                          setNtiSshPort(parseInt(e.target.value) || 22);
+                          setZabbixPort(parseInt(e.target.value) || 10050);
                           setTestResult(null);
                         }}
                         className="w-full bg-[#1e1e21] text-slate-200 py-2 px-3 rounded-lg text-xs border border-slate-800 focus:outline-none focus:border-indigo-500"
                       />
                     </div>
-                  </>
-                )}
+                  )}
 
-                {/* Connection Test Result Message */}
-                {testResult && (
-                  <div className={`p-2.5 rounded-xl text-xs flex items-start gap-2 border font-medium ${
-                    testResult.success ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20' : 'bg-rose-500/10 text-rose-400 border-rose-500/20'
-                  }`}>
-                    <span className={`w-1.5 h-1.5 rounded-full mt-1.5 shrink-0 ${
-                      testResult.success ? 'bg-emerald-400' : 'bg-rose-400'
-                    }`}></span>
-                    <span>{testResult.message}</span>
-                  </div>
-                )}
+                  {activeTab !== "nti" && activeTab !== "ups" && newServerType === "snmp" && (
+                    <div className="space-y-1.5">
+                      <label className="text-[11px] text-slate-400 font-semibold block">Community String</label>
+                      <input 
+                        type="text" 
+                        required
+                        value={snmpCommunity}
+                        onChange={(e) => {
+                          setSnmpCommunity(e.target.value);
+                          setTestResult(null);
+                        }}
+                        placeholder="public"
+                        className="w-full bg-[#1e1e21] text-slate-200 py-2 px-3 rounded-lg text-xs border border-slate-800 focus:outline-none focus:border-indigo-500"
+                      />
+                    </div>
+                  )}
+                </div>
+              )}
 
-                {activeTab !== "nti" && activeTab !== "ups" && newServerType === "ping" && (
-                  <div className="space-y-1.5">
-                    <label className="text-[11px] text-slate-400 font-semibold block">Polling Packet Count (Ping)</label>
-                    <input 
-                      type="number" 
-                      min={1} 
-                      max={10} 
-                      required
-                      value={pingPackets}
-                      onChange={(e) => {
-                        setPingPackets(parseInt(e.target.value) || 4);
-                        setTestResult(null);
-                      }}
-                      className="w-full bg-[#1e1e21] text-slate-200 py-2 px-3 rounded-lg text-xs border border-slate-800 focus:outline-none focus:border-indigo-500"
-                    />
-                  </div>
-                )}
-
-                {activeTab !== "nti" && activeTab !== "ups" && (newServerType === "zabbix" || newServerType === "zabbix_agent") && (
-                  <div className="space-y-1.5">
-                    <label className="text-[11px] text-slate-400 font-semibold block">Zabbix Port</label>
-                    <input 
-                      type="number" 
-                      required
-                      value={zabbixPort}
-                      onChange={(e) => {
-                        setZabbixPort(parseInt(e.target.value) || 10050);
-                        setTestResult(null);
-                      }}
-                      className="w-full bg-[#1e1e21] text-slate-200 py-2 px-3 rounded-lg text-xs border border-slate-800 focus:outline-none focus:border-indigo-500"
-                    />
-                  </div>
-                )}
-
-                {activeTab !== "nti" && activeTab !== "ups" && newServerType === "snmp" && (
-                  <div className="space-y-1.5">
-                    <label className="text-[11px] text-slate-400 font-semibold block">Community String</label>
-                    <input 
-                      type="text" 
-                      required
-                      value={snmpCommunity}
-                      onChange={(e) => {
-                        setSnmpCommunity(e.target.value);
-                        setTestResult(null);
-                      }}
-                      placeholder="public"
-                      className="w-full bg-[#1e1e21] text-slate-200 py-2 px-3 rounded-lg text-xs border border-slate-800 focus:outline-none focus:border-indigo-500"
-                    />
-                  </div>
-                )}
-              </div>
+              {/* Connection Test Result Message */}
+              {testResult && (
+                <div className={`p-3 rounded-xl text-xs flex items-start gap-2 border font-medium ${
+                  testResult.success ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20' : 'bg-rose-500/10 text-rose-400 border-rose-500/20'
+                }`}>
+                  <span className={`w-1.5 h-1.5 rounded-full mt-1.5 shrink-0 ${
+                    testResult.success ? 'bg-emerald-400' : 'bg-rose-400'
+                  }`}></span>
+                  <span>{testResult.message}</span>
+                </div>
+              )}
 
               <div className="pt-4 flex items-center justify-between gap-3 border-t border-slate-800/60">
                 <div className="text-[11px]">
@@ -7732,10 +7678,7 @@ remoteapplicationmode:i:0
                           <span>{isId ? "Menguji Koneksi..." : "Testing Connection..."}</span>
                         </>
                       ) : (
-                        <>
-                          <Zap className="w-3.5 h-3.5" />
-                          <span>{testResult ? (isId ? "Uji Ulang Koneksi" : "Retry Connection Test") : (isId ? "Uji Koneksi Dahulu" : "Test Connection First")}</span>
-                        </>
+                        <span>{testResult ? (isId ? "Uji Ulang Koneksi" : "Retry Connection Test") : (isId ? "Uji Koneksi" : "Test Connection")}</span>
                       )}
                     </button>
                   )}
@@ -7948,172 +7891,116 @@ remoteapplicationmode:i:0
               </div>
 
               {/* Dynamic Parameter form inputs based on selected type */}
-              <div className="p-4 bg-[#21262d] rounded-xl border border-[#30363d] space-y-4">
-                {editingServer.monitoringType !== "nti" && editingServer.monitoringType !== "ups" && (
-                  <div className="flex justify-between items-center border-b border-slate-800/60 pb-2">
-                    <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest block">
-                      Protocol Configuration Parameters
-                    </span>
-                    
-                    <button
-                      type="button"
-                      onClick={() => handleTestConnection(true)}
-                      disabled={editTestStatus === "loading" || !editServerIp || !isValidIPv4(editServerIp)}
-                      className="text-[10px] bg-slate-800 hover:bg-slate-700 disabled:opacity-50 text-indigo-400 font-bold px-3 py-1.5 rounded-lg border border-slate-700/80 transition-all cursor-pointer flex items-center gap-1.5 active:scale-95 shadow-sm disabled:pointer-events-none"
-                    >
-                      {editTestStatus === "loading" ? (
-                        <>
-                          <span className="w-2 h-2 rounded-full bg-indigo-500 animate-ping"></span>
-                          <span>Connecting...</span>
-                        </>
-                      ) : (
-                        <span>Test Connection</span>
-                      )}
-                    </button>
-                  </div>
-                )}
-
-                {(editingServer.monitoringType === "nti" || editingServer.monitoringType === "ups") && (
-                  <>
-                    <div className="flex justify-between items-center pb-2 border-b border-slate-800/60">
-                      <span className="text-[10px] font-bold text-amber-400 uppercase tracking-widest block font-mono flex items-center gap-1.5">
+              {(editingServer.monitoringType === "nti" || editingServer.monitoringType === "ups" || (editingServer.monitoringType !== "nti" && editingServer.monitoringType !== "ups" && (editServerType === "zabbix" || editServerType === "zabbix_agent" || editServerType === "snmp"))) && (
+                <div className="p-4 bg-[#21262d] rounded-xl border border-[#30363d] space-y-4">
+                  {(editingServer.monitoringType === "nti" || editingServer.monitoringType === "ups") && (
+                    <>
+                      <div className="flex items-center gap-1.5 pb-2 border-b border-slate-800/60">
                         <span className="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
-                        {editingServer.monitoringType === "ups" ? "UPS POWER SYSTEM SSH TELEMETRY CONNECTION" : "NTI TEMPERATURE SSH TELEMETRY CONNECTION"}
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => handleTestConnection(true)}
-                        disabled={editTestStatus === "loading" || !editServerIp || !isValidIPv4(editServerIp)}
-                        className="text-[10px] bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/30 text-amber-400 font-bold px-3 py-1.5 rounded-lg transition-all cursor-pointer flex items-center gap-1.5 active:scale-95 shadow-sm disabled:opacity-50"
-                      >
-                        {editTestStatus === "loading" ? (
-                          <>
-                            <span className="w-2 h-2 rounded-full bg-amber-400 animate-ping"></span>
-                            <span>{editingServer.monitoringType === "ups" ? "Testing SSH UPS..." : "Testing SSH NTI..."}</span>
-                          </>
-                        ) : (
-                          <span>{editingServer.monitoringType === "ups" ? "Test Connection UPS (SSH)" : "Test Connection NTI (SSH)"}</span>
-                        )}
-                      </button>
-                    </div>
+                        <span className="text-[10px] font-bold text-amber-400 uppercase tracking-widest font-mono">
+                          {editingServer.monitoringType === "ups" ? "UPS POWER SYSTEM SSH TELEMETRY" : "NTI TEMPERATURE SSH TELEMETRY"}
+                        </span>
+                      </div>
 
-                    <div className="grid grid-cols-2 gap-3 font-sans">
-                      <div className="space-y-1.5">
-                        <label className="text-[11px] text-slate-400 font-semibold block">SSH Username</label>
+                      <div className="grid grid-cols-2 gap-3 font-sans">
+                        <div className="space-y-1.5">
+                          <label className="text-[11px] text-slate-400 font-semibold block">SSH Username</label>
+                          <input
+                            type="text"
+                            required
+                            value={ntiSshUser}
+                            onChange={(e) => {
+                              setNtiSshUser(e.target.value);
+                              setEditTestStatus("idle");
+                              setEditTestMessage("");
+                            }}
+                            className="w-full bg-[#1e1e21] text-slate-200 py-2 px-3 rounded-lg text-xs border border-slate-800 focus:outline-none focus:border-indigo-500 font-mono"
+                          />
+                        </div>
+                        <div className="space-y-1.5">
+                          <label className="text-[11px] text-slate-400 font-semibold block">SSH Password</label>
+                          <input
+                            type="password"
+                            required
+                            value={ntiSshPass}
+                            onChange={(e) => {
+                              setNtiSshPass(e.target.value);
+                              setEditTestStatus("idle");
+                              setEditTestMessage("");
+                            }}
+                            className="w-full bg-[#1e1e21] text-slate-200 py-2 px-3 rounded-lg text-xs border border-slate-800 focus:outline-none focus:border-indigo-500 font-mono"
+                          />
+                        </div>
+                      </div>
+
+                      <div className="space-y-1.5 font-sans">
+                        <label className="text-[11px] text-slate-400 font-semibold block">SSH Port</label>
                         <input
-                          type="text"
+                          type="number"
                           required
-                          value={ntiSshUser}
+                          value={ntiSshPort}
                           onChange={(e) => {
-                            setNtiSshUser(e.target.value);
+                            setNtiSshPort(parseInt(e.target.value) || 22);
                             setEditTestStatus("idle");
                             setEditTestMessage("");
                           }}
                           className="w-full bg-[#1e1e21] text-slate-200 py-2 px-3 rounded-lg text-xs border border-slate-800 focus:outline-none focus:border-indigo-500 font-mono"
                         />
                       </div>
-                      <div className="space-y-1.5">
-                        <label className="text-[11px] text-slate-400 font-semibold block">SSH Password</label>
-                        <input
-                          type="password"
-                          required
-                          value={ntiSshPass}
-                          onChange={(e) => {
-                            setNtiSshPass(e.target.value);
-                            setEditTestStatus("idle");
-                            setEditTestMessage("");
-                          }}
-                          className="w-full bg-[#1e1e21] text-slate-200 py-2 px-3 rounded-lg text-xs border border-slate-800 focus:outline-none focus:border-indigo-500 font-mono"
-                        />
-                      </div>
-                    </div>
+                    </>
+                  )}
 
-                    <div className="space-y-1.5 font-sans">
-                      <label className="text-[11px] text-slate-400 font-semibold block">SSH Port</label>
-                      <input
-                        type="number"
+                  {editingServer.monitoringType !== "nti" && editingServer.monitoringType !== "ups" && (editServerType === "zabbix" || editServerType === "zabbix_agent") && (
+                    <div className="space-y-1.5">
+                      <label className="text-[11px] text-slate-400 font-semibold block">Zabbix Port</label>
+                      <input 
+                        type="number" 
                         required
-                        value={ntiSshPort}
+                        value={editZabbixPort}
                         onChange={(e) => {
-                          setNtiSshPort(parseInt(e.target.value) || 22);
+                          setEditZabbixPort(parseInt(e.target.value) || 10050);
                           setEditTestStatus("idle");
                           setEditTestMessage("");
                         }}
-                        className="w-full bg-[#1e1e21] text-slate-200 py-2 px-3 rounded-lg text-xs border border-slate-800 focus:outline-none focus:border-indigo-500 font-mono"
+                        className="w-full bg-[#1e1e21] text-slate-200 py-2 px-3 rounded-lg text-xs border border-slate-800 focus:outline-none focus:border-indigo-500"
                       />
                     </div>
-                  </>
-                )}
+                  )}
 
-                {/* Connection Test Result Message */}
-                {editTestStatus !== "idle" && (
-                  <div className={`p-2.5 rounded-xl text-xs flex items-start gap-2 border font-medium ${
-                    editTestStatus === "loading" ? "bg-indigo-500/5 text-indigo-400 border-indigo-500/10" :
-                    editTestStatus === "success" ? "bg-emerald-500/5 text-emerald-400 border-emerald-500/10" :
-                    "bg-rose-500/5 text-rose-400 border-rose-500/10"
-                  }`}>
-                    <span className={`w-1.5 h-1.5 rounded-full mt-1.5 shrink-0 ${
-                      editTestStatus === "loading" ? "bg-indigo-400 animate-pulse" :
-                      editTestStatus === "success" ? "bg-emerald-400" : "bg-rose-400"
-                    }`}></span>
-                    <span>{editTestMessage}</span>
-                  </div>
-                )}
+                  {editingServer.monitoringType !== "nti" && editingServer.monitoringType !== "ups" && editServerType === "snmp" && (
+                    <div className="space-y-1.5">
+                      <label className="text-[11px] text-slate-400 font-semibold block">Community String</label>
+                      <input 
+                        type="text" 
+                        required
+                        value={editSnmpCommunity}
+                        onChange={(e) => {
+                          setEditSnmpCommunity(e.target.value);
+                          setEditTestStatus("idle");
+                          setEditTestMessage("");
+                        }}
+                        placeholder="public"
+                        className="w-full bg-[#1e1e21] text-slate-200 py-2 px-3 rounded-lg text-xs border border-slate-800 focus:outline-none focus:border-indigo-500"
+                      />
+                    </div>
+                  )}
+                </div>
+              )}
 
-                {editingServer.monitoringType !== "nti" && editingServer.monitoringType !== "ups" && editServerType === "ping" && (
-                  <div className="space-y-1.5">
-                    <label className="text-[11px] text-slate-400 font-semibold block">Polling Packet Count (Ping)</label>
-                    <input 
-                      type="number" 
-                      min={1} 
-                      max={10} 
-                      required
-                      value={editPingPackets}
-                      onChange={(e) => {
-                        setEditPingPackets(parseInt(e.target.value) || 4);
-                        setEditTestStatus("idle");
-                        setEditTestMessage("");
-                      }}
-                      className="w-full bg-[#1e1e21] text-slate-200 py-2 px-3 rounded-lg text-xs border border-slate-800 focus:outline-none focus:border-indigo-500"
-                    />
-                  </div>
-                )}
-
-                {editingServer.monitoringType !== "nti" && editingServer.monitoringType !== "ups" && (editServerType === "zabbix" || editServerType === "zabbix_agent") && (
-                  <div className="space-y-1.5">
-                    <label className="text-[11px] text-slate-400 font-semibold block">Zabbix Port</label>
-                    <input 
-                      type="number" 
-                      required
-                      value={editZabbixPort}
-                      onChange={(e) => {
-                        setEditZabbixPort(parseInt(e.target.value) || 10050);
-                        setEditTestStatus("idle");
-                        setEditTestMessage("");
-                      }}
-                      className="w-full bg-[#1e1e21] text-slate-200 py-2 px-3 rounded-lg text-xs border border-slate-800 focus:outline-none focus:border-indigo-500"
-                    />
-                  </div>
-                )}
-
-                {editingServer.monitoringType !== "nti" && editingServer.monitoringType !== "ups" && editServerType === "snmp" && (
-                  <div className="space-y-1.5">
-                    <label className="text-[11px] text-slate-400 font-semibold block">Community String</label>
-                    <input 
-                      type="text" 
-                      required
-                      value={editSnmpCommunity}
-                      onChange={(e) => {
-                        setEditSnmpCommunity(e.target.value);
-                        setEditTestStatus("idle");
-                        setEditTestMessage("");
-                      }}
-                      placeholder="public"
-                      className="w-full bg-[#1e1e21] text-slate-200 py-2 px-3 rounded-lg text-xs border border-slate-800 focus:outline-none focus:border-indigo-500"
-                    />
-                  </div>
-                )}
-              </div>
+              {/* Connection Test Result Message */}
+              {editTestStatus !== "idle" && (
+                <div className={`p-3 rounded-xl text-xs flex items-start gap-2 border font-medium ${
+                  editTestStatus === "loading" ? "bg-indigo-500/5 text-indigo-400 border-indigo-500/10" :
+                  editTestStatus === "success" ? "bg-emerald-500/5 text-emerald-400 border-emerald-500/10" :
+                  "bg-rose-500/5 text-rose-400 border-rose-500/10"
+                }`}>
+                  <span className={`w-1.5 h-1.5 rounded-full mt-1.5 shrink-0 ${
+                    editTestStatus === "loading" ? "bg-indigo-400 animate-pulse" :
+                    editTestStatus === "success" ? "bg-emerald-400" : "bg-rose-400"
+                  }`}></span>
+                  <span>{editTestMessage}</span>
+                </div>
+              )}
 
               <div className="pt-4 flex items-center justify-between gap-3 border-t border-slate-800/60">
                 <div className="text-[11px]">
