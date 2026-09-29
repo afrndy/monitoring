@@ -66,11 +66,12 @@ export const GuacamoleRdpViewport: React.FC<GuacamoleRdpViewportProps> = ({
   const [errorMessage, setErrorMessage] = useState<string>("");
   const [resolution, setResolution] = useState({ width: 1920, height: 1080 });
   const [latencyMs, setLatencyMs] = useState<number>(2);
-  const [scaleMode, setScaleMode] = useState<"fill" | "fit" | "native">("fill");
+  const [scaleMode, setScaleMode] = useState<"dynamic" | "stretch" | "fit" | "native">("dynamic");
   const [zoomLevel, setZoomLevel] = useState<number>(1.0);
   const [isFullscreen, setIsFullscreen] = useState<boolean>(false);
   const [isHeaderCollapsed, setIsHeaderCollapsed] = useState<boolean>(false);
   const [showShortcutsMenu, setShowShortcutsMenu] = useState<boolean>(false);
+  const [showResolutionMenu, setShowResolutionMenu] = useState<boolean>(false);
 
   const [typedText, setTypedText] = useState<string>("");
   const [isTextInputOpen, setIsTextInputOpen] = useState<boolean>(false);
@@ -140,8 +141,11 @@ export const GuacamoleRdpViewport: React.FC<GuacamoleRdpViewportProps> = ({
   const sendDynamicSize = useCallback((width: number, height: number) => {
     if (!clientRef.current) return;
     try {
+      const targetW = Math.max(Math.round(width), 640);
+      const targetH = Math.max(Math.round(height), 480);
       if (typeof clientRef.current.sendSize === "function") {
-        clientRef.current.sendSize(Math.round(width), Math.round(height));
+        clientRef.current.sendSize(targetW, targetH);
+        setResolution({ width: targetW, height: targetH });
       }
     } catch (_) {}
   }, []);
@@ -161,8 +165,11 @@ export const GuacamoleRdpViewport: React.FC<GuacamoleRdpViewportProps> = ({
     const el = display.getElement();
 
     let baseScale = 1;
-    if (scaleMode === "fill") {
-      // Scale to cover full width and full height (edge-to-edge without letterbox bars)
+    if (scaleMode === "dynamic") {
+      // Auto-fit edge to edge without cutting off taskbar
+      baseScale = Math.min(cw / dw, ch / dh);
+    } else if (scaleMode === "stretch") {
+      // Cover entire screen width and height
       baseScale = Math.max(cw / dw, ch / dh);
     } else if (scaleMode === "fit") {
       // Proportional aspect ratio
@@ -176,10 +183,33 @@ export const GuacamoleRdpViewport: React.FC<GuacamoleRdpViewportProps> = ({
     display.scale(finalScale);
 
     if (el) {
-      el.style.width = Math.round(dw * finalScale) + "px";
-      el.style.height = Math.round(dh * finalScale) + "px";
+      if (scaleMode === "stretch") {
+        el.style.width = "100%";
+        el.style.height = "100%";
+      } else {
+        el.style.width = Math.round(dw * finalScale) + "px";
+        el.style.height = Math.round(dh * finalScale) + "px";
+      }
     }
   }, [scaleMode, zoomLevel]);
+
+  const handleApplyPresetResolution = (w: number, h: number) => {
+    sendDynamicSize(w, h);
+    setShowResolutionMenu(false);
+    setTimeout(() => scaleDisplay(), 100);
+  };
+
+  const handleSyncDynamicResolution = () => {
+    const container = containerRef.current;
+    if (!container) return;
+    const cw = container.clientWidth;
+    const ch = container.clientHeight;
+    if (cw > 300 && ch > 200) {
+      sendDynamicSize(cw, ch);
+      setScaleMode("dynamic");
+      setTimeout(() => scaleDisplay(), 100);
+    }
+  };
 
   const connectGuacamoleRdp = useCallback(async () => {
     const container = containerRef.current;
@@ -437,29 +467,122 @@ export const GuacamoleRdpViewport: React.FC<GuacamoleRdpViewportProps> = ({
               <span>{latencyMs}ms • {server.name}</span>
             </div>
             <span className="text-slate-700 hidden sm:inline">|</span>
-            <span className="text-slate-300 font-semibold hidden sm:inline bg-slate-800/80 px-2 py-0.5 rounded border border-slate-700">
-              {resolution.width}x{resolution.height}
-            </span>
+            <div className="relative hidden sm:inline-block">
+              <button
+                type="button"
+                onClick={() => setShowResolutionMenu(prev => !prev)}
+                className="text-slate-300 font-semibold bg-slate-800 hover:bg-slate-700 px-2 py-0.5 rounded border border-slate-700 flex items-center gap-1 cursor-pointer transition-all"
+                title={isId ? "Klik untuk memilih resolusi layar RDP" : "Click to select RDP screen resolution"}
+              >
+                <Monitor className="w-3 h-3 text-indigo-400" />
+                <span>{resolution.width}x{resolution.height}</span>
+                <ChevronDown className="w-3 h-3 text-slate-400" />
+              </button>
+
+              {showResolutionMenu && (
+                <div 
+                  className="absolute left-0 top-full mt-1.5 w-52 bg-slate-900 border border-slate-700 rounded-xl shadow-2xl py-1 z-50 animate-fadeIn font-sans"
+                  onClick={(e) => e.stopPropagation()}
+                >
+                  <div className="px-3 py-1.5 text-[10px] font-bold text-slate-400 uppercase tracking-wider border-b border-slate-800">
+                    {isId ? "Pilihan Resolusi RDP" : "RDP Resolution Options"}
+                  </div>
+                  <button
+                    type="button"
+                    onClick={handleSyncDynamicResolution}
+                    className="w-full text-left px-3 py-2 text-xs text-amber-300 hover:bg-slate-800 flex items-center justify-between cursor-pointer font-bold"
+                  >
+                    <span>⚡ {isId ? "Auto Dinamis (Ikuti Layar)" : "Auto Dynamic (Fit Screen)"}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleApplyPresetResolution(1920, 1080)}
+                    className="w-full text-left px-3 py-1.5 text-xs text-slate-200 hover:bg-slate-800 flex items-center justify-between cursor-pointer"
+                  >
+                    <span>1920 × 1080</span>
+                    <span className="text-[10px] text-slate-500 font-mono">FHD (16:9)</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleApplyPresetResolution(1600, 900)}
+                    className="w-full text-left px-3 py-1.5 text-xs text-slate-200 hover:bg-slate-800 flex items-center justify-between cursor-pointer"
+                  >
+                    <span>1600 × 900</span>
+                    <span className="text-[10px] text-slate-500 font-mono">HD+ (16:9)</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleApplyPresetResolution(1366, 768)}
+                    className="w-full text-left px-3 py-1.5 text-xs text-slate-200 hover:bg-slate-800 flex items-center justify-between cursor-pointer"
+                  >
+                    <span>1366 × 768</span>
+                    <span className="text-[10px] text-slate-500 font-mono">Laptop</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleApplyPresetResolution(1280, 720)}
+                    className="w-full text-left px-3 py-1.5 text-xs text-slate-200 hover:bg-slate-800 flex items-center justify-between cursor-pointer"
+                  >
+                    <span>1280 × 720</span>
+                    <span className="text-[10px] text-slate-500 font-mono">720p HD</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleApplyPresetResolution(1024, 768)}
+                    className="w-full text-left px-3 py-1.5 text-xs text-slate-200 hover:bg-slate-800 flex items-center justify-between cursor-pointer"
+                  >
+                    <span>1024 × 768</span>
+                    <span className="text-[10px] text-slate-500 font-mono">XGA (4:3)</span>
+                  </button>
+                </div>
+              )}
+            </div>
             <span className="text-slate-700 hidden md:inline">|</span>
             <span className="text-indigo-400 font-semibold hidden md:inline uppercase text-[10px] tracking-wider">
-              {scaleMode === "fill" ? (isId ? "⚡ Dinamis (Penuh)" : "⚡ Dynamic (Fill)") : scaleMode === "fit" ? (isId ? "🔍 Fit Proporsi" : "🔍 Fit Ratio") : "🎯 Native 1:1"} {zoomLevel !== 1 && `(${Math.round(zoomLevel * 100)}%)`}
+              {scaleMode === "dynamic" ? (isId ? "⚡ Dinamis" : "⚡ Dynamic") : scaleMode === "stretch" ? (isId ? "↔️ Penuh (Stretch)" : "↔️ Stretch") : scaleMode === "fit" ? (isId ? "🔍 Fit Proporsi" : "🔍 Fit Ratio") : "🎯 Native 1:1"} {zoomLevel !== 1 && `(${Math.round(zoomLevel * 100)}%)`}
             </span>
           </div>
 
           <div className="flex items-center flex-wrap gap-1.5">
+            {/* Auto-Sync Dynamic Resolution Button */}
+            <button
+              type="button"
+              onClick={handleSyncDynamicResolution}
+              className="bg-indigo-600/20 hover:bg-indigo-600/30 text-indigo-300 border border-indigo-500/40 px-2.5 py-1 rounded-lg text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer shadow-sm active:scale-95"
+              title={isId ? "Sesuaikan resolusi remote desktop secara otomatis dengan ukuran layar browser Anda" : "Auto-resize remote desktop resolution to match your browser screen"}
+            >
+              <Sparkles className="w-3.5 h-3.5 text-amber-400 animate-spin-slow" />
+              <span>{isId ? "Layar Dinamis" : "Dynamic Screen"}</span>
+            </button>
+
             {/* Dynamic Scale Mode Switcher */}
             <div className="inline-flex rounded-lg bg-slate-950/80 p-0.5 border border-slate-800">
               <button
                 type="button"
-                onClick={() => setScaleMode("fill")}
+                onClick={() => {
+                  setScaleMode("dynamic");
+                  handleSyncDynamicResolution();
+                }}
                 className={`px-2 py-1 rounded text-[11px] font-medium transition-all cursor-pointer ${
-                  scaleMode === "fill"
+                  scaleMode === "dynamic"
                     ? "bg-indigo-600 text-white shadow-sm"
                     : "text-slate-400 hover:text-slate-200 hover:bg-slate-800"
                 }`}
-                title={isId ? "Penuh Layar Dinamis (Edge-to-Edge Fill)" : "Dynamic Full Screen (Edge-to-Edge Fill)"}
+                title={isId ? "Layar Dinamis (Auto-Fit & Respon ke Ukuran Browser)" : "Dynamic Screen (Auto-Fit & Adapt to Browser Size)"}
               >
-                {isId ? "Penuh (Full)" : "Fill"}
+                {isId ? "Dinamis" : "Dynamic"}
+              </button>
+              <button
+                type="button"
+                onClick={() => setScaleMode("stretch")}
+                className={`px-2 py-1 rounded text-[11px] font-medium transition-all cursor-pointer ${
+                  scaleMode === "stretch"
+                    ? "bg-indigo-600 text-white shadow-sm"
+                    : "text-slate-400 hover:text-slate-200 hover:bg-slate-800"
+                }`}
+                title={isId ? "Regangkan 100% Penuh Layar (Stretch Fill)" : "Stretch to 100% Screen (Stretch Fill)"}
+              >
+                {isId ? "Penuh" : "Stretch"}
               </button>
               <button
                 type="button"
@@ -472,6 +595,21 @@ export const GuacamoleRdpViewport: React.FC<GuacamoleRdpViewportProps> = ({
                 title={isId ? "Fit Proporsional (Jaga Rasio Asli)" : "Proportional Fit (Keep Aspect Ratio)"}
               >
                 {isId ? "Fit Rasio" : "Fit Ratio"}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setScaleMode("native");
+                  setZoomLevel(1.0);
+                }}
+                className={`px-2 py-1 rounded text-[11px] font-medium transition-all cursor-pointer ${
+                  scaleMode === "native"
+                    ? "bg-indigo-600 text-white shadow-sm"
+                    : "text-slate-400 hover:text-slate-200 hover:bg-slate-800"
+                }`}
+                title={isId ? "Skala 100% Asli 1:1" : "Native 100% 1:1 Scale"}
+              >
+                100%
               </button>
             </div>
 
