@@ -55,7 +55,6 @@ export const GuacamoleRdpViewport: React.FC<GuacamoleRdpViewportProps> = ({
   const clientRef = useRef<any>(null);
   const tunnelRef = useRef<any>(null);
   const keyboardRef = useRef<any>(null);
-  const hiddenInputRef = useRef<HTMLInputElement | null>(null);
   const pingTimerRef = useRef<any>(null);
   const resizeDebounceRef = useRef<any>(null);
 
@@ -362,7 +361,12 @@ export const GuacamoleRdpViewport: React.FC<GuacamoleRdpViewportProps> = ({
       };
 
       displayElement.addEventListener("mousemove", sendExactMouse);
-      displayElement.addEventListener("mousedown", sendExactMouse);
+      displayElement.addEventListener("mousedown", (e) => {
+        if (containerRef.current && document.activeElement !== containerRef.current) {
+          containerRef.current.focus();
+        }
+        sendExactMouse(e);
+      });
       displayElement.addEventListener("mouseup", sendExactMouse);
       displayElement.addEventListener("contextmenu", (e) => {
         e.preventDefault();
@@ -370,23 +374,70 @@ export const GuacamoleRdpViewport: React.FC<GuacamoleRdpViewportProps> = ({
       });
       displayElement.addEventListener("wheel", handleWheel, { passive: false });
 
+      const ensureFocus = () => {
+        const activeEl = document.activeElement;
+        const isTypingInField = activeEl && (
+          (activeEl.tagName === "INPUT" && activeEl.id !== "rdp-hidden-input") ||
+          activeEl.tagName === "TEXTAREA" ||
+          activeEl.getAttribute("contenteditable") === "true"
+        );
+        if (!isTypingInField && containerRef.current && document.activeElement !== containerRef.current) {
+          containerRef.current.focus();
+        }
+      };
+
+      displayElement.addEventListener("mouseenter", ensureFocus);
+      container.addEventListener("mouseenter", ensureFocus);
       container.addEventListener("mousemove", sendExactMouse);
+      container.addEventListener("mousedown", (e) => {
+        ensureFocus();
+        sendExactMouse(e);
+      });
       container.addEventListener("mouseup", sendExactMouse);
 
-      const keyboard = new Guacamole.Keyboard(window);
+      // Listen on document to reliably intercept all keystrokes while active
+      const keyboard = new Guacamole.Keyboard(document);
       keyboardRef.current = keyboard;
+
       keyboard.onkeydown = (keysym: number) => {
+        // If user is actively typing in a modal textarea or form input, let browser handle it
+        const activeEl = document.activeElement;
+        if (activeEl && (
+          (activeEl.tagName === "INPUT" && activeEl.id !== "rdp-hidden-input") || 
+          activeEl.tagName === "TEXTAREA" || 
+          activeEl.getAttribute("contenteditable") === "true"
+        )) {
+          return true;
+        }
+
         if (clientRef.current) {
           clientRef.current.sendKeyEvent(1, keysym);
         }
         return false;
       };
+
       keyboard.onkeyup = (keysym: number) => {
+        const activeEl = document.activeElement;
+        if (activeEl && (
+          (activeEl.tagName === "INPUT" && activeEl.id !== "rdp-hidden-input") || 
+          activeEl.tagName === "TEXTAREA" || 
+          activeEl.getAttribute("contenteditable") === "true"
+        )) {
+          return true;
+        }
+
         if (clientRef.current) {
           clientRef.current.sendKeyEvent(0, keysym);
         }
         return false;
       };
+
+      const handleBlur = () => {
+        if (keyboardRef.current && typeof keyboardRef.current.reset === "function") {
+          keyboardRef.current.reset();
+        }
+      };
+      window.addEventListener("blur", handleBlur);
 
       tunnel.onerror = (error: any) => {
         console.error("[GUAC TUNNEL ERROR]", error);
@@ -437,8 +488,8 @@ export const GuacamoleRdpViewport: React.FC<GuacamoleRdpViewportProps> = ({
           setStatusText(`RDP Live Session Connected: ${server.name} (${cleanIp}:3389)`);
           document.body.style.cursor = "none";
           setTimeout(() => {
-            if (hiddenInputRef.current) {
-              hiddenInputRef.current.focus();
+            if (containerRef.current) {
+              containerRef.current.focus();
             }
           }, 300);
           setTimeout(() => {
@@ -867,20 +918,18 @@ export const GuacamoleRdpViewport: React.FC<GuacamoleRdpViewportProps> = ({
         tabIndex={0}
         onClick={() => {
           setShowShortcutsMenu(false);
-          hiddenInputRef.current?.focus();
+          setShowResolutionMenu(false);
+          if (containerRef.current && document.activeElement !== containerRef.current) {
+            containerRef.current.focus();
+          }
         }}
         className="flex-1 relative bg-black flex items-center justify-center overflow-hidden cursor-none focus:outline-none"
       >
-        <input
-          id="rdp-hidden-input"
-          ref={hiddenInputRef}
-          type="text"
-          autoComplete="off"
-          autoCapitalize="off"
-          spellCheck={false}
-          className="absolute opacity-0 w-0 h-0 pointer-events-none"
+        <div 
+          ref={containerRef} 
+          tabIndex={0}
+          className="w-full h-full flex items-center justify-center bg-black overflow-hidden cursor-none focus:outline-none" 
         />
-        <div ref={containerRef} className="w-full h-full flex items-center justify-center bg-black overflow-hidden cursor-none" />
 
         {statusText && !authFailed && (
           <div className="absolute bottom-4 right-4 bg-slate-900/90 border border-slate-700/80 px-3 py-1.5 rounded-lg text-xs font-mono text-slate-300 shadow-xl backdrop-blur-sm pointer-events-none z-40 animate-fadeIn flex items-center gap-2">
