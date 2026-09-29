@@ -163,18 +163,34 @@ pm2 reload server-monitoring
 
 ---
 
-### 8. Catatan Migrasi dari Versi Lama (Khusus Upgrade 1x)
-Jika server Anda sebelumnya menjalankan versi lama yang masih melacak `db.json` di Git dan mengalami pesan *“Your local changes to the following files would be overwritten by merge: db.json”*, cukup jalankan 1 kali:
+### 8. Catatan Migrasi & Penyelesaian Konflik `git pull`
+
+#### A. Jika Mengalami Bentrok Saat `git pull` (`docker-compose.yml` / `db.json`)
+Jika server Anda memunculkan pesan:
+*`error: Your local changes to the following files would be overwritten by merge: docker-compose.yml / db.json`*
+
+Cukup jalankan langkah berikut untuk mereset perubahan lokal konfigurasi dan memperbarui aplikasi:
+
 ```bash
-# Salin database lama ke lokasi terisolasi yang aman
-mkdir -p data && cp db.json data/runtime_db.json
+# 1. Reset file konfigurasi lokal agar mengikuti template resmi terbaru dari Git
+git checkout docker-compose.yml db.json
 
-# Bersihkan status file db.json lama
-git checkout db.json
-
-# Tarik update terbaru
+# 2. Tarik kode pembaruan terbaru dari GitHub
 git pull origin main
-npm run build
-pm2 reload server-monitoring
+
+# 3. Build dan jalankan ulang container Docker
+docker compose up -d --build
+
+# (Atau jika menjalankan tanpa Docker):
+npm run build && pm2 reload server-monitoring
 ```
-Setelah langkah di atas dijalankan 1 kali, seluruh `git pull` di masa depan akan berjalan otomatis tanpa bentrok.
+
+> [!TIP]
+> **Dukungan Multi-Port (Port 3000 & 3001):**
+> Template `docker-compose.yml` terbaru telah otomatis membuka port **`3000`** dan **`3001`** sekaligus (`ports: - "3000:3000"` dan `- "3001:3000"`). Anda tidak perlu mengubah `docker-compose.yml` secara manual lagi untuk mengakses aplikasi di port 3001 (`http://[IP-SERVER]:3001`).
+
+> [!NOTE]
+> **Keamanan Database & Auto-Recovery:**
+> Seluruh data node server, riwayat insiden, dan pengaturan tersimpan aman di dalam direktori `data/` dan `backups/` yang tidak terlacak oleh Git.
+> Backend ServerGuard dilengkapi fitur **Auto-Recovery** yang akan secara otomatis membaca dan memulihkan data server Anda jika terjadi restart atau pembaruan container.
+
