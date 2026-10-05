@@ -2822,17 +2822,6 @@ export default function App() {
     }
 
     setActionLoading(true);
-
-    // Test connection first before saving (unless marked as inactive)
-    if (!editServerIsInactive) {
-      const testResult = await handleTestConnection(true);
-      if (!testResult.success) {
-        setActionLoading(false);
-        triggerNotification("error", `Cannot Save Changes: Connection test failed for '${editServerIp.trim()}'. ${testResult.message}`);
-        return;
-      }
-    }
-
     try {
       const details: any = {};
       if (isNtiOrUps) {
