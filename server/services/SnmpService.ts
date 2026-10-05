@@ -64,9 +64,18 @@ export class SnmpService {
         } catch (_) {}
       };
 
+      const retryTimer = setTimeout(() => {
+        if (!isResolved) {
+          try {
+            socket.send(packet, port, cleanHost);
+          } catch (_) {}
+        }
+      }, Math.max(300, Math.floor(timeoutMs / 2)));
+
       const timer = setTimeout(() => {
         if (!isResolved) {
           isResolved = true;
+          clearTimeout(retryTimer);
           cleanup();
           resolve({
             isOnline: false,
@@ -79,6 +88,7 @@ export class SnmpService {
       socket.on("error", (err) => {
         if (!isResolved) {
           isResolved = true;
+          clearTimeout(retryTimer);
           clearTimeout(timer);
           cleanup();
           resolve({
@@ -92,6 +102,7 @@ export class SnmpService {
       socket.on("message", (msg) => {
         if (!isResolved) {
           isResolved = true;
+          clearTimeout(retryTimer);
           clearTimeout(timer);
           const latency = Math.max(1, Date.now() - startTime);
           cleanup();
@@ -116,6 +127,7 @@ export class SnmpService {
         socket.send(packet, port, cleanHost, (sendErr) => {
           if (sendErr && !isResolved) {
             isResolved = true;
+            clearTimeout(retryTimer);
             clearTimeout(timer);
             cleanup();
             resolve({
@@ -128,6 +140,7 @@ export class SnmpService {
       } catch (e: any) {
         if (!isResolved) {
           isResolved = true;
+          clearTimeout(retryTimer);
           clearTimeout(timer);
           cleanup();
           resolve({

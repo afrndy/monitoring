@@ -795,11 +795,11 @@ let db = getDB();
 // -----------------------------------------------------
 // Port and Ping Check Utilities
 // -----------------------------------------------------
-function checkPort(port: number, host: string = "127.0.0.1"): Promise<number> {
-  return new Promise((resolve) => {
+function checkPort(port: number, host: string = "127.0.0.1", timeoutMs: number = 1500): Promise<number> {
+  const tryConnect = (to: number): Promise<number> => new Promise((resolve) => {
     const start = Date.now();
     const socket = new net.Socket();
-    socket.setTimeout(800);
+    socket.setTimeout(to);
     socket.on("connect", () => {
       const latency = Date.now() - start;
       socket.destroy();
@@ -815,23 +815,44 @@ function checkPort(port: number, host: string = "127.0.0.1"): Promise<number> {
     });
     socket.connect(port, host);
   });
+
+  return tryConnect(timeoutMs).then(async (lat) => {
+    if (lat >= 0) return lat;
+    // Retry once if first attempt experienced momentary glitch
+    await new Promise(r => setTimeout(r, 200));
+    return tryConnect(timeoutMs);
+  });
 }
 
-function pingHostDetails(host: string): Promise<{ isOnline: boolean; latency: number }> {
+function pingHostDetails(host: string, count: number = 2, timeoutMs: number = 1000): Promise<{ isOnline: boolean; latency: number }> {
   return new Promise((resolve) => {
-    const cleanHost = host.split(":")[0].trim();
+    const cleanHost = (host || "").split(":")[0].trim();
+    if (!cleanHost) return resolve({ isOnline: false, latency: 0 });
+
     const isWin = process.platform === "win32";
     const pingCmd = isWin
-      ? `ping -n 1 -w 500 ${cleanHost}`
-      : `ping -c 1 -W 1 ${cleanHost}`;
+      ? `ping -n ${count} -w ${timeoutMs} ${cleanHost}`
+      : `ping -c ${count} -W ${Math.max(1, Math.round(timeoutMs / 1000))} ${cleanHost}`;
 
     exec(pingCmd, (error, stdout) => {
-      if (error || !stdout || stdout.includes("100% packet loss") || stdout.includes("100% loss") || stdout.includes("Unreachable") || stdout.includes("Request timed out") || stdout.includes("Destination host unreachable")) {
+      if (error && (!stdout || stdout.includes("100% packet loss") || stdout.includes("100% loss") || stdout.includes("Destination host unreachable"))) {
+        return resolve({ isOnline: false, latency: 0 });
+      }
+
+      if (!stdout || stdout.includes("100% packet loss") || stdout.includes("100% loss")) {
+        return resolve({ isOnline: false, latency: 0 });
+      }
+
+      // Check if at least one packet replied successfully
+      const hasPositiveReply = stdout.includes("TTL=") || stdout.includes("ttl=") || stdout.includes("time=") || stdout.includes("time<") || stdout.includes("Waktu=");
+      if (!hasPositiveReply && (stdout.includes("Request timed out") || stdout.includes("Unreachable") || stdout.includes("tidak dapat dijangkau"))) {
         return resolve({ isOnline: false, latency: 0 });
       }
 
       const matchAvg = stdout.match(/rtt [^=]+=\s*[\d.]+\/([\d.]+)\//i) ||
         stdout.match(/round-trip [^=]+=\s*[\d.]+([\d.]+)\//i) ||
+        stdout.match(/Average = ([\d.]+)ms/i) ||
+        stdout.match(/Rata-rata = ([\d.]+)ms/i) ||
         stdout.match(/time=([\d.]+)\s*ms/i) ||
         stdout.match(/time<([\d.]+)\s*ms/i) ||
         stdout.match(/Waktu=([\d.]+)\s*ms/i);
@@ -1146,7 +1167,32 @@ async function updateSystemMetrics() {
               const zLat = await checkPort(zPort, cleanHost);
               ping = { isOnline: zLat >= 0, latency: Math.max(0, zLat) };
             } else {
-              ping = await pingHostDetails(cleanHost);
+              ping = await pingHostDetails(cleanHost, 2, 1000);
+            }
+
+            // Anti-Flapping Confirmation: If primary probe failed, do an immediate re-check to prevent false alerts from momentary packet drops
+            if (!ping.isOnline && srv.status === "online") {
+              await new Promise(r => setTimeout(r, 800));
+              if (srv.monitoringType === "snmp") {
+                const snmpPort = Number(srv.details?.snmpPort || 161);
+                const snmpCommunity = String(srv.details?.snmpCommunity || "public").trim();
+                const snmpVer = String(srv.details?.snmpVersion || "v2c").trim();
+                const snmpRecheck = await probeSnmpHost(cleanHost, snmpPort, snmpCommunity, snmpVer, 2500);
+                if (snmpRecheck.isOnline) {
+                  ping = { isOnline: true, latency: Math.max(0, snmpRecheck.latency) };
+                }
+              } else if (srv.monitoringType === "zabbix" || srv.monitoringType === "zabbix_agent") {
+                const zPort = Number(srv.details?.zabbixPort || 10050);
+                const zLatRecheck = await checkPort(zPort, cleanHost);
+                if (zLatRecheck >= 0) {
+                  ping = { isOnline: true, latency: Math.max(0, zLatRecheck) };
+                }
+              } else {
+                const pingRecheck = await pingHostDetails(cleanHost, 3, 1200);
+                if (pingRecheck.isOnline) {
+                  ping = pingRecheck;
+                }
+              }
             }
 
             const prevStatus = srv.status;
