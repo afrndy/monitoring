@@ -2817,7 +2817,34 @@ app.delete("/api/groups/:id", (req, res) => {
   res.json({ success: true, deletedId: id });
 });
 
-app.get("/api/os", (req, res) => res.json(getDB().operatingSystems || []));
+const DEFAULT_OPERATING_SYSTEMS: OperatingSystem[] = [
+  { id: "os-ubuntu-2404", name: "Ubuntu 24.04 LTS", description: "Canonical Ubuntu Linux Server 24.04 LTS", createdAt: "2026-01-01T00:00:00.000Z" },
+  { id: "os-ubuntu-2204", name: "Ubuntu 22.04 LTS", description: "Canonical Ubuntu Linux Server 22.04 LTS", createdAt: "2026-01-01T00:00:00.000Z" },
+  { id: "os-ubuntu-2004", name: "Ubuntu 20.04 LTS", description: "Canonical Ubuntu Linux Server 20.04 LTS", createdAt: "2026-01-01T00:00:00.000Z" },
+  { id: "os-debian-12", name: "Debian 12 Bookworm", description: "Debian GNU/Linux 12", createdAt: "2026-01-01T00:00:00.000Z" },
+  { id: "os-debian-11", name: "Debian 11 Bullseye", description: "Debian GNU/Linux 11", createdAt: "2026-01-01T00:00:00.000Z" },
+  { id: "os-centos-7", name: "CentOS 7", description: "CentOS Linux 7 Enterprise", createdAt: "2026-01-01T00:00:00.000Z" },
+  { id: "os-centos-8", name: "CentOS 8", description: "CentOS Linux 8 Enterprise", createdAt: "2026-01-01T00:00:00.000Z" },
+  { id: "os-rocky-9", name: "Rocky Linux 9", description: "Rocky Linux 9 Enterprise", createdAt: "2026-01-01T00:00:00.000Z" },
+  { id: "os-almalinux-9", name: "AlmaLinux 9", description: "AlmaLinux 9 Binary Compatible RHEL", createdAt: "2026-01-01T00:00:00.000Z" },
+  { id: "os-rhel-9", name: "Red Hat Enterprise Linux (RHEL 9)", description: "Red Hat Enterprise Linux 9", createdAt: "2026-01-01T00:00:00.000Z" },
+  { id: "os-win-2025", name: "Windows Server 2025", description: "Microsoft Windows Server 2025 Datacenter", createdAt: "2026-01-01T00:00:00.000Z" },
+  { id: "os-win-2022", name: "Windows Server 2022", description: "Microsoft Windows Server 2022 Standard/Datacenter", createdAt: "2026-01-01T00:00:00.000Z" },
+  { id: "os-win-2019", name: "Windows Server 2019", description: "Microsoft Windows Server 2019 Standard", createdAt: "2026-01-01T00:00:00.000Z" },
+  { id: "os-win-11", name: "Windows 11 Pro", description: "Microsoft Windows 11 Professional Client", createdAt: "2026-01-01T00:00:00.000Z" },
+  { id: "os-alpine", name: "Alpine Linux", description: "Alpine Linux Lightweight Server", createdAt: "2026-01-01T00:00:00.000Z" },
+  { id: "os-nti", name: "NTI Enviromux E-16D", description: "NTI Environment Monitoring Firmware", createdAt: "2026-01-01T00:00:00.000Z" },
+  { id: "os-ups", name: "UPS Power System", description: "APC / Eaton Power System SNMP/SSH Firmware", createdAt: "2026-01-01T00:00:00.000Z" }
+];
+
+app.get("/api/os", (req, res) => {
+  const data = getDB();
+  if (!data.operatingSystems || data.operatingSystems.length === 0) {
+    data.operatingSystems = [...DEFAULT_OPERATING_SYSTEMS];
+    saveDB(data);
+  }
+  res.json(data.operatingSystems);
+});
 app.post("/api/os", (req, res) => {
   const data = getDB();
   const { name, description } = req.body;
