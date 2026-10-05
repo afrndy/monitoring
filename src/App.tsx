@@ -8052,25 +8052,46 @@ remoteapplicationmode:i:0
                   >
                     {isId ? "Batal" : "Cancel"}
                   </button>
-                  <button
-                    type="submit"
-                    disabled={actionLoading || editTestStatus === "loading" || isEditNameDuplicate || isEditIpDuplicate || !editServerName.trim() || !editServerIp.trim() || !isValidIPv4(editServerIp)}
-                    title={
-                      isEditNameDuplicate || isEditIpDuplicate 
-                        ? "Server name or IP address is already registered on another node" 
-                        : ""
-                    }
-                    className="px-5 py-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-xs font-bold cursor-pointer flex items-center gap-1.5 disabled:opacity-50 disabled:pointer-events-none shadow-md shadow-indigo-600/30 transition-all active:scale-95"
-                  >
-                    {actionLoading || editTestStatus === "loading" ? (
-                      <>
-                        <span className="w-3.5 h-3.5 rounded-full border-2 border-white border-t-transparent animate-spin"></span>
-                        <span>{isId ? "Menguji & Menyimpan..." : "Testing & Saving..."}</span>
-                      </>
-                    ) : (
-                      <span>{isId ? "Simpan Perubahan" : "Save Changes"}</span>
-                    )}
-                  </button>
+
+                  {editTestStatus === "success" || editServerIsInactive ? (
+                    <button
+                      type="submit"
+                      disabled={actionLoading || isEditNameDuplicate || isEditIpDuplicate || !editServerName.trim() || !editServerIp.trim() || !isValidIPv4(editServerIp)}
+                      title={
+                        isEditNameDuplicate || isEditIpDuplicate 
+                          ? "Server name or IP address is already registered on another node" 
+                          : ""
+                      }
+                      className="px-5 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-xs font-bold cursor-pointer flex items-center gap-1.5 disabled:opacity-50 disabled:pointer-events-none shadow-md shadow-emerald-600/30 transition-all active:scale-95 animate-fade-in"
+                    >
+                      <CheckCircle2 className="w-3.5 h-3.5" />
+                      <span>{actionLoading ? (isId ? "Menyimpan..." : "Saving...") : (isId ? "Simpan Perubahan" : "Save Changes")}</span>
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => handleTestConnection(true)}
+                      disabled={actionLoading || editTestStatus === "loading" || isEditNameDuplicate || isEditIpDuplicate || !editServerName.trim() || !editServerIp.trim() || !isValidIPv4(editServerIp)}
+                      title={
+                        !editServerIp.trim() || !isValidIPv4(editServerIp)
+                          ? (isId ? "Masukkan IP/Host yang valid terlebih dahulu" : "Enter a valid IP/Host first")
+                          : (isId ? "Klik untuk menguji koneksi sebelum menyimpan" : "Click to test connection before saving")
+                      }
+                      className="px-5 py-2 bg-indigo-600 hover:bg-indigo-500 disabled:bg-slate-800 text-white disabled:text-slate-500 rounded-xl text-xs font-bold cursor-pointer flex items-center gap-1.5 disabled:opacity-50 disabled:pointer-events-none shadow-md shadow-indigo-600/30 transition-all active:scale-95"
+                    >
+                      {editTestStatus === "loading" ? (
+                        <>
+                          <span className="w-3.5 h-3.5 rounded-full border-2 border-white border-t-transparent animate-spin"></span>
+                          <span>{isId ? "Menguji Koneksi..." : "Testing Connection..."}</span>
+                        </>
+                      ) : (
+                        <>
+                          <Activity className="w-3.5 h-3.5 text-white" />
+                          <span>{editTestStatus === "error" ? (isId ? "Uji Ulang Koneksi" : "Retry Connection Test") : (isId ? "Uji Koneksi" : "Test Connection")}</span>
+                        </>
+                      )}
+                    </button>
+                  )}
                 </div>
               </div>
             </form>
