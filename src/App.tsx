@@ -1059,6 +1059,55 @@ export default function App() {
   const [editServerIsInactive, setEditServerIsInactive] = useState<boolean>(false);
   const [newServerIsInactive, setNewServerIsInactive] = useState<boolean>(false);
 
+  const uniqueGroups = useMemo(() => {
+    const customGroupNames = (groups || []).map(g => g.name);
+    const serverGroupNames = (servers || []).map(s => s.group);
+    const defaultGroups = [
+      "Database Cluster",
+      "Web Gateway",
+      "Application Server",
+      "Infrastructure",
+      "Development",
+      "Production",
+      "Server-Development-Production",
+      "NTI Environmental Sensor",
+      "UPS Power Grid"
+    ];
+    return Array.from(new Set([...customGroupNames, ...serverGroupNames, ...defaultGroups])).filter(Boolean);
+  }, [groups, servers]);
+
+  const allOsOptions = useMemo(() => {
+    const defaultOsList = [
+      "Ubuntu 24.04 LTS",
+      "Ubuntu 22.04 LTS",
+      "Ubuntu 20.04 LTS",
+      "Debian 12 Bookworm",
+      "Debian 11 Bullseye",
+      "CentOS 7",
+      "CentOS 8",
+      "Rocky Linux 9",
+      "AlmaLinux 9",
+      "Red Hat Enterprise Linux (RHEL 9)",
+      "Windows Server 2025",
+      "Windows Server 2022",
+      "Windows Server 2019",
+      "Windows Server 2016",
+      "Windows 11 Pro",
+      "Windows 10 Enterprise",
+      "Alpine Linux",
+      "FreeBSD",
+      "NTI Enviromux E-16D",
+      "UPS Power System"
+    ];
+    const fromDb = (osList || []).map(os => os.name);
+    const fromServers = (servers || []).map(s => s.operatingSystem).filter(Boolean) as string[];
+    const combined = Array.from(new Set([...fromDb, ...fromServers, ...defaultOsList])).filter(Boolean);
+    return [
+      { label: isId ? "-- Pilih Sistem Operasi --" : "-- Select Operating System --", value: "" },
+      ...combined.map(osName => ({ label: osName, value: osName }))
+    ];
+  }, [osList, servers, isId]);
+
   const fallbackCopyText = (text: string) => {
     try {
       const textArea = document.createElement("textarea");
@@ -2751,14 +2800,7 @@ export default function App() {
     setEditServerName(srv.name);
     setEditServerIp(srv.ip);
     
-    const groupExists = groups.some(g => g.name === srv.group);
-    if (groupExists) {
-      setEditServerGroup(srv.group);
-    } else if (groups.length > 0) {
-      setEditServerGroup(groups[0].name);
-    } else {
-      setEditServerGroup("");
-    }
+    setEditServerGroup(srv.group || (uniqueGroups.length > 0 ? uniqueGroups[0] : "Database Cluster"));
 
     setEditServerType(srv.monitoringType);
     if (srv.monitoringType === "nti" || srv.monitoringType === "ups") {
@@ -4006,10 +4048,6 @@ remoteapplicationmode:i:0
       setActionLoading(false);
     }
   };
-
-  const uniqueGroups = Array.from(new Set(
-    groups.map(g => g.name)
-  )).filter(Boolean);
 
   const groupedServers = useMemo(() => {
     const map: Record<string, Server[]> = {};
@@ -7483,10 +7521,7 @@ remoteapplicationmode:i:0
                     <CustomSelectDropdown
                       value={newServerOs}
                       onChange={(val) => setNewServerOs(val)}
-                      options={[
-                        { label: "Select Operating System...", value: "" },
-                        ...osList.map((os) => ({ label: os.name, value: os.name }))
-                      ]}
+                      options={allOsOptions}
                       placeholder="Select Operating System..."
                     />
                   </div>
@@ -7819,10 +7854,7 @@ remoteapplicationmode:i:0
                     <CustomSelectDropdown
                       value={editServerOs}
                       onChange={(val) => setEditServerOs(val)}
-                      options={[
-                        { label: "Select Operating System...", value: "" },
-                        ...osList.map((os) => ({ label: os.name, value: os.name }))
-                      ]}
+                      options={allOsOptions}
                       placeholder="Select Operating System..."
                     />
                   </div>
@@ -8008,14 +8040,33 @@ remoteapplicationmode:i:0
               )}
 
               <div className="pt-4 flex items-center justify-between gap-3 border-t border-slate-800/60">
-                <div className="text-[11px]">
-                  {editTestStatus && (
-                    <span className={editTestStatus === "success" ? "text-emerald-400 font-medium" : editTestStatus === "error" ? "text-amber-400 font-medium" : "text-indigo-400 font-medium"}>
-                      {editTestStatus === "success" ? "✓ Connection verified" : editTestStatus === "error" ? "⚠️ Connection test note: " + editTestMessage : "Testing..."}
+                <div className="text-[11px] min-w-0 flex-1">
+                  {editTestStatus !== "idle" && (
+                    <span className={`truncate block font-medium ${editTestStatus === "success" ? "text-emerald-400" : editTestStatus === "error" ? "text-rose-400" : "text-indigo-400 animate-pulse"}`}>
+                      {editTestStatus === "success" ? "✓ " + (isId ? "Koneksi terverifikasi" : "Connection verified") : editTestStatus === "error" ? "⚠️ " + editTestMessage : (isId ? "Menguji koneksi..." : "Testing connection...")}
                     </span>
                   )}
                 </div>
-                <div className="flex items-center gap-3 ml-auto">
+                <div className="flex items-center gap-2.5 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => handleTestConnection(true)}
+                    disabled={actionLoading || editTestStatus === "loading" || !editServerIp.trim() || !isValidIPv4(editServerIp)}
+                    title={isId ? "Uji koneksi sebelum menyimpan (opsional)" : "Test connectivity before saving (optional)"}
+                    className="px-3.5 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-xl text-xs font-semibold cursor-pointer flex items-center gap-1.5 transition-all border border-slate-700 disabled:opacity-50"
+                  >
+                    {editTestStatus === "loading" ? (
+                      <>
+                        <span className="w-3 h-3 rounded-full border-2 border-indigo-400 border-t-transparent animate-spin"></span>
+                        <span>{isId ? "Menguji..." : "Testing..."}</span>
+                      </>
+                    ) : (
+                      <>
+                        <Activity className="w-3.5 h-3.5 text-indigo-400" />
+                        <span>{isId ? "Uji Koneksi" : "Test Connection"}</span>
+                      </>
+                    )}
+                  </button>
                   <button
                     type="button"
                     onClick={() => {
@@ -8024,7 +8075,7 @@ remoteapplicationmode:i:0
                     }}
                     className="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-xl text-xs font-semibold cursor-pointer"
                   >
-                    Cancel
+                    {isId ? "Batal" : "Cancel"}
                   </button>
                   <button
                     type="submit"
@@ -8034,9 +8085,9 @@ remoteapplicationmode:i:0
                         ? "Server name or IP address is already registered on another node" 
                         : ""
                     }
-                    className="px-5 py-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-xs font-semibold cursor-pointer flex items-center gap-1.5 disabled:opacity-50 disabled:pointer-events-none shadow-md shadow-indigo-600/30 transition-all active:scale-95"
+                    className="px-5 py-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-xs font-bold cursor-pointer flex items-center gap-1.5 disabled:opacity-50 disabled:pointer-events-none shadow-md shadow-indigo-600/30 transition-all active:scale-95"
                   >
-                    {actionLoading ? "Saving..." : "Save Changes"}
+                    {actionLoading ? (isId ? "Menyimpan..." : "Saving...") : (isId ? "Simpan Perubahan" : "Save Changes")}
                   </button>
                 </div>
               </div>
