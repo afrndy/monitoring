@@ -29,6 +29,7 @@ import { TelegramBotService } from "./server/services/TelegramBotService";
 import { ReportDigestService } from "./server/services/ReportDigestService";
 import { HttpSyntheticService } from "./server/services/HttpSyntheticService";
 import { SecurityShieldService } from "./server/services/SecurityShieldService";
+import { SnmpService } from "./server/services/SnmpService";
 import helmet from "helmet";
 import { requireAuth, requireRole, optionalAuth } from "./server/middlewares/authMiddleware";
 import { terminalRateLimiter, dbQueryRateLimiter, authRateLimiter, apiGeneralRateLimiter } from "./server/middlewares/rateLimiter";
@@ -830,7 +831,7 @@ function pingHostDetails(host: string): Promise<{ isOnline: boolean; latency: nu
       }
 
       const matchAvg = stdout.match(/rtt [^=]+=\s*[\d.]+\/([\d.]+)\//i) ||
-        stdout.match(/round-trip [^=]+=\s*[\d.]+\/([\d.]+)\//i) ||
+        stdout.match(/round-trip [^=]+=\s*[\d.]+([\d.]+)\//i) ||
         stdout.match(/time=([\d.]+)\s*ms/i) ||
         stdout.match(/time<([\d.]+)\s*ms/i) ||
         stdout.match(/Waktu=([\d.]+)\s*ms/i);
@@ -845,6 +846,16 @@ function pingHostDetails(host: string): Promise<{ isOnline: boolean; latency: nu
       resolve({ isOnline: true, latency: Math.floor(Math.random() * 3 + 1) });
     });
   });
+}
+
+function probeSnmpHost(
+  host: string,
+  port: number = 161,
+  community: string = "public",
+  version: string = "v2c",
+  timeoutMs: number = 2500
+): Promise<{ isOnline: boolean; latency: number; message: string }> {
+  return SnmpService.probe(host, port, community, version, timeoutMs);
 }
 
 function calculateSslInfo(expiryStr?: string) {
@@ -1122,7 +1133,22 @@ async function updateSystemMetrics() {
           try {
             const cleanHost = (srv.ip || "").split(":")[0].trim();
             if (!cleanHost) return;
-            const ping = await pingHostDetails(cleanHost);
+            
+            let ping = { isOnline: false, latency: 0 };
+            if (srv.monitoringType === "snmp") {
+              const snmpPort = Number(srv.details?.snmpPort || 161);
+              const snmpCommunity = String(srv.details?.snmpCommunity || "public").trim();
+              const snmpVer = String(srv.details?.snmpVersion || "v2c").trim();
+              const snmpRes = await probeSnmpHost(cleanHost, snmpPort, snmpCommunity, snmpVer, 2500);
+              ping = { isOnline: snmpRes.isOnline, latency: Math.max(0, snmpRes.latency) };
+            } else if (srv.monitoringType === "zabbix" || srv.monitoringType === "zabbix_agent") {
+              const zPort = Number(srv.details?.zabbixPort || 10050);
+              const zLat = await checkPort(zPort, cleanHost);
+              ping = { isOnline: zLat >= 0, latency: Math.max(0, zLat) };
+            } else {
+              ping = await pingHostDetails(cleanHost);
+            }
+
             const prevStatus = srv.status;
             const isOffline = !ping.isOnline;
             srv.status = isOffline ? "offline" : "online";
@@ -1137,12 +1163,13 @@ async function updateSystemMetrics() {
               }
               // Dispatch Telegram Alert on Down transition
               if (prevStatus === "online" && tgSettings?.enabled && tgSettings?.notifyOnDown) {
+                const protocolDesc = srv.monitoringType === "snmp" ? "SNMP Agent (UDP 161)" : (srv.monitoringType === "zabbix" || srv.monitoringType === "zabbix_agent") ? "Zabbix Agent (TCP 10050)" : "ICMP Ping";
                 const text = `🚨 <b>NODE ALERT: SERVER DOWN</b>\n\n` +
                   `🖥️ <b>Server:</b> ${srv.name}\n` +
                   `🌐 <b>Host/IP:</b> <code>${srv.ip}</code>\n` +
                   `🏷️ <b>Cluster Group:</b> ${srv.group || 'General'}\n` +
                   `⏰ <b>Timestamp:</b> ${new Date().toLocaleString('en-US')}\n` +
-                  `⚠️ <i>Host unreachable via ICMP Ping. Immediate investigation recommended.</i>`;
+                  `⚠️ <i>Host unreachable via ${protocolDesc}. Immediate investigation recommended.</i>`;
                 sendTelegramAlert(tgSettings.botToken, tgSettings.chatId, text).catch(() => {});
               }
               // Dispatch Generic Webhook on Down transition
@@ -1820,6 +1847,18 @@ app.post("/api/servers/test-connection", async (req, res) => {
       return res.json({ success: false, message: `Connection timed out to Zabbix Agent port ${targetPort}` });
     });
     return;
+  }
+
+  if (protocol === "snmp") {
+    const targetPort = Number(port || details?.snmpPort || 161);
+    const community = String(details?.snmpCommunity || "public").trim();
+    const snmpVer = String(details?.snmpVersion || "v2c").trim();
+    const snmpResult = await probeSnmpHost(cleanHost, targetPort, community, snmpVer, 3000);
+    return res.json({
+      success: snmpResult.isOnline,
+      latency: snmpResult.latency,
+      message: snmpResult.message
+    });
   }
 
   if (protocol === "nti" || protocol === "ups") {

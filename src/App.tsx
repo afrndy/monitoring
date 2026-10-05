@@ -2669,6 +2669,11 @@ export default function App() {
         details.pingPackets = isEdit ? editPingPackets : pingPackets;
       } else if (type === "zabbix" || type === "zabbix_agent") {
         details.zabbixPort = isEdit ? editZabbixPort : zabbixPort;
+        details.zabbixVersion = isEdit ? editZabbixVersion : zabbixVersion;
+      } else if (type === "snmp") {
+        details.snmpCommunity = isEdit ? editSnmpCommunity : snmpCommunity;
+        details.snmpVersion = isEdit ? editSnmpVersion : snmpVersion;
+        details.snmpPort = 161;
       } else {
         details.snmpCommunity = isEdit ? editSnmpCommunity : snmpCommunity;
       }
