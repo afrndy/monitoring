@@ -2688,14 +2688,14 @@ export default function App() {
     });
   };
 
-  const handleTestConnection = async (isEdit: boolean) => {
+  const handleTestConnection = async (isEdit: boolean): Promise<{ success: boolean; message: string }> => {
     const type = isEdit ? editServerType : newServerType;
     const ip = isEdit ? editServerIp : newServerIp;
     const port = isEdit ? editZabbixPort : zabbixPort;
     
     if (!ip) {
       triggerNotification("error", "IP Address / Host is required before running connection test.");
-      return;
+      return { success: false, message: "IP Address / Host is required" };
     }
 
     if (isEdit) {
@@ -2751,6 +2751,7 @@ export default function App() {
         data.success ? "success" : "error",
         data.message
       );
+      return { success: data.success, message: data.message };
     } catch (err: any) {
       const errorMsg = `Failed/Timeout: ${err.message || "An unexpected error occurred."}`;
       if (isEdit) {
@@ -2763,6 +2764,7 @@ export default function App() {
         });
       }
       triggerNotification("error", errorMsg);
+      return { success: false, message: errorMsg };
     } finally {
       if (!isEdit) {
         setIsTesting(false);
@@ -2842,6 +2844,17 @@ export default function App() {
     }
 
     setActionLoading(true);
+
+    // Test connection first before saving (unless marked as inactive)
+    if (!editServerIsInactive) {
+      const testResult = await handleTestConnection(true);
+      if (!testResult.success) {
+        setActionLoading(false);
+        triggerNotification("error", `Cannot Save Changes: Connection test failed for '${editServerIp.trim()}'. ${testResult.message}`);
+        return;
+      }
+    }
+
     try {
       const details: any = {};
       if (isNtiOrUps) {
@@ -8053,36 +8066,17 @@ remoteapplicationmode:i:0
                 <div className="flex items-center gap-2.5 shrink-0">
                   <button
                     type="button"
-                    onClick={() => handleTestConnection(true)}
-                    disabled={actionLoading || editTestStatus === "loading" || !editServerIp.trim() || !isValidIPv4(editServerIp)}
-                    title={isId ? "Uji koneksi sebelum menyimpan (opsional)" : "Test connectivity before saving (optional)"}
-                    className="px-3.5 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-xl text-xs font-semibold cursor-pointer flex items-center gap-1.5 transition-all border border-slate-700 disabled:opacity-50"
-                  >
-                    {editTestStatus === "loading" ? (
-                      <>
-                        <span className="w-3 h-3 rounded-full border-2 border-indigo-400 border-t-transparent animate-spin"></span>
-                        <span>{isId ? "Menguji..." : "Testing..."}</span>
-                      </>
-                    ) : (
-                      <>
-                        <Activity className="w-3.5 h-3.5 text-indigo-400" />
-                        <span>{isId ? "Uji Koneksi" : "Test Connection"}</span>
-                      </>
-                    )}
-                  </button>
-                  <button
-                    type="button"
                     onClick={() => {
                       setIsEditServerOpen(false);
                       setEditingServer(null);
                     }}
-                    className="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-xl text-xs font-semibold cursor-pointer"
+                    className="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-xl text-xs font-semibold cursor-pointer transition-all"
                   >
                     {isId ? "Batal" : "Cancel"}
                   </button>
                   <button
                     type="submit"
-                    disabled={actionLoading || isEditNameDuplicate || isEditIpDuplicate || !editServerName.trim() || !editServerIp.trim() || !isValidIPv4(editServerIp)}
+                    disabled={actionLoading || editTestStatus === "loading" || isEditNameDuplicate || isEditIpDuplicate || !editServerName.trim() || !editServerIp.trim() || !isValidIPv4(editServerIp)}
                     title={
                       isEditNameDuplicate || isEditIpDuplicate 
                         ? "Server name or IP address is already registered on another node" 
@@ -8090,7 +8084,14 @@ remoteapplicationmode:i:0
                     }
                     className="px-5 py-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-xs font-bold cursor-pointer flex items-center gap-1.5 disabled:opacity-50 disabled:pointer-events-none shadow-md shadow-indigo-600/30 transition-all active:scale-95"
                   >
-                    {actionLoading ? (isId ? "Menyimpan..." : "Saving...") : (isId ? "Simpan Perubahan" : "Save Changes")}
+                    {actionLoading || editTestStatus === "loading" ? (
+                      <>
+                        <span className="w-3.5 h-3.5 rounded-full border-2 border-white border-t-transparent animate-spin"></span>
+                        <span>{isId ? "Menguji & Menyimpan..." : "Testing & Saving..."}</span>
+                      </>
+                    ) : (
+                      <span>{isId ? "Simpan Perubahan" : "Save Changes"}</span>
+                    )}
                   </button>
                 </div>
               </div>
