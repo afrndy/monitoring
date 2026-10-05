@@ -5185,6 +5185,7 @@ remoteapplicationmode:i:0
                     overviewProtocolFilter={overviewProtocolFilter}
                     setOverviewProtocolFilter={setOverviewProtocolFilter}
                     currentLanguage={currentLanguage}
+                    onRefresh={() => loadAllData(true)}
                   />
                 ) : overviewProtocolFilter === "snmp" ? (
                   <SnmpDashboard
