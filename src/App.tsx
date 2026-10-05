@@ -2613,11 +2613,13 @@ export default function App() {
   };
 
   const handleDeleteOS = async (id: string, name: string) => {
+    const targetId = id || name;
     if (!confirm(`Are you sure you want to delete Operating System '${name}'?`)) return;
     setActionLoading(true);
     try {
-      await deleteOS(id);
+      await deleteOS(targetId);
       triggerNotification("success", `Operating System '${name}' was deleted successfully.`);
+      setOsList((prev) => prev.filter(o => o.id !== targetId && o.name !== name && o.id !== id));
       await loadAllData(true);
     } catch (err: any) {
       triggerNotification("error", err.message || "Failed to delete Operating System.");

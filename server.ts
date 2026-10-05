@@ -2839,44 +2839,59 @@ const DEFAULT_OPERATING_SYSTEMS: OperatingSystem[] = [
 
 app.get("/api/os", (req, res) => {
   const data = getDB();
-  if (!data.operatingSystems || data.operatingSystems.length === 0) {
+  if (data.operatingSystems === undefined) {
     data.operatingSystems = [...DEFAULT_OPERATING_SYSTEMS];
-    saveDB(data);
+    saveDB(data, true);
   }
-  res.json(data.operatingSystems);
+  res.json(data.operatingSystems || []);
 });
 app.post("/api/os", (req, res) => {
   const data = getDB();
   const { name, description } = req.body;
+  if (!name || !String(name).trim()) {
+    return res.status(400).json({ error: "OS name is required" });
+  }
   const newOS: OperatingSystem = {
     id: "os-" + Date.now(),
-    name,
-    description,
+    name: String(name).trim(),
+    description: description ? String(description).trim() : "",
     createdAt: new Date().toISOString()
   };
   if (!data.operatingSystems) data.operatingSystems = [];
   data.operatingSystems.push(newOS);
-  saveDB(data);
+  saveDB(data, true);
   res.json(newOS);
 });
 
 app.put("/api/os/:id", (req, res) => {
   const data = getDB();
   const { id } = req.params;
-  const osItem = (data.operatingSystems || []).find(o => o.id === id);
+  const decodedId = decodeURIComponent(id).toLowerCase().trim();
+  const osItem = (data.operatingSystems || []).find(o => 
+    String(o.id).toLowerCase().trim() === decodedId || 
+    String(o.name).toLowerCase().trim() === decodedId ||
+    String(o.id) === id ||
+    String(o.name) === id
+  );
   if (!osItem) return res.status(404).json({ error: "OS not found" });
   Object.assign(osItem, req.body);
-  saveDB(data);
+  saveDB(data, true);
   res.json(osItem);
 });
 
 app.delete("/api/os/:id", (req, res) => {
   const data = getDB();
   const { id } = req.params;
+  const decodedId = decodeURIComponent(id).toLowerCase().trim();
   if (data.operatingSystems) {
-    data.operatingSystems = data.operatingSystems.filter(o => o.id !== id);
+    data.operatingSystems = data.operatingSystems.filter(o => 
+      String(o.id).toLowerCase().trim() !== decodedId && 
+      String(o.name).toLowerCase().trim() !== decodedId &&
+      String(o.id) !== id &&
+      String(o.name) !== id
+    );
   }
-  saveDB(data);
+  saveDB(data, true);
   res.json({ success: true, deletedId: id });
 });
 
