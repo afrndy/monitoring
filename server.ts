@@ -501,6 +501,8 @@ function tryRecoverDataFromAnySource(parsed: DBState): boolean {
       if (sqliteData.users && Array.isArray(sqliteData.users) && sqliteData.users.length > 0) parsed.users = sqliteData.users as any;
       if (sqliteData.cronJobs && Array.isArray(sqliteData.cronJobs) && sqliteData.cronJobs.length > 0) parsed.crons = sqliteData.cronJobs as any;
       if (sqliteData.downtimeHistory && Array.isArray(sqliteData.downtimeHistory) && sqliteData.downtimeHistory.length > 0) parsed.downtimeHistories = sqliteData.downtimeHistory as any;
+      if (sqliteData.operatingSystems && Array.isArray(sqliteData.operatingSystems) && sqliteData.operatingSystems.length > 0) parsed.operatingSystems = sqliteData.operatingSystems as any;
+      else if (sqliteData.osList && Array.isArray(sqliteData.osList) && sqliteData.osList.length > 0) parsed.operatingSystems = sqliteData.osList as any;
       return true;
     }
   } catch (_) {}
@@ -566,6 +568,11 @@ function tryRecoverDataFromAnySource(parsed: DBState): boolean {
         }
         if (backupData.downtimeHistories && Array.isArray(backupData.downtimeHistories) && backupData.downtimeHistories.length > 0) {
           parsed.downtimeHistories = backupData.downtimeHistories;
+        }
+        if (backupData.operatingSystems && Array.isArray(backupData.operatingSystems) && backupData.operatingSystems.length > 0) {
+          parsed.operatingSystems = backupData.operatingSystems;
+        } else if (backupData.osList && Array.isArray(backupData.osList) && backupData.osList.length > 0) {
+          parsed.operatingSystems = backupData.osList;
         }
         return true;
       }

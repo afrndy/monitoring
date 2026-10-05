@@ -1077,36 +1077,14 @@ export default function App() {
   }, [groups, servers]);
 
   const allOsOptions = useMemo(() => {
-    const defaultOsList = [
-      "Ubuntu 24.04 LTS",
-      "Ubuntu 22.04 LTS",
-      "Ubuntu 20.04 LTS",
-      "Debian 12 Bookworm",
-      "Debian 11 Bullseye",
-      "CentOS 7",
-      "CentOS 8",
-      "Rocky Linux 9",
-      "AlmaLinux 9",
-      "Red Hat Enterprise Linux (RHEL 9)",
-      "Windows Server 2025",
-      "Windows Server 2022",
-      "Windows Server 2019",
-      "Windows Server 2016",
-      "Windows 11 Pro",
-      "Windows 10 Enterprise",
-      "Alpine Linux",
-      "FreeBSD",
-      "NTI Enviromux E-16D",
-      "UPS Power System"
-    ];
-    const fromDb = (osList || []).map(os => os.name);
-    const fromServers = (servers || []).map(s => s.operatingSystem).filter(Boolean) as string[];
-    const combined = Array.from(new Set([...fromDb, ...fromServers, ...defaultOsList])).filter(Boolean);
+    const fromDb = (osList || []).map(os => os.name).filter(Boolean);
+    const currentEdit = (editingServer?.operatingSystem ? [editingServer.operatingSystem] : []);
+    const combined = Array.from(new Set([...fromDb, ...currentEdit])).filter(Boolean);
     return [
       { label: isId ? "-- Pilih Sistem Operasi --" : "-- Select Operating System --", value: "" },
       ...combined.map(osName => ({ label: osName, value: osName }))
     ];
-  }, [osList, servers, isId]);
+  }, [osList, editingServer, isId]);
 
   const fallbackCopyText = (text: string) => {
     try {

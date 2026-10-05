@@ -132,6 +132,7 @@ export class DatabaseService {
       downtimeHistory: [],
       customGroups: [],
       osList: [],
+      operatingSystems: [],
       systemSettings: {}
     };
 
@@ -157,6 +158,13 @@ export class DatabaseService {
       } catch (e) {
         console.error("[DB Read Error JSON]", e);
       }
+    }
+
+    // Synchronize operatingSystems and osList naming
+    if (result.operatingSystems && Array.isArray(result.operatingSystems) && (!result.osList || result.osList.length === 0)) {
+      result.osList = result.operatingSystems;
+    } else if (result.osList && Array.isArray(result.osList) && (!result.operatingSystems || result.operatingSystems.length === 0)) {
+      result.operatingSystems = result.osList;
     }
 
     if (!result.users || !Array.isArray(result.users)) {
@@ -186,6 +194,12 @@ export class DatabaseService {
     this.isWriting = true;
 
     try {
+      if (data.operatingSystems && (!data.osList || data.osList.length === 0)) {
+        data.osList = data.operatingSystems;
+      } else if (data.osList && (!data.operatingSystems || data.operatingSystems.length === 0)) {
+        data.operatingSystems = data.osList;
+      }
+
       const jsonStr = JSON.stringify(data, null, 2);
 
       if (this.isSqlite && this.sqliteDb) {
