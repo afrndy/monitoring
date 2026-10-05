@@ -8085,10 +8085,7 @@ remoteapplicationmode:i:0
                           <span>{isId ? "Menguji Koneksi..." : "Testing Connection..."}</span>
                         </>
                       ) : (
-                        <>
-                          <Activity className="w-3.5 h-3.5 text-white" />
-                          <span>{editTestStatus === "error" ? (isId ? "Uji Ulang Koneksi" : "Retry Connection Test") : (isId ? "Uji Koneksi" : "Test Connection")}</span>
-                        </>
+                        <span>{editTestStatus === "error" ? (isId ? "Uji Ulang Koneksi" : "Retry Connection Test") : (isId ? "Uji Koneksi" : "Test Connection")}</span>
                       )}
                     </button>
                   )}
