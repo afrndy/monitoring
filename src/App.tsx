@@ -5008,9 +5008,9 @@ remoteapplicationmode:i:0
                 }`}
                 title="Notifications & Event Alerts"
               >
-                <Bell className={`w-4 h-4 ${notifications.filter(n => !n.read).length > 0 ? "animate-bounce text-rose-400" : ""}`} />
+                <Bell className={`w-4 h-4 ${notifications.filter(n => !n.read).length > 0 ? "text-rose-400" : ""}`} />
                 {notifications.filter(n => !n.read).length > 0 && (
-                  <span className="absolute -top-1.5 -right-1.5 bg-rose-500 text-white text-[10px] font-extrabold min-w-[18px] h-[18px] px-1.5 rounded-full flex items-center justify-center animate-pulse font-mono shadow-lg shadow-rose-500/50 border border-rose-400">
+                  <span className="absolute -top-1.5 -right-1.5 bg-rose-500 text-white text-[10px] font-extrabold min-w-[18px] h-[18px] px-1.5 rounded-full flex items-center justify-center font-mono shadow-md shadow-rose-500/40 border border-rose-400">
                     {notifications.filter(n => !n.read).length > 99 ? "99+" : notifications.filter(n => !n.read).length}
                   </span>
                 )}
