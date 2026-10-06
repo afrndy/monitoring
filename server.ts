@@ -1945,7 +1945,7 @@ app.post("/api/servers/test-connection", async (req, res) => {
   }
 
   if (protocol === "snmp") {
-    const targetPort = Number(port || details?.snmpPort || 161);
+    const targetPort = Number(details?.snmpPort || (port && Number(port) !== 10050 ? port : 161));
     const community = String(details?.snmpCommunity || "public").trim();
     const snmpVer = String(details?.snmpVersion || "v2c").trim();
     const snmpResult = await probeSnmpHost(cleanHost, targetPort, community, snmpVer, 3000);

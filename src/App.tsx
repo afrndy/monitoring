@@ -1037,6 +1037,7 @@ export default function App() {
   const [newServerType, setNewServerType] = useState<MonitoringType>("ping");
   const [zabbixPort, setZabbixPort] = useState(10050);
   const [zabbixVersion, setZabbixVersion] = useState("6.0 LTS");
+  const [snmpPort, setSnmpPort] = useState(161);
   const [snmpCommunity, setSnmpCommunity] = useState("public");
   const [snmpVersion, setSnmpVersion] = useState("v2c");
   const [pingPackets, setPingPackets] = useState(4);
@@ -1052,6 +1053,7 @@ export default function App() {
   const [editServerType, setEditServerType] = useState<MonitoringType>("ping");
   const [editZabbixPort, setEditZabbixPort] = useState(10050);
   const [editZabbixVersion, setEditZabbixVersion] = useState("6.0 LTS");
+  const [editSnmpPort, setEditSnmpPort] = useState(161);
   const [editSnmpCommunity, setEditSnmpCommunity] = useState("public");
   const [editSnmpVersion, setEditSnmpVersion] = useState("v2c");
   const [editPingPackets, setEditPingPackets] = useState(4);
@@ -2197,6 +2199,7 @@ export default function App() {
       } else if (resolvedType === "snmp") {
         details.snmpCommunity = snmpCommunity || "public";
         details.snmpVersion = snmpVersion || "v2c";
+        details.snmpPort = Number(snmpPort) || 161;
       } else if (resolvedType === "zabbix" || resolvedType === "zabbix_agent") {
         details.zabbixPort = zabbixPort;
         details.zabbixVersion = zabbixVersion;
@@ -2730,16 +2733,24 @@ export default function App() {
       } else if (type === "snmp") {
         details.snmpCommunity = isEdit ? editSnmpCommunity : snmpCommunity;
         details.snmpVersion = isEdit ? editSnmpVersion : snmpVersion;
-        details.snmpPort = 161;
+        details.snmpPort = isEdit ? Number(editSnmpPort) || 161 : Number(snmpPort) || 161;
       } else {
         details.snmpCommunity = isEdit ? editSnmpCommunity : snmpCommunity;
       }
+
+      const targetPort = (type === "snmp")
+        ? (isEdit ? Number(editSnmpPort) || 161 : Number(snmpPort) || 161)
+        : (type === "zabbix" || type === "zabbix_agent")
+        ? (isEdit ? editZabbixPort : zabbixPort)
+        : (isNtiOrUps)
+        ? (isEdit ? ntiSshPort : ntiSshPort)
+        : undefined;
 
       // Fetch POST to backend test-connection
       const res = await fetch("/api/servers/test-connection", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ip, type, monitoringType: type, port, details }),
+        body: JSON.stringify({ ip, type, monitoringType: type, port: targetPort, details }),
       });
       const data = await res.json();
       
@@ -2820,6 +2831,7 @@ export default function App() {
     }
     setEditZabbixPort(srv.details?.zabbixPort || 10050);
     setEditZabbixVersion(srv.details?.zabbixVersion || "6.0 LTS");
+    setEditSnmpPort(srv.details?.snmpPort || 161);
     setEditSnmpCommunity(srv.details?.snmpCommunity || "public");
     setEditSnmpVersion(srv.details?.snmpVersion || "v2c");
     setEditPingPackets(srv.details?.pingPackets || 4);
@@ -2860,6 +2872,7 @@ export default function App() {
         details.zabbixPort = editZabbixPort;
         details.zabbixVersion = editZabbixVersion;
       } else if (editServerType === "snmp") {
+        details.snmpPort = Number(editSnmpPort) || 161;
         details.snmpCommunity = editSnmpCommunity;
         details.snmpVersion = editSnmpVersion;
       } else if (editServerType === "ping") {
@@ -7655,19 +7668,35 @@ remoteapplicationmode:i:0
                   )}
 
                   {activeTab !== "nti" && activeTab !== "ups" && newServerType === "snmp" && (
-                    <div className="space-y-1.5">
-                      <label className="text-[11px] text-slate-400 font-semibold block">Community String</label>
-                      <input 
-                        type="text" 
-                        required
-                        value={snmpCommunity}
-                        onChange={(e) => {
-                          setSnmpCommunity(e.target.value);
-                          setTestResult(null);
-                        }}
-                        placeholder="public"
-                        className="w-full bg-[#1e1e21] text-slate-200 py-2 px-3 rounded-lg text-xs border border-slate-800 focus:outline-none focus:border-indigo-500"
-                      />
+                    <div className="grid grid-cols-2 gap-3 font-sans">
+                      <div className="space-y-1.5">
+                        <label className="text-[11px] text-slate-400 font-semibold block">SNMP Port</label>
+                        <input 
+                          type="number" 
+                          required
+                          value={snmpPort}
+                          onChange={(e) => {
+                            setSnmpPort(parseInt(e.target.value) || 161);
+                            setTestResult(null);
+                          }}
+                          placeholder="161"
+                          className="w-full bg-[#1e1e21] text-slate-200 py-2 px-3 rounded-lg text-xs border border-slate-800 focus:outline-none focus:border-indigo-500"
+                        />
+                      </div>
+                      <div className="space-y-1.5">
+                        <label className="text-[11px] text-slate-400 font-semibold block">Community String</label>
+                        <input 
+                          type="text" 
+                          required
+                          value={snmpCommunity}
+                          onChange={(e) => {
+                            setSnmpCommunity(e.target.value);
+                            setTestResult(null);
+                          }}
+                          placeholder="public"
+                          className="w-full bg-[#1e1e21] text-slate-200 py-2 px-3 rounded-lg text-xs border border-slate-800 focus:outline-none focus:border-indigo-500"
+                        />
+                      </div>
                     </div>
                   )}
                 </div>
@@ -8038,20 +8067,37 @@ remoteapplicationmode:i:0
                   )}
 
                   {editingServer.monitoringType !== "nti" && editingServer.monitoringType !== "ups" && editServerType === "snmp" && (
-                    <div className="space-y-1.5">
-                      <label className="text-[11px] text-slate-400 font-semibold block">Community String</label>
-                      <input 
-                        type="text" 
-                        required
-                        value={editSnmpCommunity}
-                        onChange={(e) => {
-                          setEditSnmpCommunity(e.target.value);
-                          setEditTestStatus("idle");
-                          setEditTestMessage("");
-                        }}
-                        placeholder="public"
-                        className="w-full bg-[#1e1e21] text-slate-200 py-2 px-3 rounded-lg text-xs border border-slate-800 focus:outline-none focus:border-indigo-500"
-                      />
+                    <div className="grid grid-cols-2 gap-3 font-sans">
+                      <div className="space-y-1.5">
+                        <label className="text-[11px] text-slate-400 font-semibold block">SNMP Port</label>
+                        <input 
+                          type="number" 
+                          required
+                          value={editSnmpPort}
+                          onChange={(e) => {
+                            setEditSnmpPort(parseInt(e.target.value) || 161);
+                            setEditTestStatus("idle");
+                            setEditTestMessage("");
+                          }}
+                          placeholder="161"
+                          className="w-full bg-[#1e1e21] text-slate-200 py-2 px-3 rounded-lg text-xs border border-slate-800 focus:outline-none focus:border-indigo-500"
+                        />
+                      </div>
+                      <div className="space-y-1.5">
+                        <label className="text-[11px] text-slate-400 font-semibold block">Community String</label>
+                        <input 
+                          type="text" 
+                          required
+                          value={editSnmpCommunity}
+                          onChange={(e) => {
+                            setEditSnmpCommunity(e.target.value);
+                            setEditTestStatus("idle");
+                            setEditTestMessage("");
+                          }}
+                          placeholder="public"
+                          className="w-full bg-[#1e1e21] text-slate-200 py-2 px-3 rounded-lg text-xs border border-slate-800 focus:outline-none focus:border-indigo-500"
+                        />
+                      </div>
                     </div>
                   )}
                 </div>
