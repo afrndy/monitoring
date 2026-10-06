@@ -1,7 +1,7 @@
 import React, { useMemo } from "react";
 import { Server } from "../../types";
 import { checkServerOrServiceIssue } from "../common/ServerHelpers";
-import { AlertTriangle, Activity, HardDrive, Cpu, Layers, Signal } from "lucide-react";
+import { AlertTriangle, HardDrive, Cpu, Layers, Signal } from "lucide-react";
 import { useLanguage } from "../../i18n";
 
 export interface ZabbixAgentDashboardProps {
@@ -244,12 +244,9 @@ export const ZabbixAgentDashboard: React.FC<ZabbixAgentDashboardProps> = ({
         {/* Kolom Kanan: Host Availability Status Cards (5 Cols) */}
         <div className="lg:col-span-5 bg-[#141416] p-6 rounded-3xl border border-slate-800 flex flex-col gap-4 shadow-xl">
           <div className="flex justify-between items-center pb-3 border-b border-slate-800">
-            <div className="flex items-center gap-2">
-              <Activity className="w-5 h-5 text-blue-400" />
-              <h3 className="text-sm font-bold text-white">
-                {isId ? "Kartu Status Ketersediaan Host" : "Host Availability Status Cards"}
-              </h3>
-            </div>
+            <h3 className="text-sm font-bold text-white">
+              {isId ? "Kartu Status Ketersediaan Host" : "Host Availability Status Cards"}
+            </h3>
             <span className="text-[10px] font-mono text-blue-400 bg-blue-500/10 border border-blue-500/20 px-2.5 py-0.5 rounded-full font-bold">
               {isId ? "Ketersediaan Zabbix" : "Zabbix Availability"}
             </span>
@@ -342,9 +339,6 @@ export const ZabbixAgentDashboard: React.FC<ZabbixAgentDashboardProps> = ({
                   </div>
                   <div className="w-full bg-slate-800 h-1.5 rounded-full overflow-hidden">
                     <div className={`${diskColor.split(" ")[0]} h-full rounded-full transition-all duration-500`} style={{ width: `${Math.max(5, srv.disk)}%` }}></div>
-                  </div>
-                  <div className="flex justify-end items-center text-[9px] text-slate-500 font-mono">
-                    <span>{isId ? "Status" : "Status"}: {srv.status.toUpperCase()}</span>
                   </div>
                 </div>
               );
