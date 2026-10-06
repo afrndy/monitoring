@@ -1,7 +1,6 @@
 import React, { useMemo } from "react";
 import { Server } from "../../types";
 import { useLanguage } from "../../i18n";
-import { Cpu, AlertTriangle, Signal, Database, Layers } from "lucide-react";
 
 export interface SnmpDashboardProps {
   servers: Server[];
@@ -87,8 +86,7 @@ export const SnmpDashboard: React.FC<SnmpDashboardProps> = ({
   const interfaceLinkSummary = [
     { name: "GigabitEthernet0/1 (Uplink Core)", status: "UP", statusColor: "bg-emerald-500/20 text-emerald-400 border-emerald-500/30", speed: "10 Gbps", errors: 0 },
     { name: "GigabitEthernet0/2 (Server Cluster)", status: "UP", statusColor: "bg-emerald-500/20 text-emerald-400 border-emerald-500/30", speed: "1 Gbps", errors: 0 },
-    { name: "GigabitEthernet0/3 (Backup Storage)", status: "UP", statusColor: "bg-emerald-500/20 text-emerald-400 border-emerald-500/30", speed: "1 Gbps", errors: 2 },
-    { name: "GigabitEthernet0/4 (DMZ Gateway)", status: "TESTING", statusColor: "bg-amber-500/20 text-amber-400 border-amber-500/30", speed: "1 Gbps", errors: 0 }
+    { name: "GigabitEthernet0/3 (Backup Storage)", status: "UP", statusColor: "bg-emerald-500/20 text-emerald-400 border-emerald-500/30", speed: "1 Gbps", errors: 2 }
   ];
 
   const topDiskServers = useMemo(() => {
@@ -118,36 +116,12 @@ export const SnmpDashboard: React.FC<SnmpDashboardProps> = ({
 
   return (
     <div className="col-span-12 space-y-6">
-      {/* Banner / Header Bar */}
-      <div className="bg-[#141416] p-6 rounded-3xl border border-slate-800 flex flex-col md:flex-row justify-between items-start md:items-center gap-4 shadow-xl">
-        <div className="flex items-center gap-3">
-          <div className="p-3 bg-amber-500/10 rounded-2xl text-amber-400 border border-amber-500/20">
-            <Cpu className="w-6 h-6" />
-          </div>
-          <div>
-            <h2 className="text-xl font-bold text-white flex items-center gap-2">
-              {isId ? "Dashboard SNMP Traps & Telemetri Perangkat" : "SNMP Traps & Device Telemetry Dashboard"}
-            </h2>
-            <p className="text-xs text-slate-400">{isId ? "Memantau MIB OID (UCD-SNMP, Host Resources MIB), log peristiwa trap, & status link fisik via UDP Port 161/162." : "Monitoring MIB OIDs (UCD-SNMP, Host Resources MIB), trap event logs, & physical link status via UDP Port 161/162."}</p>
-          </div>
-        </div>
-
-        <div className="flex items-center gap-3">
-          <span className="text-xs font-mono font-bold bg-amber-500/10 text-amber-400 border border-amber-500/20 px-3.5 py-2 rounded-2xl">
-            SNMP UDP: 161 / 162
-          </span>
-        </div>
-      </div>
-
       {/* 1. WIDGET ATAS (2 KOLOM: TRAP EVENT LOGS & INTERFACE LINK STATUS) */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         {/* Kolom Kiri: SNMP Traps & Device Event Logs (7 Cols) */}
         <div className="lg:col-span-7 bg-[#141416] p-6 rounded-3xl border border-slate-800 flex flex-col gap-4 shadow-xl">
           <div className="flex justify-between items-center pb-3 border-b border-slate-800">
-            <div className="flex items-center gap-2">
-              <AlertTriangle className="w-5 h-5 text-amber-500 animate-pulse" />
-              <h3 className="text-sm font-bold text-white">{isId ? "Log Peristiwa & Trap SNMP" : "SNMP Traps & Device Event Logs"}</h3>
-            </div>
+            <h3 className="text-sm font-bold text-white">{isId ? "Log Peristiwa & Trap SNMP" : "SNMP Traps & Device Event Logs"}</h3>
             <span className="text-[10px] font-mono text-amber-400 bg-amber-500/10 border border-amber-500/20 px-2.5 py-0.5 rounded-full font-bold">
               {snmpTrapEvents.length} {isId ? "Trap Aktif" : "Active Traps"}
             </span>
@@ -194,10 +168,7 @@ export const SnmpDashboard: React.FC<SnmpDashboardProps> = ({
         {/* Kolom Kanan: Network Interface Link Status Summary (5 Cols) */}
         <div className="lg:col-span-5 bg-[#141416] p-6 rounded-3xl border border-slate-800 flex flex-col gap-4 shadow-xl">
           <div className="flex justify-between items-center pb-3 border-b border-slate-800">
-            <div className="flex items-center gap-2">
-              <Signal className="w-5 h-5 text-indigo-400" />
-              <h3 className="text-sm font-bold text-white">{isId ? "Status Link Antarmuka (ifOperStatus MIB)" : "Interface Link Status (ifOperStatus MIB)"}</h3>
-            </div>
+            <h3 className="text-sm font-bold text-white">{isId ? "Status Link Antarmuka (ifOperStatus MIB)" : "Interface Link Status (ifOperStatus MIB)"}</h3>
             <span className="text-[10px] font-mono text-indigo-400 bg-indigo-500/10 border border-indigo-500/20 px-2.5 py-0.5 rounded-full font-bold">
               {isId ? "Status Port" : "Port Status"}
             </span>
@@ -224,8 +195,7 @@ export const SnmpDashboard: React.FC<SnmpDashboardProps> = ({
         {/* Widget 1: Top Interface Throughput (In/Out Mbps) */}
         <div className="lg:col-span-3 bg-[#141416] p-5 rounded-3xl border border-slate-800 flex flex-col gap-3 shadow-xl">
           <div className="flex justify-between items-center pb-2 border-b border-slate-800">
-            <h3 className="text-xs font-bold text-white flex items-center gap-1.5">
-              <Signal className="w-4 h-4 text-purple-400" />
+            <h3 className="text-xs font-bold text-white">
               {isId ? "Trafik Bandwidth Tertinggi (Mbps)" : "Top Bandwidth Traffic (Mbps)"}
             </h3>
             <span className="text-[9px] text-purple-400 font-mono font-bold bg-purple-500/10 border border-purple-500/20 px-2 py-0.5 rounded-full">Top 10</span>
@@ -235,8 +205,8 @@ export const SnmpDashboard: React.FC<SnmpDashboardProps> = ({
             {networkTrafficList.map((item, idx) => (
               <div key={idx} className="space-y-1 bg-slate-900/40 p-2.5 rounded-xl border border-slate-800/60">
                 <div className="flex justify-between items-center text-xs">
-                  <span className="font-bold text-slate-200 truncate max-w-[140px]">#{idx + 1} {item.name}</span>
-                  <span className="font-mono font-bold text-purple-400 text-[10px]">{item.rxMbps} Mbps</span>
+                  <span className="font-bold text-slate-200 truncate flex-1 pr-2" title={item.name}>#{idx + 1} {item.name}</span>
+                  <span className="font-mono font-bold text-purple-400 text-[10px] shrink-0">{item.rxMbps} Mbps</span>
                 </div>
                 <div className="grid grid-cols-2 gap-2 text-[10px] font-mono pt-1">
                   <div className="bg-indigo-500/10 border border-indigo-500/20 px-2 py-1 rounded-lg text-indigo-300">
@@ -256,8 +226,7 @@ export const SnmpDashboard: React.FC<SnmpDashboardProps> = ({
         {/* Widget 2: Top CPU Load (UCD-SNMP ssCpuIdle) */}
         <div className="lg:col-span-3 bg-[#141416] p-5 rounded-3xl border border-slate-800 flex flex-col gap-3 shadow-xl">
           <div className="flex justify-between items-center pb-2 border-b border-slate-800">
-            <h3 className="text-xs font-bold text-white flex items-center gap-1.5">
-              <Cpu className="w-4 h-4 text-indigo-400" />
+            <h3 className="text-xs font-bold text-white">
               {isId ? "Beban CPU Tertinggi (UCD-SNMP)" : "Top CPU Load (UCD-SNMP)"}
             </h3>
             <span className="text-[9px] text-indigo-400 font-mono font-bold bg-indigo-500/10 border border-indigo-500/20 px-2 py-0.5 rounded-full">Top 10</span>
@@ -265,17 +234,13 @@ export const SnmpDashboard: React.FC<SnmpDashboardProps> = ({
 
           <div className="space-y-3 overflow-y-auto max-h-[300px] custom-scrollbar pr-1">
             {topCpuServers.map((srv, idx) => (
-              <div key={srv.id} className="space-y-1 bg-slate-900/40 p-2.5 rounded-xl border border-slate-800/60">
+              <div key={srv.id} className="space-y-1.5 bg-slate-900/40 p-2.5 rounded-xl border border-slate-800/60">
                 <div className="flex justify-between items-center text-xs">
-                  <span className="font-bold text-slate-200 truncate max-w-[140px]">#{idx + 1} {srv.name}</span>
-                  <span className="font-mono font-extrabold text-indigo-400">{srv.cpu}%</span>
+                  <span className="font-bold text-slate-200 truncate flex-1 pr-2" title={srv.name}>#{idx + 1} {srv.name}</span>
+                  <span className="font-mono font-extrabold text-indigo-400 shrink-0">{srv.cpu}%</span>
                 </div>
                 <div className="w-full bg-slate-800 h-1.5 rounded-full overflow-hidden">
-                  <div className="bg-indigo-500 h-full rounded-full" style={{ width: `${Math.max(5, srv.cpu)}%` }}></div>
-                </div>
-                <div className="flex justify-between items-center text-[9px] text-slate-500 font-mono">
-                  <span>{srv.ip}</span>
-                  <span>ssCpuIdle: {Math.max(0, 100 - srv.cpu)}%</span>
+                  <div className="bg-indigo-500 h-full rounded-full transition-all duration-500" style={{ width: `${Math.max(5, srv.cpu)}%` }}></div>
                 </div>
               </div>
             ))}
@@ -285,8 +250,7 @@ export const SnmpDashboard: React.FC<SnmpDashboardProps> = ({
         {/* Widget 3: Top Memory Usage (UCD-SNMP RAM) */}
         <div className="lg:col-span-3 bg-[#141416] p-5 rounded-3xl border border-slate-800 flex flex-col gap-3 shadow-xl">
           <div className="flex justify-between items-center pb-2 border-b border-slate-800">
-            <h3 className="text-xs font-bold text-white flex items-center gap-1.5">
-              <Layers className="w-4 h-4 text-emerald-400" />
+            <h3 className="text-xs font-bold text-white">
               {isId ? "Penggunaan Memori Teratas (RAM)" : "Top Memory Usage (RAM)"}
             </h3>
             <span className="text-[9px] text-emerald-400 font-mono font-bold bg-emerald-500/10 border border-emerald-500/20 px-2 py-0.5 rounded-full">Top 10</span>
@@ -294,17 +258,13 @@ export const SnmpDashboard: React.FC<SnmpDashboardProps> = ({
 
           <div className="space-y-3 overflow-y-auto max-h-[300px] custom-scrollbar pr-1">
             {topRamServers.map((srv, idx) => (
-              <div key={srv.id} className="space-y-1 bg-slate-900/40 p-2.5 rounded-xl border border-slate-800/60">
+              <div key={srv.id} className="space-y-1.5 bg-slate-900/40 p-2.5 rounded-xl border border-slate-800/60">
                 <div className="flex justify-between items-center text-xs">
-                  <span className="font-bold text-slate-200 truncate max-w-[140px]">#{idx + 1} {srv.name}</span>
-                  <span className="font-mono font-extrabold text-emerald-400">{srv.ram}%</span>
+                  <span className="font-bold text-slate-200 truncate flex-1 pr-2" title={srv.name}>#{idx + 1} {srv.name}</span>
+                  <span className="font-mono font-extrabold text-emerald-400 shrink-0">{srv.ram}%</span>
                 </div>
                 <div className="w-full bg-slate-800 h-1.5 rounded-full overflow-hidden">
-                  <div className="bg-emerald-500 h-full rounded-full" style={{ width: `${Math.max(5, srv.ram)}%` }}></div>
-                </div>
-                <div className="flex justify-between items-center text-[9px] text-slate-500 font-mono">
-                  <span>{srv.ip}</span>
-                  <span>Community: {srv.details?.snmpCommunity || "lpdb"}</span>
+                  <div className="bg-emerald-500 h-full rounded-full transition-all duration-500" style={{ width: `${Math.max(5, srv.ram)}%` }}></div>
                 </div>
               </div>
             ))}
@@ -314,8 +274,7 @@ export const SnmpDashboard: React.FC<SnmpDashboardProps> = ({
         {/* Widget 4: Top Disk Storage Usage (Host Resources MIB) */}
         <div className="lg:col-span-3 bg-[#141416] p-5 rounded-3xl border border-slate-800 flex flex-col gap-3 shadow-xl">
           <div className="flex justify-between items-center pb-2 border-b border-slate-800">
-            <h3 className="text-xs font-bold text-white flex items-center gap-1.5">
-              <Database className="w-4 h-4 text-amber-400" />
+            <h3 className="text-xs font-bold text-white">
               {isId ? "Penggunaan Disk Teratas" : "Top Disk Storage Used"}
             </h3>
             <span className="text-[9px] text-amber-400 font-mono font-bold bg-amber-500/10 border border-amber-500/20 px-2 py-0.5 rounded-full">Top 10</span>
@@ -323,17 +282,13 @@ export const SnmpDashboard: React.FC<SnmpDashboardProps> = ({
 
           <div className="space-y-3 overflow-y-auto max-h-[300px] custom-scrollbar pr-1">
             {topDiskServers.map((srv, idx) => (
-              <div key={srv.id} className="space-y-1 bg-slate-900/40 p-2.5 rounded-xl border border-slate-800/60">
+              <div key={srv.id} className="space-y-1.5 bg-slate-900/40 p-2.5 rounded-xl border border-slate-800/60">
                 <div className="flex justify-between items-center text-xs">
-                  <span className="font-bold text-slate-200 truncate max-w-[140px]">#{idx + 1} {srv.name}</span>
-                  <span className="font-mono font-extrabold text-amber-400">{srv.disk}%</span>
+                  <span className="font-bold text-slate-200 truncate flex-1 pr-2" title={srv.name}>#{idx + 1} {srv.name}</span>
+                  <span className="font-mono font-extrabold text-amber-400 shrink-0">{srv.disk}%</span>
                 </div>
                 <div className="w-full bg-slate-800 h-1.5 rounded-full overflow-hidden">
-                  <div className="bg-gradient-to-r from-amber-500 to-rose-500 h-full rounded-full" style={{ width: `${Math.max(5, srv.disk)}%` }}></div>
-                </div>
-                <div className="flex justify-between items-center text-[9px] text-slate-500 font-mono">
-                  <span>{srv.ip}</span>
-                  <span>hrStorageUsed / hrStorageSize</span>
+                  <div className="bg-gradient-to-r from-amber-500 to-rose-500 h-full rounded-full transition-all duration-500" style={{ width: `${Math.max(5, srv.disk)}%` }}></div>
                 </div>
               </div>
             ))}
