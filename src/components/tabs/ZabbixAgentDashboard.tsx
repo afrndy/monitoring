@@ -241,11 +241,11 @@ export const ZabbixAgentDashboard: React.FC<ZabbixAgentDashboardProps> = ({
           </div>
         </div>
 
-        {/* Kolom Kanan: Host Availability Status Cards (5 Cols) */}
+        {/* Kolom Kanan: Host Availability Status (5 Cols) */}
         <div className="lg:col-span-5 bg-[#141416] p-6 rounded-3xl border border-slate-800 flex flex-col gap-4 shadow-xl">
           <div className="flex justify-between items-center pb-3 border-b border-slate-800">
             <h3 className="text-sm font-bold text-white">
-              {isId ? "Kartu Status Ketersediaan Host" : "Host Availability Status Cards"}
+              {isId ? "Status Ketersediaan Host" : "Host Availability Status"}
             </h3>
             <span className="text-[10px] font-mono text-blue-400 bg-blue-500/10 border border-blue-500/20 px-2.5 py-0.5 rounded-full font-bold">
               {isId ? "Ketersediaan Zabbix" : "Zabbix Availability"}
@@ -272,7 +272,7 @@ export const ZabbixAgentDashboard: React.FC<ZabbixAgentDashboardProps> = ({
                     <span className="text-sm font-extrabold text-rose-400 font-mono">{item.notAvailable}</span>
                   </div>
                   <div className="bg-amber-500/10 border border-amber-500/20 py-1.5 rounded-xl">
-                    <span className="text-[9px] font-bold text-amber-400 uppercase block">{isId ? "Bermasalah" : "Mixed"}</span>
+                    <span className="text-[9px] font-bold text-amber-400 uppercase block">{isId ? "Peringatan" : "Warning"}</span>
                     <span className="text-sm font-extrabold text-amber-400 font-mono">{item.mixed}</span>
                   </div>
                   <div className="bg-slate-800 border border-slate-700 py-1.5 rounded-xl">
