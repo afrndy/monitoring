@@ -306,17 +306,13 @@ export const ZabbixAgentDashboard: React.FC<ZabbixAgentDashboardProps> = ({
               const cpuColor = srv.cpu > 80 ? "bg-rose-500 text-rose-400" : srv.cpu > 60 ? "bg-amber-500 text-amber-400" : "bg-blue-500 text-blue-400";
               const textColor = srv.cpu > 80 ? "text-rose-400" : srv.cpu > 60 ? "text-amber-400" : "text-blue-400";
               return (
-                <div key={srv.id} className="space-y-1 bg-slate-900/40 p-2.5 rounded-xl border border-slate-800/60">
+                <div key={srv.id} className="space-y-1.5 bg-slate-900/40 p-2.5 rounded-xl border border-slate-800/60">
                   <div className="flex justify-between items-center text-xs">
-                    <span className="font-bold text-slate-200 truncate max-w-[140px]">#{idx + 1} {srv.name}</span>
-                    <span className={`font-mono font-extrabold ${textColor}`}>{srv.cpu}%</span>
+                    <span className="font-bold text-slate-200 truncate flex-1 pr-2" title={srv.name}>#{idx + 1} {srv.name}</span>
+                    <span className={`font-mono font-extrabold shrink-0 ${textColor}`}>{srv.cpu}%</span>
                   </div>
                   <div className="w-full bg-slate-800 h-1.5 rounded-full overflow-hidden">
                     <div className={`${cpuColor.split(" ")[0]} h-full rounded-full transition-all duration-500`} style={{ width: `${Math.max(5, srv.cpu)}%` }}></div>
-                  </div>
-                  <div className="flex justify-between items-center text-[9px] text-slate-500 font-mono">
-                    <span>{srv.ip}</span>
-                    <span>{srv.group || srv.operatingSystem || "Node"}</span>
                   </div>
                 </div>
               );
@@ -339,16 +335,15 @@ export const ZabbixAgentDashboard: React.FC<ZabbixAgentDashboardProps> = ({
               const diskColor = srv.disk > 80 ? "bg-rose-500 text-rose-400" : srv.disk > 60 ? "bg-amber-500 text-amber-400" : "bg-amber-500 text-amber-400";
               const textColor = srv.disk > 80 ? "text-rose-400" : "text-amber-400";
               return (
-                <div key={srv.id} className="space-y-1 bg-slate-900/40 p-2.5 rounded-xl border border-slate-800/60">
+                <div key={srv.id} className="space-y-1.5 bg-slate-900/40 p-2.5 rounded-xl border border-slate-800/60">
                   <div className="flex justify-between items-center text-xs">
-                    <span className="font-bold text-slate-200 truncate max-w-[140px]">#{idx + 1} {srv.name}</span>
-                    <span className={`font-mono font-extrabold ${textColor}`}>{srv.disk}%</span>
+                    <span className="font-bold text-slate-200 truncate flex-1 pr-2" title={srv.name}>#{idx + 1} {srv.name}</span>
+                    <span className={`font-mono font-extrabold shrink-0 ${textColor}`}>{srv.disk}%</span>
                   </div>
                   <div className="w-full bg-slate-800 h-1.5 rounded-full overflow-hidden">
                     <div className={`${diskColor.split(" ")[0]} h-full rounded-full transition-all duration-500`} style={{ width: `${Math.max(5, srv.disk)}%` }}></div>
                   </div>
-                  <div className="flex justify-between items-center text-[9px] text-slate-500 font-mono">
-                    <span>{srv.ip}</span>
+                  <div className="flex justify-end items-center text-[9px] text-slate-500 font-mono">
                     <span>{isId ? "Status" : "Status"}: {srv.status.toUpperCase()}</span>
                   </div>
                 </div>
@@ -377,16 +372,15 @@ export const ZabbixAgentDashboard: React.FC<ZabbixAgentDashboardProps> = ({
               const textColor = srv.ram > 85 ? "text-rose-400" : srv.ram > 70 ? "text-amber-400" : "text-blue-400";
 
               return (
-                <div key={srv.id} className="space-y-1 bg-slate-900/40 p-2.5 rounded-xl border border-slate-800/60">
+                <div key={srv.id} className="space-y-1.5 bg-slate-900/40 p-2.5 rounded-xl border border-slate-800/60">
                   <div className="flex justify-between items-center text-xs">
-                    <span className="font-bold text-slate-200 truncate max-w-[140px]">#{idx + 1} {srv.name}</span>
-                    <span className={`font-mono font-extrabold ${textColor}`}>{srv.ram}%</span>
+                    <span className="font-bold text-slate-200 truncate flex-1 pr-2" title={srv.name}>#{idx + 1} {srv.name}</span>
+                    <span className={`font-mono font-extrabold shrink-0 ${textColor}`}>{srv.ram}%</span>
                   </div>
                   <div className="w-full bg-slate-800 h-1.5 rounded-full overflow-hidden">
                     <div className={`${ramColor.split(" ")[0]} h-full rounded-full transition-all duration-500`} style={{ width: `${Math.max(5, srv.ram)}%` }}></div>
                   </div>
-                  <div className="flex justify-between items-center text-[9px] text-slate-500 font-mono">
-                    <span>{srv.ip}</span>
+                  <div className="flex justify-end items-center text-[9px] text-slate-500 font-mono">
                     <span>{isId ? "Terpakai" : "Used"}: {usedGb} GB / {totalGb} GB</span>
                   </div>
                 </div>
@@ -409,8 +403,8 @@ export const ZabbixAgentDashboard: React.FC<ZabbixAgentDashboardProps> = ({
             {networkTrafficList.map((item, idx) => (
               <div key={idx} className="space-y-1 bg-slate-900/40 p-2.5 rounded-xl border border-slate-800/60">
                 <div className="flex justify-between items-center text-xs">
-                  <span className="font-bold text-slate-200 truncate max-w-[140px]">#{idx + 1} {item.name}</span>
-                  <span className="font-mono font-bold text-purple-400 text-[10px]">{item.rxMbps} Mbps</span>
+                  <span className="font-bold text-slate-200 truncate flex-1 pr-2" title={item.name}>#{idx + 1} {item.name}</span>
+                  <span className="font-mono font-bold text-purple-400 text-[10px] shrink-0">{item.rxMbps} Mbps</span>
                 </div>
                 <div className="grid grid-cols-2 gap-2 text-[10px] font-mono pt-1">
                   <div className="bg-indigo-500/10 border border-indigo-500/20 px-2 py-1 rounded-lg text-indigo-300">
