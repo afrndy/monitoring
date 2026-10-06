@@ -122,7 +122,7 @@ export const SnmpDashboard: React.FC<SnmpDashboardProps> = ({
         <div className="lg:col-span-7 bg-[#141416] p-6 rounded-3xl border border-slate-800 flex flex-col gap-4 shadow-xl">
           <div className="flex justify-between items-center pb-3 border-b border-slate-800">
             <h3 className="text-sm font-bold text-white">{isId ? "Log Peristiwa & Trap SNMP" : "SNMP Traps & Device Event Logs"}</h3>
-            <span className="text-[10px] font-mono text-amber-400 bg-amber-500/10 border border-amber-500/20 px-2.5 py-0.5 rounded-full font-bold">
+            <span className="text-[10px] font-mono text-slate-300 bg-slate-800/80 border border-slate-700/60 px-2.5 py-0.5 rounded-full font-bold">
               {snmpTrapEvents.length} {isId ? "Trap Aktif" : "Active Traps"}
             </span>
           </div>
@@ -169,7 +169,7 @@ export const SnmpDashboard: React.FC<SnmpDashboardProps> = ({
         <div className="lg:col-span-5 bg-[#141416] p-6 rounded-3xl border border-slate-800 flex flex-col gap-4 shadow-xl">
           <div className="flex justify-between items-center pb-3 border-b border-slate-800">
             <h3 className="text-sm font-bold text-white">{isId ? "Status Link Antarmuka (ifOperStatus MIB)" : "Interface Link Status (ifOperStatus MIB)"}</h3>
-            <span className="text-[10px] font-mono text-indigo-400 bg-indigo-500/10 border border-indigo-500/20 px-2.5 py-0.5 rounded-full font-bold">
+            <span className="text-[10px] font-mono text-slate-300 bg-slate-800/80 border border-slate-700/60 px-2.5 py-0.5 rounded-full font-bold">
               {isId ? "Status Port" : "Port Status"}
             </span>
           </div>

@@ -189,8 +189,8 @@ export const ZabbixAgentDashboard: React.FC<ZabbixAgentDashboardProps> = ({
             <h3 className="text-sm font-bold text-white">
               {isId ? "Pemicu Masalah / Trigger Alerts Server" : "Server Problems / Trigger Alerts"}
             </h3>
-            <span className="text-[10px] font-mono text-rose-400 bg-rose-500/10 border border-rose-500/20 px-2.5 py-0.5 rounded-full font-bold">
-              {triggerAlerts.filter(a => a.status === "PROBLEM" || a.status === "PERINGATAN" || a.status === "WARNING").length} {isId ? "Masalah Aktif" : "Live Problems"}
+            <span className="text-[10px] font-mono text-slate-300 bg-slate-800/80 border border-slate-700/60 px-2.5 py-0.5 rounded-full font-bold">
+              {triggerAlerts.filter(a => a.status === "PROBLEM" || a.status === "PERINGATAN" || a.status === "WARNING").length} {isId ? "Masalah Server" : "Server Problems"}
             </span>
           </div>
 
@@ -243,7 +243,7 @@ export const ZabbixAgentDashboard: React.FC<ZabbixAgentDashboardProps> = ({
             <h3 className="text-sm font-bold text-white">
               {isId ? "Status Ketersediaan Host" : "Host Availability Status"}
             </h3>
-            <span className="text-[10px] font-mono text-blue-400 bg-blue-500/10 border border-blue-500/20 px-2.5 py-0.5 rounded-full font-bold">
+            <span className="text-[10px] font-mono text-slate-300 bg-slate-800/80 border border-slate-700/60 px-2.5 py-0.5 rounded-full font-bold">
               {isId ? "Ketersediaan Zabbix" : "Zabbix Availability"}
             </span>
           </div>
