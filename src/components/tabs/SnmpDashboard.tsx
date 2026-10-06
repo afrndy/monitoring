@@ -198,7 +198,7 @@ export const SnmpDashboard: React.FC<SnmpDashboardProps> = ({
             <h3 className="text-xs font-bold text-white">
               {isId ? "Trafik Bandwidth Tertinggi (Mbps)" : "Top Bandwidth Traffic (Mbps)"}
             </h3>
-            <span className="text-[9px] text-purple-400 font-mono font-bold bg-purple-500/10 border border-purple-500/20 px-2 py-0.5 rounded-full">Top 10</span>
+            <span className="text-[9px] text-slate-400 font-mono font-bold bg-slate-800/80 border border-slate-700/60 px-2 py-0.5 rounded-full">Top 10</span>
           </div>
 
           <div className="space-y-3 overflow-y-auto max-h-[300px] custom-scrollbar pr-1">
@@ -229,7 +229,7 @@ export const SnmpDashboard: React.FC<SnmpDashboardProps> = ({
             <h3 className="text-xs font-bold text-white">
               {isId ? "Beban CPU Tertinggi (UCD-SNMP)" : "Top CPU Load (UCD-SNMP)"}
             </h3>
-            <span className="text-[9px] text-indigo-400 font-mono font-bold bg-indigo-500/10 border border-indigo-500/20 px-2 py-0.5 rounded-full">Top 10</span>
+            <span className="text-[9px] text-slate-400 font-mono font-bold bg-slate-800/80 border border-slate-700/60 px-2 py-0.5 rounded-full">Top 10</span>
           </div>
 
           <div className="space-y-3 overflow-y-auto max-h-[300px] custom-scrollbar pr-1">
@@ -256,7 +256,7 @@ export const SnmpDashboard: React.FC<SnmpDashboardProps> = ({
             <h3 className="text-xs font-bold text-white">
               {isId ? "Penggunaan Memori Teratas (RAM)" : "Top Memory Usage (RAM)"}
             </h3>
-            <span className="text-[9px] text-blue-400 font-mono font-bold bg-blue-500/10 border border-blue-500/20 px-2 py-0.5 rounded-full">Top 10</span>
+            <span className="text-[9px] text-slate-400 font-mono font-bold bg-slate-800/80 border border-slate-700/60 px-2 py-0.5 rounded-full">Top 10</span>
           </div>
 
           <div className="space-y-3 overflow-y-auto max-h-[300px] custom-scrollbar pr-1">
@@ -283,7 +283,7 @@ export const SnmpDashboard: React.FC<SnmpDashboardProps> = ({
             <h3 className="text-xs font-bold text-white">
               {isId ? "Penggunaan Disk Teratas" : "Top Disk Storage Used"}
             </h3>
-            <span className="text-[9px] text-amber-400 font-mono font-bold bg-amber-500/10 border border-amber-500/20 px-2 py-0.5 rounded-full">Top 10</span>
+            <span className="text-[9px] text-slate-400 font-mono font-bold bg-slate-800/80 border border-slate-700/60 px-2 py-0.5 rounded-full">Top 10</span>
           </div>
 
           <div className="space-y-3 overflow-y-auto max-h-[300px] custom-scrollbar pr-1">

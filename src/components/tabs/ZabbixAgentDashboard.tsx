@@ -290,7 +290,7 @@ export const ZabbixAgentDashboard: React.FC<ZabbixAgentDashboardProps> = ({
             <h3 className="text-xs font-bold text-white">
               {isId ? "Utilisasi CPU Tertinggi" : "Top CPU Utilization"}
             </h3>
-            <span className="text-[9px] text-blue-400 font-mono font-bold bg-blue-500/10 border border-blue-500/20 px-2 py-0.5 rounded-full">Top 10</span>
+            <span className="text-[9px] text-slate-400 font-mono font-bold bg-slate-800/80 border border-slate-700/60 px-2 py-0.5 rounded-full">Top 10</span>
           </div>
 
           <div className="space-y-3 overflow-y-auto max-h-[300px] custom-scrollbar pr-1">
@@ -317,7 +317,7 @@ export const ZabbixAgentDashboard: React.FC<ZabbixAgentDashboardProps> = ({
             <h3 className="text-xs font-bold text-white">
               {isId ? "Penggunaan Disk Tertinggi" : "Top Disk Space Used"}
             </h3>
-            <span className="text-[9px] text-amber-400 font-mono font-bold bg-amber-500/10 border border-amber-500/20 px-2 py-0.5 rounded-full">Top 10</span>
+            <span className="text-[9px] text-slate-400 font-mono font-bold bg-slate-800/80 border border-slate-700/60 px-2 py-0.5 rounded-full">Top 10</span>
           </div>
 
           <div className="space-y-3 overflow-y-auto max-h-[300px] custom-scrollbar pr-1">
@@ -344,7 +344,7 @@ export const ZabbixAgentDashboard: React.FC<ZabbixAgentDashboardProps> = ({
             <h3 className="text-xs font-bold text-white">
               {isId ? "Utilisasi Memori Tertinggi" : "Top Memory Utilization"}
             </h3>
-            <span className="text-[9px] text-blue-400 font-mono font-bold bg-blue-500/10 border border-blue-500/20 px-2 py-0.5 rounded-full">Top 10</span>
+            <span className="text-[9px] text-slate-400 font-mono font-bold bg-slate-800/80 border border-slate-700/60 px-2 py-0.5 rounded-full">Top 10</span>
           </div>
 
           <div className="space-y-3 overflow-y-auto max-h-[300px] custom-scrollbar pr-1">
@@ -379,7 +379,7 @@ export const ZabbixAgentDashboard: React.FC<ZabbixAgentDashboardProps> = ({
             <h3 className="text-xs font-bold text-white">
               {isId ? "Lalu Lintas Jaringan (Kirim & Terima)" : "Network Traffic (Send & Receive)"}
             </h3>
-            <span className="text-[9px] text-purple-400 font-mono font-bold bg-purple-500/10 border border-purple-500/20 px-2 py-0.5 rounded-full">Bandwidth</span>
+            <span className="text-[9px] text-slate-400 font-mono font-bold bg-slate-800/80 border border-slate-700/60 px-2 py-0.5 rounded-full">Bandwidth</span>
           </div>
 
           <div className="space-y-3 overflow-y-auto max-h-[300px] custom-scrollbar pr-1">
