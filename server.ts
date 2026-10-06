@@ -453,6 +453,44 @@ const DEFAULT_SETTINGS: SystemSettings = {
   },
 };
 
+const SETTINGS_PERSISTENT_FILE = path.join(DATA_DIR, "system_settings.json");
+const SETTINGS_BACKUP_FILE = path.join(process.cwd(), "backups", "system_settings.json");
+
+function loadPersistedSettings(): SystemSettings | null {
+  try {
+    if (fs.existsSync(SETTINGS_PERSISTENT_FILE)) {
+      const raw = fs.readFileSync(SETTINGS_PERSISTENT_FILE, "utf-8");
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === "object") return parsed;
+      }
+    }
+    if (fs.existsSync(SETTINGS_BACKUP_FILE)) {
+      const raw = fs.readFileSync(SETTINGS_BACKUP_FILE, "utf-8");
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === "object") return parsed;
+      }
+    }
+    const sqliteData = oopServerApp.getDatabaseService().getData();
+    if (sqliteData && (sqliteData.settings || (sqliteData as any).systemSettings)) {
+      return sqliteData.settings || (sqliteData as any).systemSettings;
+    }
+  } catch (_) {}
+  return null;
+}
+
+function persistSettingsImmediate(settings: SystemSettings) {
+  try {
+    const json = JSON.stringify(settings, null, 2);
+    if (!fs.existsSync(DATA_DIR)) fs.mkdirSync(DATA_DIR, { recursive: true });
+    fs.writeFileSync(SETTINGS_PERSISTENT_FILE, json, "utf-8");
+    const backupDir = path.join(process.cwd(), "backups");
+    if (!fs.existsSync(backupDir)) fs.mkdirSync(backupDir, { recursive: true });
+    fs.writeFileSync(SETTINGS_BACKUP_FILE, json, "utf-8");
+  } catch (_) {}
+}
+
 interface DBState {
   servers: Server[];
   crons: CronJob[];
@@ -489,12 +527,12 @@ function pruneLogsPerServer(logs: ServerLog[], maxPerServer: number = 100, maxTo
 }
 
 function tryRecoverDataFromAnySource(parsed: DBState): boolean {
-  if (parsed.servers && Array.isArray(parsed.servers) && parsed.servers.length > 0) return false;
+  let restoredSomething = false;
 
   // 1. Try SQLite storage first
   try {
     const sqliteData = oopServerApp.getDatabaseService().getData();
-    if (sqliteData && sqliteData.servers && Array.isArray(sqliteData.servers) && sqliteData.servers.length > 0) {
+    if (sqliteData && sqliteData.servers && Array.isArray(sqliteData.servers) && sqliteData.servers.length > 0 && (!parsed.servers || parsed.servers.length === 0)) {
       console.log(`[AUTO RECOVERY] Successfully restored ${sqliteData.servers.length} servers from SQLite storage!`);
       parsed.servers = sqliteData.servers as any;
       if (sqliteData.groups && Array.isArray(sqliteData.groups) && sqliteData.groups.length > 0) parsed.groups = sqliteData.groups as any;
@@ -503,7 +541,10 @@ function tryRecoverDataFromAnySource(parsed: DBState): boolean {
       if (sqliteData.downtimeHistory && Array.isArray(sqliteData.downtimeHistory) && sqliteData.downtimeHistory.length > 0) parsed.downtimeHistories = sqliteData.downtimeHistory as any;
       if (sqliteData.operatingSystems && Array.isArray(sqliteData.operatingSystems) && sqliteData.operatingSystems.length > 0) parsed.operatingSystems = sqliteData.operatingSystems as any;
       else if (sqliteData.osList && Array.isArray(sqliteData.osList) && sqliteData.osList.length > 0) parsed.operatingSystems = sqliteData.osList as any;
-      return true;
+      if (sqliteData.settings || (sqliteData as any).systemSettings) {
+        parsed.settings = sqliteData.settings || (sqliteData as any).systemSettings;
+      }
+      restoredSomething = true;
     }
   } catch (_) {}
 
@@ -557,7 +598,7 @@ function tryRecoverDataFromAnySource(parsed: DBState): boolean {
       const content = fs.readFileSync(file, "utf-8");
       if (!content || !content.includes('"servers"')) continue;
       const backupData = JSON.parse(content);
-      if (backupData && backupData.servers && Array.isArray(backupData.servers) && backupData.servers.length > 0) {
+      if (backupData && backupData.servers && Array.isArray(backupData.servers) && backupData.servers.length > 0 && (!parsed.servers || parsed.servers.length === 0)) {
         console.log(`[AUTO RECOVERY] Successfully restored ${backupData.servers.length} servers from ${file}!`);
         parsed.servers = backupData.servers;
         if (backupData.groups && Array.isArray(backupData.groups) && backupData.groups.length > 0) {
@@ -574,12 +615,15 @@ function tryRecoverDataFromAnySource(parsed: DBState): boolean {
         } else if (backupData.osList && Array.isArray(backupData.osList) && backupData.osList.length > 0) {
           parsed.operatingSystems = backupData.osList;
         }
+        if (backupData.settings || backupData.systemSettings) {
+          parsed.settings = backupData.settings || backupData.systemSettings;
+        }
         return true;
       }
     } catch (_) {}
   }
 
-  return false;
+  return restoredSomething;
 }
 
 function getDB(): DBState {
@@ -624,20 +668,22 @@ function getDB(): DBState {
         }
       }
 
+      const persistedSettings = loadPersistedSettings();
       if (!parsed.settings) {
-        parsed.settings = DEFAULT_SETTINGS;
+        parsed.settings = persistedSettings || DEFAULT_SETTINGS;
         needsSave = true;
       } else {
+        const baseSettings = persistedSettings || parsed.settings;
         parsed.settings = {
-          general: { ...DEFAULT_SETTINGS.general, ...(parsed.settings.general || {}) },
-          monitoring: { ...DEFAULT_SETTINGS.monitoring, ...(parsed.settings.monitoring || {}) },
+          general: { ...DEFAULT_SETTINGS.general, ...(baseSettings.general || {}), ...(parsed.settings.general || {}) },
+          monitoring: { ...DEFAULT_SETTINGS.monitoring, ...(baseSettings.monitoring || {}), ...(parsed.settings.monitoring || {}) },
           notifications: {
-            telegram: { ...DEFAULT_SETTINGS.notifications.telegram, ...(parsed.settings.notifications?.telegram || {}) },
-            webhook: { ...DEFAULT_SETTINGS.notifications.webhook, ...(parsed.settings.notifications?.webhook || {}) },
+            telegram: { ...DEFAULT_SETTINGS.notifications.telegram, ...(baseSettings.notifications?.telegram || {}), ...(parsed.settings.notifications?.telegram || {}) },
+            webhook: { ...DEFAULT_SETTINGS.notifications.webhook, ...(baseSettings.notifications?.webhook || {}), ...(parsed.settings.notifications?.webhook || {}) },
           },
-          telemetry: { ...DEFAULT_SETTINGS.telemetry, ...(parsed.settings.telemetry || {}) },
-          security: { ...DEFAULT_SETTINGS.security, ...(parsed.settings.security || {}) },
-          maintenance: { ...DEFAULT_SETTINGS.maintenance, ...(parsed.settings.maintenance || {}) },
+          telemetry: { ...DEFAULT_SETTINGS.telemetry, ...(baseSettings.telemetry || {}), ...(parsed.settings.telemetry || {}) },
+          security: { ...DEFAULT_SETTINGS.security, ...(baseSettings.security || {}), ...(parsed.settings.security || {}) },
+          maintenance: { ...DEFAULT_SETTINGS.maintenance, ...(baseSettings.maintenance || {}), ...(parsed.settings.maintenance || {}) },
         };
       }
       
@@ -756,6 +802,10 @@ function saveDBImmediate(data: DBState) {
     oopServerApp.getDatabaseService().saveData(data as any);
   } catch (err) {
     console.error("[SQLite OOP Save Error]", err);
+  }
+
+  if (data.settings) {
+    persistSettingsImmediate(data.settings);
   }
 
   try {
@@ -3698,7 +3748,8 @@ app.put("/api/settings", (req, res) => {
       ipAddress: req.ip || "127.0.0.1"
     });
 
-    saveDB(data);
+    persistSettingsImmediate(data.settings);
+    saveDB(data, true);
     res.json({ success: true, message: "System settings saved successfully", settings: data.settings });
   } catch (err: any) {
     res.status(500).json({ success: false, error: err.message });

@@ -167,6 +167,12 @@ export class DatabaseService {
       result.operatingSystems = result.osList;
     }
 
+    if (result.settings && (!result.systemSettings || Object.keys(result.systemSettings).length === 0)) {
+      result.systemSettings = result.settings;
+    } else if (result.systemSettings && (!result.settings || Object.keys(result.settings).length === 0)) {
+      result.settings = result.systemSettings;
+    }
+
     if (!result.users || !Array.isArray(result.users)) {
       result.users = [];
     }
@@ -198,6 +204,12 @@ export class DatabaseService {
         data.osList = data.operatingSystems;
       } else if (data.osList && (!data.operatingSystems || data.operatingSystems.length === 0)) {
         data.operatingSystems = data.osList;
+      }
+
+      if (data.settings && !data.systemSettings) {
+        data.systemSettings = data.settings;
+      } else if (data.systemSettings && !data.settings) {
+        data.settings = data.systemSettings;
       }
 
       const jsonStr = JSON.stringify(data, null, 2);
