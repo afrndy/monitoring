@@ -1,7 +1,6 @@
 import React, { useMemo } from "react";
 import { Server } from "../../types";
 import { checkServerOrServiceIssue } from "../common/ServerHelpers";
-import { AlertTriangle, HardDrive, Cpu, Layers, Signal } from "lucide-react";
 import { useLanguage } from "../../i18n";
 
 export interface ZabbixAgentDashboardProps {
@@ -187,12 +186,9 @@ export const ZabbixAgentDashboard: React.FC<ZabbixAgentDashboardProps> = ({
         {/* Kolom Kiri: Server Problems / Trigger Alerts (7 Cols) */}
         <div className="lg:col-span-7 bg-[#141416] p-6 rounded-3xl border border-slate-800 flex flex-col gap-4 shadow-xl">
           <div className="flex justify-between items-center pb-3 border-b border-slate-800">
-            <div className="flex items-center gap-2">
-              <AlertTriangle className="w-5 h-5 text-rose-500 animate-pulse" />
-              <h3 className="text-sm font-bold text-white">
-                {isId ? "Pemicu Masalah / Trigger Alerts Server" : "Server Problems / Trigger Alerts"}
-              </h3>
-            </div>
+            <h3 className="text-sm font-bold text-white">
+              {isId ? "Pemicu Masalah / Trigger Alerts Server" : "Server Problems / Trigger Alerts"}
+            </h3>
             <span className="text-[10px] font-mono text-rose-400 bg-rose-500/10 border border-rose-500/20 px-2.5 py-0.5 rounded-full font-bold">
               {triggerAlerts.filter(a => a.status === "PROBLEM" || a.status === "PERINGATAN" || a.status === "WARNING").length} {isId ? "Masalah Aktif" : "Live Problems"}
             </span>
@@ -291,8 +287,7 @@ export const ZabbixAgentDashboard: React.FC<ZabbixAgentDashboardProps> = ({
         {/* Widget 1: Top CPU Utilization */}
         <div className="lg:col-span-3 bg-[#141416] p-5 rounded-3xl border border-slate-800 flex flex-col gap-3 shadow-xl">
           <div className="flex justify-between items-center pb-2 border-b border-slate-800">
-            <h3 className="text-xs font-bold text-white flex items-center gap-1.5">
-              <Cpu className="w-4 h-4 text-blue-400" />
+            <h3 className="text-xs font-bold text-white">
               {isId ? "Utilisasi CPU Tertinggi" : "Top CPU Utilization"}
             </h3>
             <span className="text-[9px] text-blue-400 font-mono font-bold bg-blue-500/10 border border-blue-500/20 px-2 py-0.5 rounded-full">Top 10</span>
@@ -320,8 +315,7 @@ export const ZabbixAgentDashboard: React.FC<ZabbixAgentDashboardProps> = ({
         {/* Widget 2: Top Storage Space */}
         <div className="lg:col-span-3 bg-[#141416] p-5 rounded-3xl border border-slate-800 flex flex-col gap-3 shadow-xl">
           <div className="flex justify-between items-center pb-2 border-b border-slate-800">
-            <h3 className="text-xs font-bold text-white flex items-center gap-1.5">
-              <HardDrive className="w-4 h-4 text-amber-400" />
+            <h3 className="text-xs font-bold text-white">
               {isId ? "Penggunaan Disk Tertinggi" : "Top Disk Space Used"}
             </h3>
             <span className="text-[9px] text-amber-400 font-mono font-bold bg-amber-500/10 border border-amber-500/20 px-2 py-0.5 rounded-full">Top 10</span>
@@ -349,8 +343,7 @@ export const ZabbixAgentDashboard: React.FC<ZabbixAgentDashboardProps> = ({
         {/* Widget 3: Top Memory Utilization */}
         <div className="lg:col-span-3 bg-[#141416] p-5 rounded-3xl border border-slate-800 flex flex-col gap-3 shadow-xl">
           <div className="flex justify-between items-center pb-2 border-b border-slate-800">
-            <h3 className="text-xs font-bold text-white flex items-center gap-1.5">
-              <Layers className="w-4 h-4 text-blue-400" />
+            <h3 className="text-xs font-bold text-white">
               {isId ? "Utilisasi Memori Tertinggi" : "Top Memory Utilization"}
             </h3>
             <span className="text-[9px] text-blue-400 font-mono font-bold bg-blue-500/10 border border-blue-500/20 px-2 py-0.5 rounded-full">Top 10</span>
@@ -386,8 +379,7 @@ export const ZabbixAgentDashboard: React.FC<ZabbixAgentDashboardProps> = ({
         {/* Widget 4: Network Traffic (Send & Receive) */}
         <div className="lg:col-span-3 bg-[#141416] p-5 rounded-3xl border border-slate-800 flex flex-col gap-3 shadow-xl">
           <div className="flex justify-between items-center pb-2 border-b border-slate-800">
-            <h3 className="text-xs font-bold text-white flex items-center gap-1.5">
-              <Signal className="w-4 h-4 text-purple-400" />
+            <h3 className="text-xs font-bold text-white">
               {isId ? "Lalu Lintas Jaringan (Kirim & Terima)" : "Network Traffic (Send & Receive)"}
             </h3>
             <span className="text-[9px] text-purple-400 font-mono font-bold bg-purple-500/10 border border-purple-500/20 px-2 py-0.5 rounded-full">Bandwidth</span>
