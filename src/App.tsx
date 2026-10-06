@@ -6374,7 +6374,6 @@ remoteapplicationmode:i:0
                             : "text-slate-400 hover:text-white hover:bg-slate-800/60"
                         }`}
                       >
-                        <Signal className="w-3.5 h-3.5 text-indigo-300" />
                         <span>ICMP Ping</span>
                         <span className={`text-[10px] px-1.5 py-0.2 rounded-full font-mono ${nodeProtocolFilter === "ping" ? "bg-white/20 text-white" : "bg-slate-800 text-slate-400"}`}>
                           {servers.filter(s => !isServerInactive(s) && (s.monitoringType === "ping" || (s.monitoringType as string) === "icmp_ping") && !isUpsServer(s) && !isNtiServer(s)).length}
@@ -6389,7 +6388,6 @@ remoteapplicationmode:i:0
                             : "text-slate-400 hover:text-white hover:bg-slate-800/60"
                         }`}
                       >
-                        <Cpu className="w-3.5 h-3.5 text-amber-300" />
                         <span>SNMP Traps</span>
                         <span className={`text-[10px] px-1.5 py-0.2 rounded-full font-mono ${nodeProtocolFilter === "snmp" ? "bg-white/20 text-white" : "bg-slate-800 text-slate-400"}`}>
                           {servers.filter(s => !isServerInactive(s) && s.monitoringType === "snmp" && !isUpsServer(s) && !isNtiServer(s)).length}
@@ -6404,7 +6402,6 @@ remoteapplicationmode:i:0
                             : "text-slate-400 hover:text-white hover:bg-slate-800/60"
                         }`}
                       >
-                        <ZabbixLogo className="w-3.5 h-3.5" />
                         <span>Zabbix Agent</span>
                         <span className={`text-[10px] px-1.5 py-0.2 rounded-full font-mono ${nodeProtocolFilter === "zabbix" ? "bg-white/20 text-white" : "bg-slate-800 text-slate-400"}`}>
                           {servers.filter(s => !isServerInactive(s) && (s.monitoringType === "zabbix" || s.monitoringType === "zabbix_agent") && !isUpsServer(s) && !isNtiServer(s)).length}
@@ -6419,7 +6416,6 @@ remoteapplicationmode:i:0
                             : "text-rose-400 hover:text-white hover:bg-slate-800/60"
                         }`}
                       >
-                        <AlertTriangle className="w-3.5 h-3.5 text-rose-300" />
                         <span>DOWN</span>
                         <span className={`text-[10px] px-1.5 py-0.2 rounded-full font-mono ${nodeProtocolFilter === "bermasalah" ? "bg-white/20 text-white" : "bg-rose-500/20 text-rose-300 border border-rose-500/30"}`}>
                           {servers.filter(s => !isServerInactive(s) && isServerDown(s) && !isUpsServer(s) && !isNtiServer(s)).length}
@@ -6434,7 +6430,6 @@ remoteapplicationmode:i:0
                             : "text-amber-400 hover:text-white hover:bg-slate-800/60"
                         }`}
                       >
-                        <AlertTriangle className="w-3.5 h-3.5 text-amber-300" />
                         <span>WARNING</span>
                         <span className={`text-[10px] px-1.5 py-0.2 rounded-full font-mono ${nodeProtocolFilter === "peringatan" ? "bg-white/20 text-white" : "bg-amber-500/20 text-amber-300 border border-amber-500/30"}`}>
                           {servers.filter(s => !isServerInactive(s) && isServerWarning(s) && !isUpsServer(s) && !isNtiServer(s)).length}
@@ -6449,7 +6444,6 @@ remoteapplicationmode:i:0
                             : "text-slate-400 hover:text-white hover:bg-slate-800/60"
                         }`}
                       >
-                        <Power className="w-3.5 h-3.5 text-slate-300" />
                         <span>INACTIVE NODES</span>
                         <span className={`text-[10px] px-1.5 py-0.2 rounded-full font-mono ${nodeProtocolFilter === "inactive" ? "bg-white/20 text-white" : "bg-slate-800 text-slate-400"}`}>
                           {servers.filter(s => Boolean(s.isInactive) && !isUpsServer(s) && !isNtiServer(s)).length}
@@ -6647,7 +6641,7 @@ remoteapplicationmode:i:0
                                       ? "bg-rose-500/10 text-rose-400 border-rose-500/20"
                                       : "bg-indigo-500/10 text-indigo-400 border-indigo-500/20"
                                   }`}>
-                                    {srv.monitoringType === "snmp" ? "SNMP" : srv.monitoringType === "zabbix" || srv.monitoringType === "zabbix_agent" ? <span className="inline-flex items-center gap-1"><ZabbixLogo className="w-3 h-3" /> Zabbix Agent</span> : "ICMP Ping"}
+                                    {srv.monitoringType === "snmp" ? "SNMP" : srv.monitoringType === "zabbix" || srv.monitoringType === "zabbix_agent" ? "Zabbix Agent" : "ICMP Ping"}
                                   </span>
                                 </div>
 
@@ -6942,13 +6936,7 @@ remoteapplicationmode:i:0
                                       ? "bg-emerald-500/10 text-emerald-400 border-emerald-500/20"
                                       : "bg-indigo-500/10 text-indigo-400 border-indigo-500/20"
                                   }`}>
-                                    {srv.monitoringType === "snmp" ? (
-                                      <><Cpu className="w-3 h-3 text-amber-400" /> SNMP TRAPS</>
-                                    ) : srv.monitoringType === "zabbix" || srv.monitoringType === "zabbix_agent" ? (
-                                      <><ZabbixLogo className="w-3.5 h-3.5" /> ZABBIX AGENT</>
-                                    ) : (
-                                      <><Signal className="w-3 h-3 text-indigo-400" /> ICMP PING</>
-                                    )}
+                                    {srv.monitoringType === "snmp" ? "SNMP TRAPS" : srv.monitoringType === "zabbix" || srv.monitoringType === "zabbix_agent" ? "ZABBIX AGENT" : "ICMP PING"}
                                   </span>
 
                                   <span className="text-[10px] text-slate-400 font-mono">

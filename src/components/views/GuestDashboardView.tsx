@@ -997,8 +997,8 @@ export const GuestDashboardView: React.FC<GuestDashboardViewProps> = ({
                                     <span className="px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider bg-slate-800 text-slate-300 border border-slate-700">
                                       {srv.group || "GENERAL"}
                                     </span>
-                                    <span className="px-1.5 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider bg-rose-500/15 text-rose-400 border border-rose-500/30 flex items-center gap-1">
-                                      <ZabbixLogo className="w-3.5 h-3.5" /> ZABBIX AGENT
+                                    <span className="px-1.5 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider bg-rose-500/15 text-rose-400 border border-rose-500/30">
+                                      ZABBIX AGENT
                                     </span>
                                   </div>
                                   <h4 className="text-base font-bold text-white truncate leading-tight group-hover:text-blue-400 transition-colors mt-1" title={srv.name}>
