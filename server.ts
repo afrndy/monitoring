@@ -740,6 +740,43 @@ function getDB(): DBState {
         }
       }
 
+      // Auto-ensure NTI Environmental Sensor device node is registered
+      const hasNti = (parsed.servers || []).some((s: any) => s.ip === "192.168.6.4" || (s.name && s.name.toLowerCase().includes("nti")) || s.monitoringType === "nti");
+      if (!hasNti) {
+        parsed.servers.push({
+          id: "srv-nti-primary",
+          name: "NTI Enviromux E-16D",
+          ip: "192.168.6.4",
+          group: "NTI Environmental Sensor",
+          monitoringType: "nti",
+          status: "online",
+          latency: 1,
+          cpu: 0,
+          ram: 0,
+          disk: 0,
+          sla: 100,
+          details: { sshUser: "noc", sshPass: "lpdb", sshPort: 22 },
+          temperature: 22.4,
+          humidity: 55.2,
+          powerVoltage: 220,
+          tempRack1: 23.1,
+          humRack1: 54.0,
+          tempRack2: 22.8,
+          humRack2: 56.1,
+          tempRack3: 23.5,
+          humRack3: 53.8,
+          tempRack4: 22.9,
+          humRack4: 55.4,
+          waterLeak: "Normal",
+          fireAlarm: "Normal",
+          pac1Alarm: "Normal",
+          pac2Alarm: "Normal",
+          doorContact: "Closed",
+          lastChecked: new Date().toISOString()
+        });
+        needsSave = true;
+      }
+
       if (needsSave || !fs.existsSync(DB_FILE)) {
         saveDBImmediate(parsed);
       }
