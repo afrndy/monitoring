@@ -1,8 +1,7 @@
-import React, { useMemo, useState } from "react";
+import React, { useMemo } from "react";
 import { Server } from "../../types";
 import { checkServerOrServiceIssue } from "../common/ServerHelpers";
-import { ZabbixLogo } from "../common/ZabbixLogo";
-import { AlertTriangle, Activity, HardDrive, Cpu, Layers, Signal, RefreshCw, CheckCircle, ShieldCheck } from "lucide-react";
+import { AlertTriangle, Activity, HardDrive, Cpu, Layers, Signal } from "lucide-react";
 import { useLanguage } from "../../i18n";
 
 export interface ZabbixAgentDashboardProps {
@@ -23,26 +22,10 @@ export const ZabbixAgentDashboard: React.FC<ZabbixAgentDashboardProps> = ({
   const { language } = useLanguage();
   const activeLang = currentLanguage || language;
   const isId = activeLang === "id";
-  const [isRefreshing, setIsRefreshing] = useState(false);
-  const [lastRefreshedAt, setLastRefreshedAt] = useState<string>(new Date().toLocaleTimeString());
 
   const zabbixServers = useMemo(() => {
     return servers.filter(s => !s.isInactive && (s.monitoringType === "zabbix" || s.monitoringType === "zabbix_agent"));
   }, [servers]);
-
-  const handleManualRefresh = async () => {
-    setIsRefreshing(true);
-    try {
-      await fetch("/api/zabbix/poll-telemetry", { method: "POST" });
-      if (onRefresh) {
-        await onRefresh();
-      }
-      setLastRefreshedAt(new Date().toLocaleTimeString());
-    } catch (_) {
-    } finally {
-      setIsRefreshing(false);
-    }
-  };
 
   const hostAvailabilityList = useMemo(() => {
     const groupsMap: Record<string, { available: number; notAvailable: number; mixed: number; unknown: number }> = {};
@@ -199,44 +182,6 @@ export const ZabbixAgentDashboard: React.FC<ZabbixAgentDashboardProps> = ({
 
   return (
     <div className="col-span-12 space-y-6">
-      {/* Banner / Header Bar */}
-      <div className="bg-[#141416] p-6 rounded-3xl border border-slate-800 flex flex-col md:flex-row justify-between items-start md:items-center gap-4 shadow-xl">
-        <div className="flex items-center gap-3">
-          <div className="p-2.5 bg-rose-500/10 rounded-2xl text-rose-400 border border-rose-500/20">
-            <ZabbixLogo className="w-7 h-7" />
-          </div>
-          <div>
-            <div className="flex items-center gap-2">
-              <h2 className="text-xl font-bold text-white">
-                {isId ? "Dashboard Kesehatan Server & Telemetri Agen Zabbix" : "Zabbix Server Health & Agent Telemetry Dashboard"}
-              </h2>
-              <span className="inline-flex items-center gap-1 text-[10px] font-mono px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 font-bold">
-                <CheckCircle className="w-3 h-3" /> Live Telemetry
-              </span>
-            </div>
-            <p className="text-xs text-slate-400 mt-0.5">
-              {isId
-                ? `Monitoring pemicu masalah, matriks ketersediaan host, & telemetri real-time via Zabbix Agent (Port 10050). Terakhir diperbarui: ${lastRefreshedAt}`
-                : `Monitoring problem triggers, host availability matrix, & real-time telemetry via Zabbix Agent (Port 10050). Last updated: ${lastRefreshedAt}`}
-            </p>
-          </div>
-        </div>
-
-        <div className="flex items-center gap-3">
-          <button
-            onClick={handleManualRefresh}
-            disabled={isRefreshing}
-            className="flex items-center gap-2 px-3.5 py-2 rounded-2xl text-xs font-semibold bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border border-rose-500/30 transition-all cursor-pointer disabled:opacity-50"
-          >
-            <RefreshCw className={`w-3.5 h-3.5 ${isRefreshing ? "animate-spin text-rose-300" : ""}`} />
-            <span>{isRefreshing ? (isId ? "Memperbarui..." : "Syncing...") : (isId ? "Sinkronkan Agen" : "Sync Agents")}</span>
-          </button>
-          <span className="text-xs font-mono font-bold bg-blue-500/10 text-blue-400 border border-blue-500/20 px-3.5 py-2 rounded-2xl">
-            {isId ? "Port Zabbix: 10050" : "Zabbix Port: 10050"}
-          </span>
-        </div>
-      </div>
-
       {/* 1. WIDGET ATAS (2 KOLOM: PROBLEMS & HOST AVAILABILITY) */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         {/* Kolom Kiri: Server Problems / Trigger Alerts (7 Cols) */}
