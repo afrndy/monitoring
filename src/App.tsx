@@ -1133,8 +1133,11 @@ export default function App() {
 
   const isNewIpDuplicate = useMemo(() => {
     if (!newServerIp || !newServerIp.trim()) return false;
-    const ipLower = newServerIp.trim().toLowerCase();
-    return servers.some(s => (s.ip || "").trim().toLowerCase() === ipLower);
+    const ipClean = newServerIp.trim().split(":")[0].toLowerCase();
+    return servers.some(s => {
+      const serverIpClean = (s.ip || "").trim().split(":")[0].toLowerCase();
+      return serverIpClean === ipClean;
+    });
   }, [newServerIp, servers]);
 
   const isEditNameDuplicate = useMemo(() => {
@@ -1145,8 +1148,12 @@ export default function App() {
 
   const isEditIpDuplicate = useMemo(() => {
     if (!editServerIp || !editServerIp.trim() || !editingServer) return false;
-    const ipLower = editServerIp.trim().toLowerCase();
-    return servers.some(s => s.id !== editingServer.id && (s.ip || "").trim().toLowerCase() === ipLower);
+    const ipClean = editServerIp.trim().split(":")[0].toLowerCase();
+    return servers.some(s => {
+      if (s.id === editingServer.id) return false;
+      const serverIpClean = (s.ip || "").trim().split(":")[0].toLowerCase();
+      return serverIpClean === ipClean;
+    });
   }, [editServerIp, editingServer, servers]);
 
   // Custom Groups inputs state
@@ -2607,18 +2614,24 @@ export default function App() {
   };
 
   const isValidIPv4 = (ip: string): boolean => {
+    if (!ip) return false;
     const cleanIp = ip.split(":")[0].trim();
     if (!cleanIp) return false;
     if (cleanIp === "localhost" || cleanIp === "127.0.0.1" || cleanIp === "::1") return true;
-    const parts = cleanIp.split(".");
-    if (parts.length === 4 && parts.every(part => {
-      const num = parseInt(part, 10);
-      return !isNaN(num) && num >= 0 && num <= 255 && String(num) === part;
-    })) {
-      return true;
+    
+    // If it contains only digits and dots, it MUST strictly be a 4-octet IPv4 (0-255)
+    if (/^[0-9.]+$/.test(cleanIp)) {
+      const parts = cleanIp.split(".");
+      if (parts.length !== 4) return false;
+      return parts.every(part => {
+        if (!part || part.length > 3) return false;
+        const num = parseInt(part, 10);
+        return !isNaN(num) && num >= 0 && num <= 255 && String(num) === part;
+      });
     }
+    
     // Allow domain names, hostnames (e.g. srv-01, web.prod.local, my-cluster-node)
-    return /^[a-zA-Z0-9]([a-zA-Z0-9\-_.]{0,61}[a-zA-Z0-9])?(\.[a-zA-Z0-9\-_.]{1,})*$/.test(cleanIp);
+    return /^[a-zA-Z0-9]([a-zA-Z0-9\-]{0,61}[a-zA-Z0-9])?(\.[a-zA-Z0-9]([a-zA-Z0-9\-]{0,61}[a-zA-Z0-9])?)*$/.test(cleanIp);
   };
 
   // ==========================================
@@ -2671,9 +2684,24 @@ export default function App() {
     const ip = isEdit ? editServerIp : newServerIp;
     const port = isEdit ? editZabbixPort : zabbixPort;
     
-    if (!ip) {
-      triggerNotification("error", "IP Address / Host is required before running connection test.");
+    if (!ip || !ip.trim()) {
+      triggerNotification("error", isId ? "IP Address / Host wajib diisi sebelum menguji koneksi." : "IP Address / Host is required before running connection test.");
       return { success: false, message: "IP Address / Host is required" };
+    }
+
+    if (!isValidIPv4(ip)) {
+      triggerNotification("error", isId ? "Format IP Address / Host tidak valid (Gunakan format IPv4 x.x.x.x atau nama domain)." : "Invalid IP Address / Host format (Use valid IPv4 x.x.x.x or domain name).");
+      return { success: false, message: "Invalid IP format" };
+    }
+
+    if (!isEdit && isNewIpDuplicate) {
+      triggerNotification("error", isId ? `IP Address "${ip}" sudah terdaftar dalam sistem.` : `IP Address "${ip}" is already registered in the system.`);
+      return { success: false, message: "Duplicate IP address" };
+    }
+
+    if (isEdit && isEditIpDuplicate) {
+      triggerNotification("error", isId ? `IP Address "${ip}" sudah digunakan oleh node server lain.` : `IP Address "${ip}" is already in use by another server.`);
+      return { success: false, message: "Duplicate IP address" };
     }
 
     if (isEdit) {
@@ -7452,11 +7480,15 @@ remoteapplicationmode:i:0
                     }`}
                   />
                   {isNewIpDuplicate ? (
-                    <span className="text-[10px] text-rose-400 font-medium block mt-1">
-                      Warning: IP address &quot;{newServerIp}&quot; is already registered in the system.
-                    </span>
+                    <div className="flex items-center gap-1.5 mt-1.5 p-2 rounded-lg bg-rose-500/10 border border-rose-500/30 text-rose-400 text-xs font-semibold">
+                      <AlertCircle className="w-3.5 h-3.5 shrink-0 text-rose-400" />
+                      <span>{isId ? `Peringatan: IP Address "${newServerIp}" sudah terdaftar dalam sistem.` : `Warning: IP address "${newServerIp}" is already registered in the system.`}</span>
+                    </div>
                   ) : newServerIp && !isValidIPv4(newServerIp) ? (
-                    <span className="text-[10px] text-rose-500 block font-sans font-medium mt-1">Invalid IP Address format</span>
+                    <div className="flex items-center gap-1.5 mt-1.5 p-2 rounded-lg bg-amber-500/10 border border-amber-500/30 text-amber-400 text-xs font-medium">
+                      <AlertCircle className="w-3.5 h-3.5 shrink-0 text-amber-400" />
+                      <span>{isId ? "Format IP Address tidak valid (Gunakan format IPv4 x.x.x.x)." : "Invalid IP Address format (Use valid IPv4 x.x.x.x)."}</span>
+                    </div>
                   ) : null}
                 </div>
               ) : (
@@ -7480,11 +7512,15 @@ remoteapplicationmode:i:0
                         }`}
                       />
                       {isNewIpDuplicate ? (
-                        <span className="text-[10px] text-rose-400 font-medium block mt-1">
-                          Warning: IP / Domain &quot;{newServerIp}&quot; is already registered in the system.
-                        </span>
+                        <div className="flex items-center gap-1.5 mt-1.5 p-2 rounded-lg bg-rose-500/10 border border-rose-500/30 text-rose-400 text-xs font-semibold">
+                          <AlertCircle className="w-3.5 h-3.5 shrink-0 text-rose-400" />
+                          <span>{isId ? `Peringatan: IP Address "${newServerIp}" sudah terdaftar dalam sistem.` : `Warning: IP / Domain "${newServerIp}" is already registered in the system.`}</span>
+                        </div>
                       ) : newServerIp && !isValidIPv4(newServerIp) ? (
-                        <span className="text-[10px] text-rose-500 block font-sans font-medium mt-1">Invalid IP Address / Domain Name format</span>
+                        <div className="flex items-center gap-1.5 mt-1.5 p-2 rounded-lg bg-amber-500/10 border border-amber-500/30 text-amber-400 text-xs font-medium">
+                          <AlertCircle className="w-3.5 h-3.5 shrink-0 text-amber-400" />
+                          <span>{isId ? "Format IP Address / Host tidak valid (Gunakan format IPv4 x.x.x.x atau domain valid)." : "Invalid IP Address / Domain Name format (Use valid IPv4 x.x.x.x or valid domain)."}</span>
+                        </div>
                       ) : null}
                     </div>
 
@@ -7674,11 +7710,13 @@ remoteapplicationmode:i:0
                       type="submit"
                       disabled={actionLoading || isNewNameDuplicate || isNewIpDuplicate || !newServerName.trim() || !newServerIp.trim() || !isValidIPv4(newServerIp)}
                       title={
-                        isNewNameDuplicate || isNewIpDuplicate 
-                          ? "Server name or IP address is already registered in the system" 
+                        isNewIpDuplicate
+                          ? (isId ? "IP Address sudah terdaftar dalam sistem" : "IP address is already registered in the system")
+                          : isNewNameDuplicate
+                          ? (isId ? "Nama Server sudah terdaftar dalam sistem" : "Server name is already registered in the system")
                           : ""
                       }
-                      className="px-5 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-xs font-bold cursor-pointer flex items-center gap-1.5 disabled:opacity-50 disabled:pointer-events-none shadow-md shadow-emerald-600/30 transition-all active:scale-95 animate-fade-in"
+                      className="px-5 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-xs font-bold cursor-pointer disabled:cursor-not-allowed flex items-center gap-1.5 disabled:opacity-50 shadow-md shadow-emerald-600/30 transition-all active:scale-95 animate-fade-in"
                     >
                       <CheckCircle2 className="w-3.5 h-3.5" />
                       <span>{actionLoading ? (isId ? "Menyimpan..." : "Saving...") : (isId ? "Simpan Node" : "Save Node")}</span>
@@ -7689,11 +7727,15 @@ remoteapplicationmode:i:0
                       onClick={() => handleTestConnection(false)}
                       disabled={isTesting || isNewNameDuplicate || isNewIpDuplicate || !newServerName.trim() || !newServerIp.trim() || !isValidIPv4(newServerIp)}
                       title={
-                        !newServerIp.trim() || !isValidIPv4(newServerIp)
+                        isNewIpDuplicate
+                          ? (isId ? "IP Address sudah terdaftar! Tombol dinonaktifkan." : "IP address is already registered! Button disabled.")
+                          : isNewNameDuplicate
+                          ? (isId ? "Nama Server sudah terdaftar!" : "Server name is already registered!")
+                          : !newServerIp.trim() || !isValidIPv4(newServerIp)
                           ? (isId ? "Masukkan IP/Host yang valid terlebih dahulu" : "Enter a valid IP/Host first")
                           : (isId ? "Klik untuk menguji konektivitas sebelum menyimpan" : "Click to test connectivity before saving")
                       }
-                      className="px-5 py-2 bg-indigo-600 hover:bg-indigo-500 disabled:bg-slate-800 text-white disabled:text-slate-500 rounded-xl text-xs font-bold cursor-pointer flex items-center gap-1.5 disabled:opacity-50 disabled:pointer-events-none shadow-md shadow-indigo-600/30 transition-all active:scale-95"
+                      className="px-5 py-2 bg-indigo-600 hover:bg-indigo-500 disabled:bg-slate-800 text-white disabled:text-slate-500 rounded-xl text-xs font-bold cursor-pointer disabled:cursor-not-allowed flex items-center gap-1.5 disabled:opacity-50 shadow-md shadow-indigo-600/30 transition-all active:scale-95"
                     >
                       {isTesting ? (
                         <>
@@ -7784,11 +7826,15 @@ remoteapplicationmode:i:0
                     }`}
                   />
                   {isEditIpDuplicate ? (
-                    <span className="text-[10px] text-rose-400 font-medium block mt-1">
-                      Warning: IP address &quot;{editServerIp}&quot; is already in use by another server.
-                    </span>
+                    <div className="flex items-center gap-1.5 mt-1.5 p-2 rounded-lg bg-rose-500/10 border border-rose-500/30 text-rose-400 text-xs font-semibold">
+                      <AlertCircle className="w-3.5 h-3.5 shrink-0 text-rose-400" />
+                      <span>{isId ? `Peringatan: IP Address "${editServerIp}" sudah terdaftar pada server lain.` : `Warning: IP address "${editServerIp}" is already in use by another server.`}</span>
+                    </div>
                   ) : editServerIp && !isValidIPv4(editServerIp) ? (
-                    <span className="text-[10px] text-rose-500 block font-sans font-medium mt-1">Invalid IP Address format</span>
+                    <div className="flex items-center gap-1.5 mt-1.5 p-2 rounded-lg bg-amber-500/10 border border-amber-500/30 text-amber-400 text-xs font-medium">
+                      <AlertCircle className="w-3.5 h-3.5 shrink-0 text-amber-400" />
+                      <span>{isId ? "Format IP Address tidak valid (Gunakan format IPv4 x.x.x.x)." : "Invalid IP Address format (Use valid IPv4 x.x.x.x)."}</span>
+                    </div>
                   ) : null}
                 </div>
               ) : (
@@ -7813,11 +7859,15 @@ remoteapplicationmode:i:0
                         }`}
                       />
                       {isEditIpDuplicate ? (
-                        <span className="text-[10px] text-rose-400 font-medium block mt-1">
-                          Warning: IP / Domain &quot;{editServerIp}&quot; is already in use by another server.
-                        </span>
+                        <div className="flex items-center gap-1.5 mt-1.5 p-2 rounded-lg bg-rose-500/10 border border-rose-500/30 text-rose-400 text-xs font-semibold">
+                          <AlertCircle className="w-3.5 h-3.5 shrink-0 text-rose-400" />
+                          <span>{isId ? `Peringatan: IP Address "${editServerIp}" sudah terdaftar pada server lain.` : `Warning: IP / Domain "${editServerIp}" is already in use by another server.`}</span>
+                        </div>
                       ) : editServerIp && !isValidIPv4(editServerIp) ? (
-                        <span className="text-[10px] text-rose-500 block font-sans font-medium mt-1">Invalid IP Address / Domain Name format</span>
+                        <div className="flex items-center gap-1.5 mt-1.5 p-2 rounded-lg bg-amber-500/10 border border-amber-500/30 text-amber-400 text-xs font-medium">
+                          <AlertCircle className="w-3.5 h-3.5 shrink-0 text-amber-400" />
+                          <span>{isId ? "Format IP Address / Host tidak valid (Gunakan format IPv4 x.x.x.x atau domain valid)." : "Invalid IP Address / Domain Name format (Use valid IPv4 x.x.x.x or valid domain)."}</span>
+                        </div>
                       ) : null}
                     </div>
 
@@ -8047,11 +8097,13 @@ remoteapplicationmode:i:0
                       type="submit"
                       disabled={actionLoading || isEditNameDuplicate || isEditIpDuplicate || !editServerName.trim() || !editServerIp.trim() || !isValidIPv4(editServerIp)}
                       title={
-                        isEditNameDuplicate || isEditIpDuplicate 
-                          ? "Server name or IP address is already registered on another node" 
+                        isEditIpDuplicate
+                          ? (isId ? "IP Address sudah digunakan oleh node server lain" : "IP address is already registered on another node")
+                          : isEditNameDuplicate
+                          ? (isId ? "Nama Server sudah digunakan oleh node server lain" : "Server name is already registered on another node")
                           : ""
                       }
-                      className="px-5 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-xs font-bold cursor-pointer flex items-center gap-1.5 disabled:opacity-50 disabled:pointer-events-none shadow-md shadow-emerald-600/30 transition-all active:scale-95 animate-fade-in"
+                      className="px-5 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-xs font-bold cursor-pointer disabled:cursor-not-allowed flex items-center gap-1.5 disabled:opacity-50 shadow-md shadow-emerald-600/30 transition-all active:scale-95 animate-fade-in"
                     >
                       <CheckCircle2 className="w-3.5 h-3.5" />
                       <span>{actionLoading ? (isId ? "Menyimpan..." : "Saving...") : (isId ? "Simpan Perubahan" : "Save Changes")}</span>
@@ -8062,11 +8114,15 @@ remoteapplicationmode:i:0
                       onClick={() => handleTestConnection(true)}
                       disabled={actionLoading || editTestStatus === "loading" || isEditNameDuplicate || isEditIpDuplicate || !editServerName.trim() || !editServerIp.trim() || !isValidIPv4(editServerIp)}
                       title={
-                        !editServerIp.trim() || !isValidIPv4(editServerIp)
+                        isEditIpDuplicate
+                          ? (isId ? "IP Address sudah digunakan node server lain! Tombol dinonaktifkan." : "IP address is already in use by another node! Button disabled.")
+                          : isEditNameDuplicate
+                          ? (isId ? "Nama Server sudah digunakan oleh node server lain!" : "Server name is already used by another node!")
+                          : !editServerIp.trim() || !isValidIPv4(editServerIp)
                           ? (isId ? "Masukkan IP/Host yang valid terlebih dahulu" : "Enter a valid IP/Host first")
                           : (isId ? "Klik untuk menguji koneksi sebelum menyimpan" : "Click to test connection before saving")
                       }
-                      className="px-5 py-2 bg-indigo-600 hover:bg-indigo-500 disabled:bg-slate-800 text-white disabled:text-slate-500 rounded-xl text-xs font-bold cursor-pointer flex items-center gap-1.5 disabled:opacity-50 disabled:pointer-events-none shadow-md shadow-indigo-600/30 transition-all active:scale-95"
+                      className="px-5 py-2 bg-indigo-600 hover:bg-indigo-500 disabled:bg-slate-800 text-white disabled:text-slate-500 rounded-xl text-xs font-bold cursor-pointer disabled:cursor-not-allowed flex items-center gap-1.5 disabled:opacity-50 shadow-md shadow-indigo-600/30 transition-all active:scale-95"
                     >
                       {editTestStatus === "loading" ? (
                         <>
