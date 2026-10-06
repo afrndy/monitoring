@@ -387,16 +387,16 @@ export const ZabbixAgentDashboard: React.FC<ZabbixAgentDashboardProps> = ({
               <div key={idx} className="space-y-1 bg-slate-900/40 p-2.5 rounded-xl border border-slate-800/60">
                 <div className="flex justify-between items-center text-xs">
                   <span className="font-bold text-slate-200 truncate flex-1 pr-2" title={item.name}>#{idx + 1} {item.name}</span>
-                  <span className="font-mono font-bold text-purple-400 text-[10px] shrink-0">{item.rxMbps} Mbps</span>
+                  <span className="font-mono font-bold text-slate-300 text-[10px] shrink-0">{item.rxMbps} Mbps</span>
                 </div>
                 <div className="grid grid-cols-2 gap-2 text-[10px] font-mono pt-1">
-                  <div className="bg-indigo-500/10 border border-indigo-500/20 px-2 py-1 rounded-lg text-indigo-300">
+                  <div className="bg-slate-900/80 border border-slate-800 px-2 py-1 rounded-lg text-slate-300">
                     <span className="text-[8px] text-slate-500 block">{isId ? "TERKIRIM (TX)" : "SENT (TX)"}</span>
-                    <span className="font-bold">{item.txMbps} Mbps</span>
+                    <span className="font-bold text-slate-200">{item.txMbps} Mbps</span>
                   </div>
-                  <div className="bg-purple-500/10 border border-purple-500/20 px-2 py-1 rounded-lg text-purple-300">
+                  <div className="bg-slate-900/80 border border-slate-800 px-2 py-1 rounded-lg text-slate-300">
                     <span className="text-[8px] text-slate-500 block">{isId ? "DITERIMA (RX)" : "RECEIVE (RX)"}</span>
-                    <span className="font-bold">{item.rxMbps} Mbps</span>
+                    <span className="font-bold text-slate-200">{item.rxMbps} Mbps</span>
                   </div>
                 </div>
               </div>
