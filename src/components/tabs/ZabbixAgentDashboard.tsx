@@ -295,16 +295,15 @@ export const ZabbixAgentDashboard: React.FC<ZabbixAgentDashboardProps> = ({
 
           <div className="space-y-3 overflow-y-auto max-h-[300px] custom-scrollbar pr-1">
             {topCpuServers.map((srv, idx) => {
-              const cpuColor = srv.cpu > 80 ? "bg-rose-500 text-rose-400" : srv.cpu > 60 ? "bg-amber-500 text-amber-400" : "bg-blue-500 text-blue-400";
-              const textColor = srv.cpu > 80 ? "text-rose-400" : srv.cpu > 60 ? "text-amber-400" : "text-blue-400";
+              const color = srv.cpu > 80 ? { bar: "bg-rose-500", text: "text-rose-400" } : srv.cpu > 60 ? { bar: "bg-amber-500", text: "text-amber-400" } : { bar: "bg-emerald-500", text: "text-emerald-400" };
               return (
                 <div key={srv.id} className="space-y-1.5 bg-slate-900/40 p-2.5 rounded-xl border border-slate-800/60">
                   <div className="flex justify-between items-center text-xs">
                     <span className="font-bold text-slate-200 truncate flex-1 pr-2" title={srv.name}>#{idx + 1} {srv.name}</span>
-                    <span className={`font-mono font-extrabold shrink-0 ${textColor}`}>{srv.cpu}%</span>
+                    <span className={`font-mono font-extrabold shrink-0 ${color.text}`}>{srv.cpu}%</span>
                   </div>
                   <div className="w-full bg-slate-800 h-1.5 rounded-full overflow-hidden">
-                    <div className={`${cpuColor.split(" ")[0]} h-full rounded-full transition-all duration-500`} style={{ width: `${Math.max(5, srv.cpu)}%` }}></div>
+                    <div className={`${color.bar} h-full rounded-full transition-all duration-500`} style={{ width: `${Math.max(5, srv.cpu)}%` }}></div>
                   </div>
                 </div>
               );
@@ -323,16 +322,15 @@ export const ZabbixAgentDashboard: React.FC<ZabbixAgentDashboardProps> = ({
 
           <div className="space-y-3 overflow-y-auto max-h-[300px] custom-scrollbar pr-1">
             {topDiskServers.map((srv, idx) => {
-              const diskColor = srv.disk > 80 ? "bg-rose-500 text-rose-400" : srv.disk > 60 ? "bg-amber-500 text-amber-400" : "bg-amber-500 text-amber-400";
-              const textColor = srv.disk > 80 ? "text-rose-400" : "text-amber-400";
+              const color = srv.disk > 80 ? { bar: "bg-rose-500", text: "text-rose-400" } : srv.disk > 60 ? { bar: "bg-amber-500", text: "text-amber-400" } : { bar: "bg-emerald-500", text: "text-emerald-400" };
               return (
                 <div key={srv.id} className="space-y-1.5 bg-slate-900/40 p-2.5 rounded-xl border border-slate-800/60">
                   <div className="flex justify-between items-center text-xs">
                     <span className="font-bold text-slate-200 truncate flex-1 pr-2" title={srv.name}>#{idx + 1} {srv.name}</span>
-                    <span className={`font-mono font-extrabold shrink-0 ${textColor}`}>{srv.disk}%</span>
+                    <span className={`font-mono font-extrabold shrink-0 ${color.text}`}>{srv.disk}%</span>
                   </div>
                   <div className="w-full bg-slate-800 h-1.5 rounded-full overflow-hidden">
-                    <div className={`${diskColor.split(" ")[0]} h-full rounded-full transition-all duration-500`} style={{ width: `${Math.max(5, srv.disk)}%` }}></div>
+                    <div className={`${color.bar} h-full rounded-full transition-all duration-500`} style={{ width: `${Math.max(5, srv.disk)}%` }}></div>
                   </div>
                 </div>
               );
@@ -355,17 +353,16 @@ export const ZabbixAgentDashboard: React.FC<ZabbixAgentDashboardProps> = ({
               const usedGb = srv.ramUsedMb
                 ? (srv.ramUsedMb / 1024).toFixed(1)
                 : ((srv.ram / 100) * totalGb).toFixed(1);
-              const ramColor = srv.ram > 85 ? "bg-rose-500 text-rose-400" : srv.ram > 70 ? "bg-amber-500 text-amber-400" : "bg-blue-500 text-blue-400";
-              const textColor = srv.ram > 85 ? "text-rose-400" : srv.ram > 70 ? "text-amber-400" : "text-blue-400";
+              const color = srv.ram > 80 ? { bar: "bg-rose-500", text: "text-rose-400" } : srv.ram > 60 ? { bar: "bg-amber-500", text: "text-amber-400" } : { bar: "bg-emerald-500", text: "text-emerald-400" };
 
               return (
                 <div key={srv.id} className="space-y-1.5 bg-slate-900/40 p-2.5 rounded-xl border border-slate-800/60">
                   <div className="flex justify-between items-center text-xs">
                     <span className="font-bold text-slate-200 truncate flex-1 pr-2" title={srv.name}>#{idx + 1} {srv.name}</span>
-                    <span className={`font-mono font-extrabold shrink-0 ${textColor}`}>{srv.ram}%</span>
+                    <span className={`font-mono font-extrabold shrink-0 ${color.text}`}>{srv.ram}%</span>
                   </div>
                   <div className="w-full bg-slate-800 h-1.5 rounded-full overflow-hidden">
-                    <div className={`${ramColor.split(" ")[0]} h-full rounded-full transition-all duration-500`} style={{ width: `${Math.max(5, srv.ram)}%` }}></div>
+                    <div className={`${color.bar} h-full rounded-full transition-all duration-500`} style={{ width: `${Math.max(5, srv.ram)}%` }}></div>
                   </div>
                   <div className="flex justify-end items-center text-[9px] text-slate-500 font-mono">
                     <span>{isId ? "Terpakai" : "Used"}: {usedGb} GB / {totalGb} GB</span>

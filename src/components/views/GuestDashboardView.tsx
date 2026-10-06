@@ -1052,7 +1052,7 @@ export const GuestDashboardView: React.FC<GuestDashboardViewProps> = ({
                                   <div className="w-full h-2 bg-slate-800 rounded-full overflow-hidden">
                                     <div 
                                       className={`h-full transition-all duration-500 ${
-                                        srv.cpu > 85 ? "bg-rose-500" : srv.cpu > 65 ? "bg-amber-500" : "bg-blue-500"
+                                        srv.cpu > 80 ? "bg-rose-500" : srv.cpu > 60 ? "bg-amber-500" : "bg-emerald-500"
                                       }`} 
                                       style={{ width: `${Math.min(100, Math.max(5, srv.cpu))}%` }}
                                     ></div>
@@ -1075,7 +1075,7 @@ export const GuestDashboardView: React.FC<GuestDashboardViewProps> = ({
                                   <div className="w-full h-2 bg-slate-800 rounded-full overflow-hidden">
                                     <div 
                                       className={`h-full transition-all duration-500 ${
-                                        srv.ram > 85 ? "bg-rose-500" : srv.ram > 70 ? "bg-amber-500" : "bg-emerald-500"
+                                        srv.ram > 80 ? "bg-rose-500" : srv.ram > 60 ? "bg-amber-500" : "bg-emerald-500"
                                       }`} 
                                       style={{ width: `${Math.min(100, Math.max(5, srv.ram))}%` }}
                                     ></div>
@@ -1098,7 +1098,7 @@ export const GuestDashboardView: React.FC<GuestDashboardViewProps> = ({
                                   <div className="w-full h-2 bg-slate-800 rounded-full overflow-hidden">
                                     <div 
                                       className={`h-full transition-all duration-500 ${
-                                        srv.disk > 90 ? "bg-rose-500" : srv.disk > 80 ? "bg-amber-500" : "bg-amber-400"
+                                        srv.disk > 80 ? "bg-rose-500" : srv.disk > 60 ? "bg-amber-500" : "bg-emerald-500"
                                       }`} 
                                       style={{ width: `${Math.min(100, Math.max(5, srv.disk))}%` }}
                                     ></div>
@@ -1225,7 +1225,7 @@ export const GuestDashboardView: React.FC<GuestDashboardViewProps> = ({
                                   <div className="w-full h-2 bg-slate-800 rounded-full overflow-hidden">
                                     <div 
                                       className={`h-full transition-all duration-500 ${
-                                        srv.cpu > 85 ? "bg-rose-500" : srv.cpu > 65 ? "bg-amber-500" : "bg-blue-500"
+                                        srv.cpu > 80 ? "bg-rose-500" : srv.cpu > 60 ? "bg-amber-500" : "bg-emerald-500"
                                       }`} 
                                       style={{ width: `${Math.min(100, Math.max(5, srv.cpu))}%` }}
                                     ></div>
@@ -1248,7 +1248,7 @@ export const GuestDashboardView: React.FC<GuestDashboardViewProps> = ({
                                   <div className="w-full h-2 bg-slate-800 rounded-full overflow-hidden">
                                     <div 
                                       className={`h-full transition-all duration-500 ${
-                                        srv.ram > 85 ? "bg-rose-500" : srv.ram > 70 ? "bg-amber-500" : "bg-emerald-500"
+                                        srv.ram > 80 ? "bg-rose-500" : srv.ram > 60 ? "bg-amber-500" : "bg-emerald-500"
                                       }`} 
                                       style={{ width: `${Math.min(100, Math.max(5, srv.ram))}%` }}
                                     ></div>
@@ -1271,7 +1271,7 @@ export const GuestDashboardView: React.FC<GuestDashboardViewProps> = ({
                                   <div className="w-full h-2 bg-slate-800 rounded-full overflow-hidden">
                                     <div 
                                       className={`h-full transition-all duration-500 ${
-                                        srv.disk > 90 ? "bg-rose-500" : srv.disk > 80 ? "bg-amber-500" : "bg-amber-400"
+                                        srv.disk > 80 ? "bg-rose-500" : srv.disk > 60 ? "bg-amber-500" : "bg-emerald-500"
                                       }`} 
                                       style={{ width: `${Math.min(100, Math.max(5, srv.disk))}%` }}
                                     ></div>

@@ -233,17 +233,20 @@ export const SnmpDashboard: React.FC<SnmpDashboardProps> = ({
           </div>
 
           <div className="space-y-3 overflow-y-auto max-h-[300px] custom-scrollbar pr-1">
-            {topCpuServers.map((srv, idx) => (
-              <div key={srv.id} className="space-y-1.5 bg-slate-900/40 p-2.5 rounded-xl border border-slate-800/60">
-                <div className="flex justify-between items-center text-xs">
-                  <span className="font-bold text-slate-200 truncate flex-1 pr-2" title={srv.name}>#{idx + 1} {srv.name}</span>
-                  <span className="font-mono font-extrabold text-indigo-400 shrink-0">{srv.cpu}%</span>
+            {topCpuServers.map((srv, idx) => {
+              const color = srv.cpu > 80 ? { bar: "bg-rose-500", text: "text-rose-400" } : srv.cpu > 60 ? { bar: "bg-amber-500", text: "text-amber-400" } : { bar: "bg-emerald-500", text: "text-emerald-400" };
+              return (
+                <div key={srv.id} className="space-y-1.5 bg-slate-900/40 p-2.5 rounded-xl border border-slate-800/60">
+                  <div className="flex justify-between items-center text-xs">
+                    <span className="font-bold text-slate-200 truncate flex-1 pr-2" title={srv.name}>#{idx + 1} {srv.name}</span>
+                    <span className={`font-mono font-extrabold shrink-0 ${color.text}`}>{srv.cpu}%</span>
+                  </div>
+                  <div className="w-full bg-slate-800 h-1.5 rounded-full overflow-hidden">
+                    <div className={`${color.bar} h-full rounded-full transition-all duration-500`} style={{ width: `${Math.max(5, srv.cpu)}%` }}></div>
+                  </div>
                 </div>
-                <div className="w-full bg-slate-800 h-1.5 rounded-full overflow-hidden">
-                  <div className="bg-indigo-500 h-full rounded-full transition-all duration-500" style={{ width: `${Math.max(5, srv.cpu)}%` }}></div>
-                </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         </div>
 
@@ -253,21 +256,24 @@ export const SnmpDashboard: React.FC<SnmpDashboardProps> = ({
             <h3 className="text-xs font-bold text-white">
               {isId ? "Penggunaan Memori Teratas (RAM)" : "Top Memory Usage (RAM)"}
             </h3>
-            <span className="text-[9px] text-emerald-400 font-mono font-bold bg-emerald-500/10 border border-emerald-500/20 px-2 py-0.5 rounded-full">Top 10</span>
+            <span className="text-[9px] text-blue-400 font-mono font-bold bg-blue-500/10 border border-blue-500/20 px-2 py-0.5 rounded-full">Top 10</span>
           </div>
 
           <div className="space-y-3 overflow-y-auto max-h-[300px] custom-scrollbar pr-1">
-            {topRamServers.map((srv, idx) => (
-              <div key={srv.id} className="space-y-1.5 bg-slate-900/40 p-2.5 rounded-xl border border-slate-800/60">
-                <div className="flex justify-between items-center text-xs">
-                  <span className="font-bold text-slate-200 truncate flex-1 pr-2" title={srv.name}>#{idx + 1} {srv.name}</span>
-                  <span className="font-mono font-extrabold text-emerald-400 shrink-0">{srv.ram}%</span>
+            {topRamServers.map((srv, idx) => {
+              const color = srv.ram > 80 ? { bar: "bg-rose-500", text: "text-rose-400" } : srv.ram > 60 ? { bar: "bg-amber-500", text: "text-amber-400" } : { bar: "bg-emerald-500", text: "text-emerald-400" };
+              return (
+                <div key={srv.id} className="space-y-1.5 bg-slate-900/40 p-2.5 rounded-xl border border-slate-800/60">
+                  <div className="flex justify-between items-center text-xs">
+                    <span className="font-bold text-slate-200 truncate flex-1 pr-2" title={srv.name}>#{idx + 1} {srv.name}</span>
+                    <span className={`font-mono font-extrabold shrink-0 ${color.text}`}>{srv.ram}%</span>
+                  </div>
+                  <div className="w-full bg-slate-800 h-1.5 rounded-full overflow-hidden">
+                    <div className={`${color.bar} h-full rounded-full transition-all duration-500`} style={{ width: `${Math.max(5, srv.ram)}%` }}></div>
+                  </div>
                 </div>
-                <div className="w-full bg-slate-800 h-1.5 rounded-full overflow-hidden">
-                  <div className="bg-emerald-500 h-full rounded-full transition-all duration-500" style={{ width: `${Math.max(5, srv.ram)}%` }}></div>
-                </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         </div>
 
@@ -281,17 +287,20 @@ export const SnmpDashboard: React.FC<SnmpDashboardProps> = ({
           </div>
 
           <div className="space-y-3 overflow-y-auto max-h-[300px] custom-scrollbar pr-1">
-            {topDiskServers.map((srv, idx) => (
-              <div key={srv.id} className="space-y-1.5 bg-slate-900/40 p-2.5 rounded-xl border border-slate-800/60">
-                <div className="flex justify-between items-center text-xs">
-                  <span className="font-bold text-slate-200 truncate flex-1 pr-2" title={srv.name}>#{idx + 1} {srv.name}</span>
-                  <span className="font-mono font-extrabold text-amber-400 shrink-0">{srv.disk}%</span>
+            {topDiskServers.map((srv, idx) => {
+              const color = srv.disk > 80 ? { bar: "bg-rose-500", text: "text-rose-400" } : srv.disk > 60 ? { bar: "bg-amber-500", text: "text-amber-400" } : { bar: "bg-emerald-500", text: "text-emerald-400" };
+              return (
+                <div key={srv.id} className="space-y-1.5 bg-slate-900/40 p-2.5 rounded-xl border border-slate-800/60">
+                  <div className="flex justify-between items-center text-xs">
+                    <span className="font-bold text-slate-200 truncate flex-1 pr-2" title={srv.name}>#{idx + 1} {srv.name}</span>
+                    <span className={`font-mono font-extrabold shrink-0 ${color.text}`}>{srv.disk}%</span>
+                  </div>
+                  <div className="w-full bg-slate-800 h-1.5 rounded-full overflow-hidden">
+                    <div className={`${color.bar} h-full rounded-full transition-all duration-500`} style={{ width: `${Math.max(5, srv.disk)}%` }}></div>
+                  </div>
                 </div>
-                <div className="w-full bg-slate-800 h-1.5 rounded-full overflow-hidden">
-                  <div className="bg-gradient-to-r from-amber-500 to-rose-500 h-full rounded-full transition-all duration-500" style={{ width: `${Math.max(5, srv.disk)}%` }}></div>
-                </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         </div>
       </div>
