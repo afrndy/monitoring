@@ -5365,48 +5365,46 @@ remoteapplicationmode:i:0
                               });
 
                             const count = activeHeatmapServers.length || 1;
-                            const cols = Math.max(8, Math.ceil(Math.sqrt(count * 0.95)));
-                            const rows = Math.max(1, Math.ceil(count / cols));
-                            const gapClass = count > 120 ? "gap-1" : count > 60 ? "gap-1.5" : "gap-1.5";
-                            const roundedClass = count > 120 ? "rounded-xs" : count > 60 ? "rounded-sm" : "rounded-md";
+                            const cols = count > 90 ? 16 : count > 50 ? 14 : count > 30 ? 12 : 10;
 
                             return (
-                              <div
-                                className={`w-full flex-1 min-h-[220px] grid ${gapClass}`}
-                                style={{
-                                  gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`,
-                                  gridTemplateRows: `repeat(${rows}, minmax(0, 1fr))`
-                                }}
-                              >
-                                {activeHeatmapServers.map((srv) => {
-                                  const isDown = isServerDown(srv);
-                                  const isWarn = isServerWarning(srv);
+                              <div className="w-full flex-1 flex flex-col justify-center min-h-[210px] bg-slate-950/40 p-2.5 rounded-2xl border border-slate-800/60">
+                                <div
+                                  className="w-full grid gap-[3px]"
+                                  style={{
+                                    gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`
+                                  }}
+                                >
+                                  {activeHeatmapServers.map((srv) => {
+                                    const isDown = isServerDown(srv);
+                                    const isWarn = isServerWarning(srv);
 
-                                  return (
-                                    <div
-                                      key={srv.id || srv.ip}
-                                      title={`${srv.name} (${srv.ip}) - ${isDown ? "DOWN" : isWarn ? "WARNING" : "NORMAL"}`}
-                                      onClick={() => {
-                                        navigateTab("servers");
-                                        if (isDown) {
-                                          setNodeProtocolFilter("bermasalah");
-                                        } else if (isWarn) {
-                                          setNodeProtocolFilter("peringatan");
-                                        } else {
-                                          setNodeProtocolFilter("ping");
-                                        }
-                                        setNodeTableSearchQuery(srv.ip);
-                                      }}
-                                      className={`relative w-full h-[26px] ${roundedClass} border flex flex-col items-center justify-center cursor-pointer transition-all duration-200 hover:scale-110 hover:z-10 shadow-md ${
-                                        isDown
-                                          ? "bg-red-600 border-red-500 shadow-red-950/40 hover:bg-red-500 animate-pulse"
-                                          : isWarn
-                                          ? "bg-amber-500 border-amber-400 shadow-amber-950/40 hover:bg-amber-400 animate-pulse"
-                                          : "bg-emerald-500 border-emerald-400 shadow-emerald-950/30 hover:bg-emerald-400"
-                                      }`}
-                                    />
-                                  );
-                                })}
+                                    return (
+                                      <div
+                                        key={srv.id || srv.ip}
+                                        title={`${srv.name} (${srv.ip})\nStatus: ${isDown ? "DOWN" : isWarn ? "WARNING" : "NORMAL"}\nLatency: ${srv.latency || 0}ms`}
+                                        onClick={() => {
+                                          navigateTab("servers");
+                                          if (isDown) {
+                                            setNodeProtocolFilter("bermasalah");
+                                          } else if (isWarn) {
+                                            setNodeProtocolFilter("peringatan");
+                                          } else {
+                                            setNodeProtocolFilter("ping");
+                                          }
+                                          setNodeTableSearchQuery(srv.ip);
+                                        }}
+                                        className={`relative aspect-[1.15/1] w-full rounded-[3px] border cursor-pointer transition-all duration-150 hover:scale-125 hover:z-20 hover:brightness-125 shadow-xs ${
+                                          isDown
+                                            ? "bg-rose-600 border-rose-500 animate-pulse"
+                                            : isWarn
+                                            ? "bg-amber-500 border-amber-400 animate-pulse"
+                                            : "bg-emerald-500/90 border-emerald-400/80 hover:bg-emerald-400"
+                                        }`}
+                                      />
+                                    );
+                                  })}
+                                </div>
                               </div>
                             );
                           })()}
