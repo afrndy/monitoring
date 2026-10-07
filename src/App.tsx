@@ -8627,91 +8627,118 @@ remoteapplicationmode:i:0
       <div className="print-only print-report-container bg-white text-slate-900 space-y-8 font-sans w-full">
         
         {/* Print Header */}
-        <div className="border-b-2 border-slate-800 pb-5 flex justify-between items-start">
+        <div className="border-b-2 border-slate-800 pb-6 flex justify-between items-start">
           <div className="pr-4 flex-1">
-            <h2 className="text-2xl font-black text-slate-900 tracking-tight uppercase">Server SLA Availability & Performance Report</h2>
-            <p className="text-xs text-slate-600 font-mono mt-1">
-              {systemSettings?.general?.organizationName || "LPDB-KUMKM Data Center"} • {systemSettings?.general?.departmentName || "Infrastructures & DevOps Division"}
+            <h2 className="text-2xl font-extrabold text-slate-900 uppercase tracking-tight">
+              {isId ? "Laporan SLA Ketersediaan Infrastruktur Server" : "Server Infrastructure Availability SLA Report"}
+            </h2>
+            <p className="text-xs text-slate-600 mt-1 font-mono">
+              {isId ? "Dihasilkan secara otomatis oleh Sistem ServerGuard Suite" : "Generated automatically by ServerGuard Suite System"}
             </p>
-            <div className="mt-3 flex flex-wrap gap-x-6 gap-y-1 text-xs text-slate-600 font-medium">
-              <p>SLA Period: <span className="font-bold text-slate-800">{new Date(selectedSlaStartDate).toLocaleDateString("en-US", { day: 'numeric', month: 'long', year: 'numeric' })} to {new Date(selectedSlaEndDate).toLocaleDateString("en-US", { day: 'numeric', month: 'long', year: 'numeric' })}</span></p>
-              <p>Server Groups: <span className="font-bold text-slate-800">{selectedSlaGroups.includes("all") ? "All Groups" : selectedSlaGroups.join(", ")}</span></p>
-              <p>Generated Date: {new Date().toLocaleDateString("en-US", { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit' })}</p>
+            <div className="mt-2 space-y-0.5 text-xs text-slate-600 font-medium">
+              <p>{isId ? "Periode SLA:" : "SLA Period:"} <span className="font-bold text-slate-800">{new Date(selectedSlaStartDate).toLocaleDateString(isId ? "id-ID" : "en-US", { day: "numeric", month: "long", year: "numeric" })} {isId ? "sampai" : "to"} {new Date(selectedSlaEndDate).toLocaleDateString(isId ? "id-ID" : "en-US", { day: "numeric", month: "long", year: "numeric" })}</span></p>
+              <p>{isId ? "Grup Kluster:" : "Cluster Groups:"} <span className="font-bold text-slate-800">{selectedSlaGroups.includes("all") ? (isId ? "Semua Grup" : "All Groups") : selectedSlaGroups.join(", ")}</span></p>
+              <p>{isId ? "Tanggal Cetak:" : "Print Date:"} {new Date().toLocaleDateString(isId ? "id-ID" : "en-US", { weekday: "long", year: "numeric", month: "long", day: "numeric" })}</p>
             </div>
           </div>
           <div className="text-right font-mono shrink-0">
-            <div className="text-3xl font-black text-indigo-600">{filteredAverageSla}%</div>
-            <p className="text-[10px] text-slate-500 font-bold uppercase tracking-wider">Global Average SLA</p>
+            <div className="text-3xl font-bold text-blue-600">{filteredAverageSla}%</div>
+            <p className="text-[10px] text-slate-500 font-semibold uppercase tracking-wider">
+              {isId ? "Rata-rata Ketersediaan Sistem (%)" : "Average System Availability (%)"}
+            </p>
           </div>
         </div>
 
         {/* Data Center SLA Formula Banner */}
-        <div className="bg-slate-50 p-4 rounded-xl border border-slate-300 text-xs font-mono text-slate-700 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 print-avoid-break">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="font-bold text-slate-900">Data Center Service Formula:</span>
-            <span className="inline-block whitespace-nowrap text-indigo-700 font-bold text-sm bg-indigo-50 px-2.5 py-1 rounded border border-indigo-200 font-bold">% L_dc = ((x - dt) / x) × 100%</span>
+        {selectedSlaGroups.includes("all") && (
+          <div className="bg-slate-50 p-4 rounded-xl border border-slate-200 text-xs font-mono text-slate-700 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 print-avoid-break">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="font-bold text-slate-900">{isId ? "Rumus Ketersediaan Data Center:" : "Data Center Availability Formula:"}</span>
+              <span className="inline-block whitespace-nowrap text-blue-700 font-bold text-sm bg-blue-50 px-2.5 py-1 rounded border border-blue-200">% L_dc = ((x - dt) / x) × 100%</span>
+            </div>
+            <div className="text-[11px] text-slate-600 leading-snug">
+              <strong>{isId ? "Keterangan Rumus:" : "Formula Notes:"}</strong><br />
+              • <strong>x</strong> = {Math.max(1, Math.ceil((new Date(selectedSlaEndDate).getTime() - new Date(selectedSlaStartDate).getTime()) / (1000 * 60 * 60 * 24)) + 1) * 24} {isId ? "Jam (Total durasi periode operasional)" : "Hours (Operational period duration)"}<br />
+              • <strong>dt</strong> = {isId ? "Total durasi downtime dalam periode (Jam)" : "Total downtime duration in period (Hours)"}
+            </div>
           </div>
-          <div className="text-[11px] text-slate-600 leading-snug">
-            <strong>Formula Variables:</strong><br />
-            • <strong>x</strong> = {Math.max(1, Math.ceil((new Date(selectedSlaEndDate).getTime() - new Date(selectedSlaStartDate).getTime()) / (1000 * 60 * 60 * 24)) + 1) * 24} Hours (Total operational hours in reporting period)<br />
-            • <strong>dt</strong> = Total downtime hours during the period (Hours)
-          </div>
-        </div>
+        )}
 
         {/* Print Content Group by Group */}
         <div className="space-y-8">
           {Object.keys(groupedFilteredSlaServers).map((groupName) => {
             const groupServers = groupedFilteredSlaServers[groupName];
-            const groupAvgSla = parseFloat((groupServers.reduce((acc, s) => acc + getServerNetSla(s), 0) / groupServers.length).toFixed(2));
+            const groupAvgGrossSla = parseFloat((groupServers.reduce((acc, s) => acc + getServerGrossSla(s), 0) / groupServers.length).toFixed(4));
+            const groupAvgNetSla = parseFloat((groupServers.reduce((acc, s) => acc + getServerNetSla(s), 0) / groupServers.length).toFixed(4));
+            const totalPeriodHours = Math.max(1, Math.ceil((new Date(selectedSlaEndDate).getTime() - new Date(selectedSlaStartDate).getTime()) / (1000 * 60 * 60 * 24)) + 1) * 24;
+
             return (
               <div key={groupName} className="print-avoid-break space-y-3">
-                <div className="flex justify-between items-end border-b-2 border-slate-300 pb-1">
-                  <h3 className="font-extrabold text-slate-900 text-base uppercase tracking-wide">{groupName}</h3>
-                  <span className="text-xs font-bold text-indigo-600">Group Average SLA: {groupAvgSla}%</span>
+                <div className="flex justify-between items-end border-b border-slate-300 pb-1">
+                  <h3 className="font-extrabold text-slate-800 text-sm uppercase tracking-wide">{groupName}</h3>
+                  <div className="text-xs space-x-4">
+                    <span className="font-semibold text-blue-600">{isId ? "Rata-rata Kotor:" : "Gross Avg:"} {parseFloat(groupAvgGrossSla.toFixed(4))}%</span>
+                    <span className="font-bold text-emerald-600">{isId ? "Rata-rata Bersih:" : "Net Avg:"} {parseFloat(groupAvgNetSla.toFixed(4))}%</span>
+                  </div>
                 </div>
 
                 <table className="w-full text-xs text-left">
                   <thead>
-                    <tr className="bg-slate-100 text-slate-800 font-bold border-b border-slate-400">
-                      <th className="py-2.5 px-3">Server Node Name</th>
-                      <th className="py-2.5 px-3">IP Address</th>
-                      <th className="py-2.5 px-3">Polling</th>
-                      <th className="py-2.5 px-3 text-center">Uptime (%)</th>
-                      <th className="py-2.5 px-3 text-center">Downtime (%)</th>
-                      <th className="py-2.5 px-3 text-center">Uptime Duration</th>
-                      <th className="py-2.5 px-3 text-center">Downtime Duration</th>
-                      <th className="py-2.5 px-3 text-right">SLA</th>
+                    <tr className="bg-slate-100 text-slate-700 font-bold border-b border-slate-300">
+                      <th className="py-2 px-3">{isId ? "Nama Server Node" : "Server Node Name"}</th>
+                      <th className="py-2 px-3">{isId ? "Alamat IP" : "IP Address"}</th>
+                      <th className="py-2 px-3 text-center">{isId ? "Total Jam (x)" : "Total Hours (x)"}</th>
+                      <th className="py-2 px-3 text-center">{isId ? "Downtime (dt)" : "Downtime (dt)"}</th>
+                      <th className="py-2 px-3 text-center">{isId ? "SLA Kotor %" : "Gross SLA %"}</th>
+                      <th className="py-2 px-3 text-center">{isId ? "Pengecualian Disetujui (Menit)" : "Approved Exclusions (Minutes)"}</th>
+                      <th className="py-2 px-3 text-center">{isId ? "Status Pengecualian" : "Exclusion Status"}</th>
+                      <th className="py-2 px-3 text-right">{isId ? "SLA Bersih Disesuaikan (%)" : "Adjusted Net SLA (%)"}</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-200">
                     {groupServers.map((s, index) => {
-                      const netSla = getServerNetSla(s);
-                      const uptimePercent = netSla;
-                      const downtimePercent = parseFloat((100 - netSla).toFixed(2));
                       const downtimeMins = getServerGrossDowntimeMinutes(s);
-                      const uptimeMins = Math.max(0, slaTotalMinutes - downtimeMins);
+                      const grossPercent = getServerGrossSla(s);
+                      const netPercent = getServerNetSla(s);
+                      const excludedMins = getServerExcludedDowntimeMinutes(s);
+                      const sEx = exclusions.find(ex => ex.serverId === s.id);
 
                       return (
                         <React.Fragment key={index}>
-                          <tr className="text-slate-700">
-                            <td className="py-2.5 px-3 font-bold text-slate-900">{s.name}</td>
-                            <td className="py-2.5 px-3 font-mono">{s.ip}</td>
-                            <td className="py-2.5 px-3 uppercase font-mono text-[10px]">{s.monitoringType}</td>
-                            <td className="py-2.5 px-3 text-center font-mono text-emerald-600 font-medium">{uptimePercent}%</td>
-                            <td className={`py-2.5 px-3 text-center font-mono font-medium ${downtimePercent > 0 ? 'text-amber-600' : 'text-slate-400'}`}>
-                              {downtimePercent}%
+                          <tr className="text-slate-600 border-b border-slate-200">
+                            <td className="py-2.5 px-3 font-semibold text-slate-900">
+                              <div>{s.name}</div>
                             </td>
-                            <td className="py-2.5 px-3 text-center text-slate-500">{formatMinutesToDuration(uptimeMins)}</td>
-                            <td className={`py-2.5 px-3 text-center font-medium ${downtimePercent > 0 ? 'text-amber-700' : 'text-slate-400'}`}>
+                            <td className="py-2.5 px-3 font-mono">{s.ip}</td>
+                            <td className="py-2.5 px-3 text-center font-mono text-slate-700 font-semibold">{totalPeriodHours} {isId ? "Jam" : "Hours"}</td>
+                            <td className={`py-2.5 px-3 text-center font-medium ${downtimeMins > 0 ? "text-amber-700 font-bold" : "text-slate-400"}`}>
                               {formatMinutesToDuration(downtimeMins)}
                             </td>
-                            <td className="py-2.5 px-3 text-right font-mono font-bold text-slate-900">{netSla}%</td>
+                            <td className="py-2.5 px-3 text-center font-mono text-blue-600 font-medium">{grossPercent}%</td>
+                            <td className={`py-2.5 px-3 text-center font-mono text-xs font-semibold ${excludedMins > 0 ? "text-emerald-700 font-bold" : "text-slate-400"}`}>
+                              {excludedMins > 0 ? `${excludedMins} ${isId ? "menit" : "mins"}` : (isId ? "0 menit" : "0 mins")}
+                            </td>
+                            <td className="py-2.5 px-4 text-center">
+                              {sEx ? (
+                                <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                                  sEx.status === "approved" ? "bg-emerald-100 text-emerald-800 border border-emerald-200" :
+                                  sEx.status === "pending" ? "bg-amber-100 text-amber-800 border border-amber-200" : "bg-rose-100 text-rose-800 border border-rose-200"
+                                }`}>
+                                  {sEx.status === "approved" ? (isId ? "DISETUJUI" : "APPROVED") : sEx.status === "pending" ? (isId ? "MENUNGGU" : "PENDING") : (isId ? "DITOLAK" : "REJECTED")}
+                                </span>
+                              ) : (
+                                <span className="text-slate-400">-</span>
+                              )}
+                            </td>
+                            <td className={`py-2.5 px-3 text-right font-mono font-bold ${
+                              netPercent > 99 ? "text-emerald-600" : "text-amber-600"
+                            }`}>{netPercent}%</td>
                           </tr>
                           {s.incidentComment && (
                             <tr className="bg-amber-50/40">
-                              <td colSpan={8} className="py-1.5 px-3 text-[10px] text-amber-800 italic">
+                              <td colSpan={8} className="py-2 px-3 text-[11px] text-amber-800 italic border-b border-slate-200">
                                 <div className="flex items-center gap-1.5 leading-normal">
-                                  <span className="font-bold uppercase tracking-wider text-[8px] bg-amber-100 text-amber-700 px-1.5 py-0.5 rounded shrink-0 not-italic">Incident Note:</span>
+                                  <span className="font-bold uppercase tracking-wider text-[8px] bg-amber-100 text-amber-700 px-1.5 py-0.5 rounded shrink-0 not-italic">{isId ? "Catatan Insiden:" : "Incident Note:"}</span>
                                   <span>"{s.incidentComment}"</span>
                                 </div>
                               </td>
@@ -8730,49 +8757,71 @@ remoteapplicationmode:i:0
         {/* Print summary calculations block */}
         {filteredSlaServers.length > 0 && (
           <div className="bg-slate-50 p-5 rounded-2xl border border-slate-200 space-y-3 print-avoid-break">
-            <h4 className="text-xs font-bold text-slate-800 uppercase tracking-wider font-sans">Reliability & SLA Summary Analysis</h4>
-            <div className="grid grid-cols-2 gap-4 text-xs">
+            <h4 className="text-xs font-bold text-slate-800 uppercase tracking-wider font-sans">
+              {isId ? "Ringkasan Analisis Keandalan Transparan (Perbandingan SLA & KPI)" : "Transparent Reliability Analysis Summary (SLA & KPI Comparison)"}
+            </h4>
+            <div className="grid grid-cols-3 gap-4 text-xs" style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: '1rem' }}>
+              
               <div className="p-3.5 bg-white rounded-xl border border-slate-200 space-y-1">
-                <span className="text-slate-500 block font-medium">Average Server Downtime</span>
+                <span className="text-slate-500 block font-medium">
+                  {isId ? "SLA Kotor (Aktual Tanpa Penyesuaian)" : "Gross SLA (Unadjusted Actual)"}
+                </span>
+                <div className="flex items-baseline gap-2">
+                  <span className="text-lg font-extrabold text-blue-600 font-mono">
+                    {filteredAverageGrossSla.toFixed(2)}%
+                  </span>
+                  <span className="text-slate-400">{isId ? "Ketersediaan" : "Availability"}</span>
+                </div>
+                <span className="text-[10px] text-slate-400 block leading-normal">
+                  {isId ? "Uptime aktual infrastruktur fisik tanpa mengecualikan force majeure atau pemeliharaan terjadwal." : "Physical infrastructure actual uptime without excluding force majeure or planned maintenance."}
+                </span>
+              </div>
+
+              <div className="p-3.5 bg-white rounded-xl border border-slate-200 space-y-1">
+                <span className="text-slate-500 block font-medium">
+                  {isId ? "SLA Bersih (Skor KPI Resmi)" : "Net SLA (Official KPI Score)"}
+                </span>
+                <div className="flex items-baseline gap-2">
+                  <span className="text-lg font-extrabold text-emerald-600 font-mono">
+                    {filteredAverageNetSla.toFixed(2)}%
+                  </span>
+                  <span className="text-slate-400">{isId ? "Skor KPI" : "KPI Score"}</span>
+                </div>
+                <span className="text-[10px] text-slate-400 block leading-normal">
+                  {isId ? "Skor akhir ketersediaan KPI setelah memperhitungkan pengecualian downtime SLA yang disetujui manajer." : "Final KPI availability score after incorporating managerial approved SLA downtime exclusions."}
+                </span>
+              </div>
+
+              <div className="p-3.5 bg-white rounded-xl border border-slate-200 space-y-1">
+                <span className="text-slate-500 block font-medium font-sans">
+                  {isId ? "Rata-rata Downtime" : "Average Downtime"}
+                </span>
                 <div className="flex items-baseline gap-2">
                   <span className="text-lg font-extrabold text-amber-600 font-mono">
                     {filteredAverageDowntimePercent}%
                   </span>
-                  <span className="text-slate-400">equivalent to</span>
                   <span className="font-bold text-slate-700">
                     {formatMinutesToDuration(filteredAverageDowntimeMinutes)}
                   </span>
                 </div>
                 <span className="text-[10px] text-slate-400 block leading-normal">
-                  Calculated based on device unavailability ratio over the selected period.
+                  {isId ? "Rata-rata durasi pemadaman sistem berdasarkan rentang tanggal telemetri yang dipilih." : "Average system outage duration based on selected date range telemetry."}
                 </span>
               </div>
 
-              <div className="p-3.5 bg-white rounded-xl border border-slate-200 space-y-1">
-                <span className="text-slate-500 block font-medium">Overall System Availability SLA</span>
-                <div className="flex items-baseline gap-2">
-                  <span className="text-lg font-extrabold text-indigo-600 font-mono">
-                    {filteredAverageSla}%
-                  </span>
-                  <span className="text-slate-400">Availability</span>
-                </div>
-                <span className="text-[10px] text-slate-400 block leading-normal">
-                  Average functional uptime percentage across all monitored server nodes in selected groups.
-                </span>
-              </div>
             </div>
           </div>
         )}
 
         {/* Print Sign-off block */}
-        <div className="mt-12 pt-6 border-t border-slate-200 flex justify-between items-start text-xs print-avoid-break">
-          <div className="space-y-1">
-            <p className="font-bold text-slate-800 leading-tight">Infrastructures & DevOps Division</p>
-            <p className="text-[11px] text-slate-500 leading-tight">ServerGuard Suites Security & Monitoring Platform</p>
+        <div className="pt-12 flex justify-between items-end text-xs text-slate-500 print-avoid-break">
+          <div>
+            <p className="font-semibold text-slate-700">{isId ? "Tim Infrastruktur IT & Sistem" : "IT Infrastructure & Systems Group"}</p>
+            <p className="mt-1">{isId ? "Platform Monitoring ServerGuard" : "ServerGuard Monitoring Platform"}</p>
           </div>
-          <div className="text-right space-y-1">
-            <p className="italic font-medium text-slate-700 leading-tight">Authorized System-Generated PDF Report</p>
-            <p className="font-mono text-[11px] text-slate-500 leading-tight">Document Hash: SEC-SLA-{Date.now().toString().slice(-8)}</p>
+          <div className="text-right">
+            <p className="italic">{isId ? "Disinkronkan secara real-time via poller telemetri" : "Synchronized in real-time via telemetry poller"}</p>
+            <p className="mt-1 text-[10px] text-slate-400">{isId ? "ID Dokumen:" : "Document ID:"} SLA-REP-{Date.now().toString().slice(-6)}</p>
           </div>
         </div>
 
