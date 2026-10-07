@@ -5397,85 +5397,10 @@ remoteapplicationmode:i:0
                                   </span>
                                 </div>
 
-                                {/* Body: Left Legends, Right Pie Chart */}
-                                <div className="flex flex-col sm:flex-row items-center justify-between gap-3 flex-1 my-auto pt-2">
-                                  {/* Left: Legend Vertical Column (Shrunk to fit red box) */}
-                                  <div className="flex flex-col gap-2 w-full sm:w-[160px] shrink-0">
-                                    {/* Legend 1: Normal */}
-                                    <div 
-                                      onClick={() => {
-                                        navigateTab("servers");
-                                        setNodeProtocolFilter("ping");
-                                      }}
-                                      className="p-2 rounded-xl flex items-center justify-between transition-all cursor-pointer group shadow-sm hover:shadow-emerald-500/20"
-                                      style={{ backgroundColor: "rgba(16, 185, 129, 0.15)", border: "1px solid rgba(16, 185, 129, 0.35)" }}
-                                      title="Filter normal status nodes"
-                                    >
-                                      <div className="flex items-center gap-1.5 min-w-0">
-                                        <div className="w-2 h-2 rounded-full shrink-0 shadow-sm shadow-emerald-500/50 group-hover:scale-125 transition-transform" style={{ backgroundColor: "#10b981" }}></div>
-                                        <div className="min-w-0">
-                                          <p className="text-[9px] text-slate-400 font-bold uppercase truncate">Healthy</p>
-                                          <p className="text-xs font-mono font-bold" style={{ color: "#10b981" }}>
-                                            {normalNodes} Nodes
-                                          </p>
-                                        </div>
-                                      </div>
-                                      <span className="text-[10px] font-mono font-black px-1.5 py-0.5 rounded transition-colors" style={{ color: "#10b981", backgroundColor: "rgba(16, 185, 129, 0.25)", border: "1px solid rgba(16, 185, 129, 0.4)" }}>
-                                        {normalPct}%
-                                      </span>
-                                    </div>
-
-                                    {/* Legend 2: Peringatan */}
-                                    <div 
-                                      onClick={() => {
-                                        navigateTab("servers");
-                                        setNodeProtocolFilter("peringatan");
-                                      }}
-                                      className="p-2 rounded-xl flex items-center justify-between transition-all cursor-pointer group shadow-sm hover:shadow-amber-500/20"
-                                      style={{ backgroundColor: "rgba(245, 158, 11, 0.15)", border: "1px solid rgba(245, 158, 11, 0.35)" }}
-                                      title="Filter warning status nodes"
-                                    >
-                                      <div className="flex items-center gap-1.5 min-w-0">
-                                        <div className="w-2 h-2 rounded-full shrink-0 shadow-sm shadow-amber-500/50 group-hover:scale-125 transition-transform" style={{ backgroundColor: "#f59e0b" }}></div>
-                                        <div className="min-w-0">
-                                          <p className="text-[9px] text-slate-400 font-bold uppercase truncate">Warning</p>
-                                          <p className="text-xs font-mono font-bold" style={{ color: "#f59e0b" }}>
-                                            {warningNodes} Nodes
-                                          </p>
-                                        </div>
-                                      </div>
-                                      <span className="text-[10px] font-mono font-black px-1.5 py-0.5 rounded transition-colors" style={{ color: "#f59e0b", backgroundColor: "rgba(245, 158, 11, 0.25)", border: "1px solid rgba(245, 158, 11, 0.4)" }}>
-                                        {warningPct}%
-                                      </span>
-                                    </div>
-
-                                    {/* Legend 3: Down */}
-                                    <div 
-                                      onClick={() => {
-                                        navigateTab("servers");
-                                        setNodeProtocolFilter("bermasalah");
-                                      }}
-                                      className="p-2 rounded-xl flex items-center justify-between transition-all cursor-pointer group shadow-sm hover:shadow-rose-500/20"
-                                      style={{ backgroundColor: "rgba(239, 68, 68, 0.15)", border: "1px solid rgba(239, 68, 68, 0.35)" }}
-                                      title="Filter down status nodes"
-                                    >
-                                      <div className="flex items-center gap-1.5 min-w-0">
-                                        <div className="w-2 h-2 rounded-full shrink-0 shadow-sm shadow-rose-500/50 group-hover:scale-125 transition-transform" style={{ backgroundColor: "#ef4444" }}></div>
-                                        <div className="min-w-0">
-                                          <p className="text-[9px] text-slate-400 font-bold uppercase truncate">Down</p>
-                                          <p className="text-xs font-mono font-bold" style={{ color: "#ef4444" }}>
-                                            {downNodes} Nodes
-                                          </p>
-                                        </div>
-                                      </div>
-                                      <span className="text-[10px] font-mono font-black px-1.5 py-0.5 rounded transition-colors" style={{ color: "#ef4444", backgroundColor: "rgba(239, 68, 68, 0.25)", border: "1px solid rgba(239, 68, 68, 0.4)" }}>
-                                        {downPct}%
-                                      </span>
-                                    </div>
-                                  </div>
-
-                                  {/* Right: Multiple Radialbar Chart Display */}
-                                  <div className="h-[175px] w-full sm:w-[200px] shrink-0 flex items-center justify-center select-none">
+                                {/* Body: Top Multiple Radialbar Chart, Bottom Horizontal Legends */}
+                                <div className="flex flex-col items-center justify-between gap-3 flex-1 my-auto pt-1 w-full">
+                                  {/* Center: Multiple Radialbar Chart Display */}
+                                  <div className="h-[175px] w-full flex items-center justify-center select-none my-auto">
                                     <MultipleRadialBarChart
                                       data={pieData}
                                       totalNodes={totalNodes}
@@ -5493,6 +5418,81 @@ remoteapplicationmode:i:0
                                         }
                                       }}
                                     />
+                                  </div>
+
+                                  {/* Bottom: Horizontal Row Legends (Healthy, Warning, Down) */}
+                                  <div className="grid grid-cols-3 gap-2 w-full pt-1">
+                                    {/* Legend 1: Normal */}
+                                    <div 
+                                      onClick={() => {
+                                        navigateTab("servers");
+                                        setNodeProtocolFilter("ping");
+                                      }}
+                                      className="p-2 rounded-xl flex flex-col justify-between transition-all cursor-pointer group shadow-sm hover:shadow-emerald-500/20"
+                                      style={{ backgroundColor: "rgba(16, 185, 129, 0.12)", border: "1px solid rgba(16, 185, 129, 0.3)" }}
+                                      title="Filter normal status nodes"
+                                    >
+                                      <div className="flex items-center justify-between gap-1">
+                                        <div className="flex items-center gap-1 min-w-0">
+                                          <div className="w-2 h-2 rounded-full shrink-0 shadow-sm shadow-emerald-500/50 group-hover:scale-125 transition-transform" style={{ backgroundColor: "#10b981" }}></div>
+                                          <p className="text-[9px] text-slate-400 font-bold uppercase truncate">Healthy</p>
+                                        </div>
+                                        <span className="text-[10px] font-mono font-black px-1 py-0.2 rounded" style={{ color: "#10b981", backgroundColor: "rgba(16, 185, 129, 0.25)" }}>
+                                          {normalPct}%
+                                        </span>
+                                      </div>
+                                      <p className="text-xs font-mono font-bold mt-1 text-center" style={{ color: "#10b981" }}>
+                                        {normalNodes} Nodes
+                                      </p>
+                                    </div>
+
+                                    {/* Legend 2: Peringatan */}
+                                    <div 
+                                      onClick={() => {
+                                        navigateTab("servers");
+                                        setNodeProtocolFilter("peringatan");
+                                      }}
+                                      className="p-2 rounded-xl flex flex-col justify-between transition-all cursor-pointer group shadow-sm hover:shadow-amber-500/20"
+                                      style={{ backgroundColor: "rgba(245, 158, 11, 0.12)", border: "1px solid rgba(245, 158, 11, 0.3)" }}
+                                      title="Filter warning status nodes"
+                                    >
+                                      <div className="flex items-center justify-between gap-1">
+                                        <div className="flex items-center gap-1 min-w-0">
+                                          <div className="w-2 h-2 rounded-full shrink-0 shadow-sm shadow-amber-500/50 group-hover:scale-125 transition-transform" style={{ backgroundColor: "#f59e0b" }}></div>
+                                          <p className="text-[9px] text-slate-400 font-bold uppercase truncate">Warning</p>
+                                        </div>
+                                        <span className="text-[10px] font-mono font-black px-1 py-0.2 rounded" style={{ color: "#f59e0b", backgroundColor: "rgba(245, 158, 11, 0.25)" }}>
+                                          {warningPct}%
+                                        </span>
+                                      </div>
+                                      <p className="text-xs font-mono font-bold mt-1 text-center" style={{ color: "#f59e0b" }}>
+                                        {warningNodes} Nodes
+                                      </p>
+                                    </div>
+
+                                    {/* Legend 3: Down */}
+                                    <div 
+                                      onClick={() => {
+                                        navigateTab("servers");
+                                        setNodeProtocolFilter("bermasalah");
+                                      }}
+                                      className="p-2 rounded-xl flex flex-col justify-between transition-all cursor-pointer group shadow-sm hover:shadow-rose-500/20"
+                                      style={{ backgroundColor: "rgba(239, 68, 68, 0.12)", border: "1px solid rgba(239, 68, 68, 0.3)" }}
+                                      title="Filter down status nodes"
+                                    >
+                                      <div className="flex items-center justify-between gap-1">
+                                        <div className="flex items-center gap-1 min-w-0">
+                                          <div className="w-2 h-2 rounded-full shrink-0 shadow-sm shadow-rose-500/50 group-hover:scale-125 transition-transform" style={{ backgroundColor: "#ef4444" }}></div>
+                                          <p className="text-[9px] text-slate-400 font-bold uppercase truncate">Down</p>
+                                        </div>
+                                        <span className="text-[10px] font-mono font-black px-1 py-0.2 rounded" style={{ color: "#ef4444", backgroundColor: "rgba(239, 68, 68, 0.25)" }}>
+                                          {downPct}%
+                                        </span>
+                                      </div>
+                                      <p className="text-xs font-mono font-bold mt-1 text-center" style={{ color: "#ef4444" }}>
+                                        {downNodes} Nodes
+                                      </p>
+                                    </div>
                                   </div>
                                 </div>
                               </>
