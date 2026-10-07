@@ -301,14 +301,18 @@ export const GuestDashboardView: React.FC<GuestDashboardViewProps> = ({
                 });
 
               const count = activeHeatmapServers.length || 1;
-              const cols = count > 90 ? 16 : count > 50 ? 14 : count > 30 ? 12 : 10;
+              const cols = Math.max(3, Math.round(Math.sqrt(count * 1.35)));
+              const rows = Math.max(1, Math.ceil(count / cols));
+              const gapClass = count > 100 ? "gap-[2px]" : count > 50 ? "gap-[3px]" : "gap-1.5";
+              const roundedClass = count > 100 ? "rounded-[2px]" : count > 50 ? "rounded-[3px]" : "rounded-md";
 
               return (
-                <div className="w-full flex-1 flex flex-col justify-center min-h-[210px] bg-slate-950/40 p-2.5 rounded-2xl border border-slate-800/60">
+                <div className="w-full flex-1 flex flex-col justify-center min-h-[220px] bg-slate-950/40 p-2.5 rounded-2xl border border-slate-800/60 overflow-hidden">
                   <div
-                    className="w-full grid gap-[3px]"
+                    className={`w-full h-full flex-1 grid ${gapClass}`}
                     style={{
-                      gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`
+                      gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`,
+                      gridTemplateRows: `repeat(${rows}, minmax(0, 1fr))`
                     }}
                   >
                     {activeHeatmapServers.map((srv) => {
@@ -319,7 +323,7 @@ export const GuestDashboardView: React.FC<GuestDashboardViewProps> = ({
                         <div
                           key={srv.id || srv.ip}
                           title={`${srv.name} (${srv.ip}) - ${isDown ? (isId ? "MATI" : "DOWN") : isWarn ? (isId ? "PERINGATAN" : "WARNING") : (isId ? "NORMAL" : "NORMAL")}\nLatency: ${srv.latency || 0}ms`}
-                          className={`relative aspect-[1.15/1] w-full rounded-[3px] border cursor-pointer transition-all duration-150 hover:scale-125 hover:z-20 hover:brightness-125 shadow-xs ${
+                          className={`relative w-full h-full ${roundedClass} border cursor-pointer transition-all duration-150 hover:scale-110 hover:z-20 hover:brightness-125 shadow-xs flex items-center justify-center ${
                             isDown
                               ? "bg-rose-600 border-rose-500 animate-pulse"
                               : isWarn
