@@ -39,6 +39,7 @@ export interface Server {
     domain?: string;
   };
   operatingSystem?: string;
+  location?: string;
   networkTxMbps?: number;
   networkRxMbps?: number;
   temperature?: number;

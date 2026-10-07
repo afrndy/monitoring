@@ -86,6 +86,7 @@ export async function addServer(serverData: {
   details?: any;
   crons?: { name: string; schedule: string }[];
   operatingSystem?: string;
+  location?: string;
   hasSsl?: boolean;
   sslExpiryDate?: string;
   isInactive?: boolean;
@@ -126,6 +127,7 @@ export async function updateServer(id: string, serverData: {
   monitoringType?: string;
   details?: any;
   operatingSystem?: string;
+  location?: string;
   hasSsl?: boolean;
   sslExpiryDate?: string;
   isInactive?: boolean;
