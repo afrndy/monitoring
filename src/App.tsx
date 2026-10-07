@@ -4353,449 +4353,421 @@ remoteapplicationmode:i:0
           )}
         </div>
 
-        <div className="space-y-6 flex-1">
+        <div className="space-y-1.5 flex-1">
           {/* CATEGORY 1: MAIN DASHBOARDS */}
-          <div>
-            {!isSidebarCollapsed && <div className="text-[11px] font-bold text-slate-400 dark:text-slate-400 uppercase tracking-widest mb-3 pl-3">{t("nav_overview", "Overview")}</div>}
-            <div className="space-y-1">
-              <div className="flex flex-col">
-                <button 
-                  id="nav-btn-overview"
+          <div className="flex flex-col">
+            <button 
+              id="nav-btn-overview"
+              onClick={() => {
+                navigateTab("overview");
+                setIsOverviewSubMenuOpen(prev => !prev);
+              }}
+              title={t("nav_overview", "Overview")}
+              className={`w-full flex items-center ${isSidebarCollapsed ? "justify-center p-3" : "justify-between p-3"} rounded-xl transition-all font-semibold text-sm text-left ${
+                activeTab === "overview" 
+                  ? "bg-blue-600/15 text-blue-600 dark:text-blue-400 border border-blue-500/30 shadow-sm font-bold" 
+                  : "text-slate-700 dark:text-slate-300 hover:text-black dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800/60 border border-transparent"
+              }`}
+            >
+              <div className="flex items-center gap-3">
+                <Layers className={`w-4 h-4 shrink-0 ${activeTab === "overview" ? "text-blue-600 dark:text-blue-400" : "text-slate-500 dark:text-slate-400"}`} />
+                {!isSidebarCollapsed && <span>{t("nav_overview", "Overview")}</span>}
+              </div>
+              {!isSidebarCollapsed && (
+                <div className="flex items-center gap-2">
+                  <ChevronDown className={`w-3.5 h-3.5 transition-transform duration-200 ${isOverviewSubMenuOpen ? 'rotate-180' : ''} ${activeTab === "overview" ? "text-blue-600 dark:text-blue-400" : "text-slate-500 dark:text-slate-400"}`} />
+                </div>
+              )}
+            </button>
+
+            {/* Sub Menu Dropdown under Overview */}
+            {isOverviewSubMenuOpen && !isSidebarCollapsed && (
+              <div className="ml-4 mt-1 pl-3 border-l border-slate-200 dark:border-slate-800 space-y-1 py-1">
+                <button
                   onClick={() => {
                     navigateTab("overview");
-                    setIsOverviewSubMenuOpen(prev => !prev);
+                    setOverviewProtocolFilter("all");
                   }}
-                  title={t("nav_overview", "Overview")}
-                  className={`w-full flex items-center ${isSidebarCollapsed ? "justify-center p-3" : "justify-between p-3"} rounded-xl transition-all font-semibold text-sm text-left ${
-                    activeTab === "overview" 
-                      ? "bg-blue-600/15 text-blue-600 dark:text-blue-400 border border-blue-500/30 shadow-sm font-bold" 
-                      : "text-slate-700 dark:text-slate-300 hover:text-black dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800/60 border border-transparent"
+                  className={`w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-xs font-semibold transition-all text-left cursor-pointer ${
+                    activeTab === "overview" && overviewProtocolFilter === "all"
+                      ? "text-blue-600 dark:text-blue-400 bg-blue-600/15 font-bold border border-blue-500/20"
+                      : "text-slate-600 dark:text-slate-300 hover:text-black dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800/30"
                   }`}
                 >
-                  <div className="flex items-center gap-3">
-                    <Layers className={`w-4 h-4 shrink-0 ${activeTab === "overview" ? "text-blue-600 dark:text-blue-400" : "text-slate-500 dark:text-slate-400"}`} />
-                    {!isSidebarCollapsed && <span>{t("nav_overview", "Overview")}</span>}
-                  </div>
-                  {!isSidebarCollapsed && (
-                    <div className="flex items-center gap-2">
-                      <ChevronDown className={`w-3.5 h-3.5 transition-transform duration-200 ${isOverviewSubMenuOpen ? 'rotate-180' : ''} ${activeTab === "overview" ? "text-blue-600 dark:text-blue-400" : "text-slate-500 dark:text-slate-400"}`} />
-                    </div>
-                  )}
+                  <div className="w-1.5 h-1.5 rounded-full bg-blue-600 dark:bg-blue-400 shrink-0"></div>
+                  <span>{t("filter_all", "All Protocols")}</span>
                 </button>
 
-                {/* Sub Menu Dropdown under Overview */}
-                {isOverviewSubMenuOpen && !isSidebarCollapsed && (
-                  <div className="ml-4 mt-1 pl-3 border-l border-slate-200 dark:border-slate-800 space-y-1 py-1">
-                    <button
-                      onClick={() => {
-                        navigateTab("overview");
-                        setOverviewProtocolFilter("all");
-                      }}
-                      className={`w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-xs font-semibold transition-all text-left cursor-pointer ${
-                        activeTab === "overview" && overviewProtocolFilter === "all"
-                          ? "text-blue-600 dark:text-blue-400 bg-blue-600/15 font-bold border border-blue-500/20"
-                          : "text-slate-600 dark:text-slate-300 hover:text-black dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800/30"
-                      }`}
-                    >
-                      <div className="w-1.5 h-1.5 rounded-full bg-blue-600 dark:bg-blue-400 shrink-0"></div>
-                      <span>{t("filter_all", "All Protocols")}</span>
-                    </button>
-
-                    <button
-                      onClick={() => {
-                        navigateTab("overview");
-                        setOverviewProtocolFilter("zabbix");
-                      }}
-                      className={`w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-xs font-semibold transition-all text-left cursor-pointer ${
-                        activeTab === "overview" && overviewProtocolFilter === "zabbix"
-                          ? "text-blue-600 dark:text-blue-400 bg-blue-600/15 font-bold border border-blue-500/20"
-                          : "text-slate-600 dark:text-slate-300 hover:text-black dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800/30"
-                      }`}
-                    >
-                      <div className="flex items-center gap-2">
-                        <div className="w-1.5 h-1.5 rounded-full bg-blue-600 dark:bg-blue-400 shrink-0"></div>
-                        <span>Zabbix Agent</span>
-                      </div>
-                    </button>
-
-                    <button
-                      onClick={() => {
-                        navigateTab("overview");
-                        setOverviewProtocolFilter("snmp");
-                      }}
-                      className={`w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-xs font-semibold transition-all text-left cursor-pointer ${
-                        activeTab === "overview" && overviewProtocolFilter === "snmp"
-                          ? "text-blue-600 dark:text-blue-400 bg-blue-600/15 font-bold border border-blue-500/20"
-                          : "text-slate-600 dark:text-slate-300 hover:text-black dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800/30"
-                      }`}
-                    >
-                      <div className="flex items-center gap-2">
-                        <div className="w-1.5 h-1.5 rounded-full bg-blue-600 dark:bg-blue-400 shrink-0"></div>
-                        <span>SNMP Traps / v2c</span>
-                      </div>
-                    </button>
-
-                    <button
-                      onClick={() => {
-                        navigateTab("overview");
-                        setOverviewProtocolFilter("ping");
-                      }}
-                      className={`w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-xs font-semibold transition-all text-left cursor-pointer ${
-                        activeTab === "overview" && overviewProtocolFilter === "ping"
-                          ? "text-blue-600 dark:text-blue-400 bg-blue-600/15 font-bold border border-blue-500/20"
-                          : "text-slate-600 dark:text-slate-300 hover:text-black dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800/30"
-                      }`}
-                    >
-                      <div className="flex items-center gap-2">
-                        <div className="w-1.5 h-1.5 rounded-full bg-blue-600 dark:bg-blue-400 shrink-0"></div>
-                        <span>ICMP Ping</span>
-                      </div>
-                    </button>
+                <button
+                  onClick={() => {
+                    navigateTab("overview");
+                    setOverviewProtocolFilter("zabbix");
+                  }}
+                  className={`w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-xs font-semibold transition-all text-left cursor-pointer ${
+                    activeTab === "overview" && overviewProtocolFilter === "zabbix"
+                      ? "text-blue-600 dark:text-blue-400 bg-blue-600/15 font-bold border border-blue-500/20"
+                      : "text-slate-600 dark:text-slate-300 hover:text-black dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800/30"
+                  }`}
+                >
+                  <div className="flex items-center gap-2">
+                    <div className="w-1.5 h-1.5 rounded-full bg-blue-600 dark:bg-blue-400 shrink-0"></div>
+                    <span>Zabbix Agent</span>
                   </div>
-                )}
+                </button>
+
+                <button
+                  onClick={() => {
+                    navigateTab("overview");
+                    setOverviewProtocolFilter("snmp");
+                  }}
+                  className={`w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-xs font-semibold transition-all text-left cursor-pointer ${
+                    activeTab === "overview" && overviewProtocolFilter === "snmp"
+                      ? "text-blue-600 dark:text-blue-400 bg-blue-600/15 font-bold border border-blue-500/20"
+                      : "text-slate-600 dark:text-slate-300 hover:text-black dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800/30"
+                  }`}
+                >
+                  <div className="flex items-center gap-2">
+                    <div className="w-1.5 h-1.5 rounded-full bg-blue-600 dark:bg-blue-400 shrink-0"></div>
+                    <span>SNMP Traps / v2c</span>
+                  </div>
+                </button>
+
+                <button
+                  onClick={() => {
+                    navigateTab("overview");
+                    setOverviewProtocolFilter("ping");
+                  }}
+                  className={`w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-xs font-semibold transition-all text-left cursor-pointer ${
+                    activeTab === "overview" && overviewProtocolFilter === "ping"
+                      ? "text-blue-600 dark:text-blue-400 bg-blue-600/15 font-bold border border-blue-500/20"
+                      : "text-slate-600 dark:text-slate-300 hover:text-black dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800/30"
+                  }`}
+                >
+                  <div className="flex items-center gap-2">
+                    <div className="w-1.5 h-1.5 rounded-full bg-blue-600 dark:bg-blue-400 shrink-0"></div>
+                    <span>ICMP Ping</span>
+                  </div>
+                </button>
               </div>
-            </div>
+            )}
           </div>
 
           {/* CATEGORY 2: SERVER NODES & PROTOCOLS */}
-          <div>
-            {!isSidebarCollapsed && <div className="text-[11px] font-bold text-slate-400 dark:text-slate-400 uppercase tracking-widest mb-3 pl-3">{t("nav_servers", "Servers Management")}</div>}
-            <div className="space-y-1">
-              <button 
-                id="nav-btn-servers"
-                onClick={() => navigateTab("servers")}
-                title={t("nav_servers", "Servers Management")}
-                className={`w-full flex items-center ${isSidebarCollapsed ? "justify-center p-3" : "gap-3 p-3"} rounded-xl transition-all font-semibold text-sm text-left ${
-                  activeTab === "servers" 
-                    ? "bg-blue-600/15 text-blue-600 dark:text-blue-400 border border-blue-500/30 shadow-sm font-bold" 
-                    : "text-slate-700 dark:text-slate-300 hover:text-black dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800/60 border border-transparent"
-                }`}
-              >
-                <ServerIcon className={`w-4 h-4 shrink-0 ${activeTab === "servers" ? "text-blue-600 dark:text-blue-400" : "text-slate-500 dark:text-slate-400"}`} />
-                {!isSidebarCollapsed && <span>{t("nav_servers", "Servers Management")}</span>}
-              </button>
-            </div>
-          </div>
+          <button 
+            id="nav-btn-servers"
+            onClick={() => navigateTab("servers")}
+            title={t("nav_servers", "Servers Management")}
+            className={`w-full flex items-center ${isSidebarCollapsed ? "justify-center p-3" : "gap-3 p-3"} rounded-xl transition-all font-semibold text-sm text-left ${
+              activeTab === "servers" 
+                ? "bg-blue-600/15 text-blue-600 dark:text-blue-400 border border-blue-500/30 shadow-sm font-bold" 
+                : "text-slate-700 dark:text-slate-300 hover:text-black dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800/60 border border-transparent"
+            }`}
+          >
+            <ServerIcon className={`w-4 h-4 shrink-0 ${activeTab === "servers" ? "text-blue-600 dark:text-blue-400" : "text-slate-500 dark:text-slate-400"}`} />
+            {!isSidebarCollapsed && <span>{t("nav_servers", "Servers Management")}</span>}
+          </button>
 
           {/* CATEGORY 3: SENSORS & POWER INFRASTRUCTURE */}
           <div>
-            {!isSidebarCollapsed && <div className="text-[11px] font-bold text-slate-400 dark:text-slate-400 uppercase tracking-widest mb-3 pl-3">{t("nav_cat_sensors", "NTI & UPS")}</div>}
-            <div className="space-y-1">
-              <div>
+            <button
+              id="nav-btn-nti-ups-parent"
+              onClick={() => {
+                setIsNtiUpsSubMenuOpen(!isNtiUpsSubMenuOpen);
+                if (!isNtiUpsSubMenuOpen && activeTab !== "nti" && activeTab !== "ups") {
+                  navigateTab("nti");
+                }
+              }}
+              title="NTI & UPS"
+              className={`w-full flex items-center ${isSidebarCollapsed ? "justify-center p-3" : "justify-between p-3"} rounded-xl transition-all font-semibold text-sm text-left cursor-pointer ${
+                activeTab === "nti" || activeTab === "ups"
+                  ? "bg-blue-600/15 text-blue-600 dark:text-blue-400 border border-blue-500/30 shadow-sm font-bold"
+                  : "text-slate-700 dark:text-slate-300 hover:text-black dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800/60 border border-transparent"
+              }`}
+            >
+              <div className="flex items-center gap-3">
+                <Thermometer className={`w-4 h-4 shrink-0 ${(activeTab === "nti" || activeTab === "ups") ? "text-blue-600 dark:text-blue-400" : "text-slate-500 dark:text-slate-400"}`} />
+                {!isSidebarCollapsed && <span>{t("nav_cat_sensors", "NTI & UPS")}</span>}
+              </div>
+              {!isSidebarCollapsed && <ChevronDown className={`w-3.5 h-3.5 transition-transform duration-200 ${isNtiUpsSubMenuOpen ? 'rotate-180' : ''} ${(activeTab === "nti" || activeTab === "ups") ? "text-blue-600 dark:text-blue-400" : "text-slate-500 dark:text-slate-400"}`} />}
+            </button>
+
+            {/* Sub Menu Dropdown under NTI & UPS */}
+            {isNtiUpsSubMenuOpen && !isSidebarCollapsed && (
+              <div className="ml-4 mt-1 pl-3 border-l border-slate-200 dark:border-slate-800 space-y-1 py-1">
                 <button
-                  id="nav-btn-nti-ups-parent"
-                  onClick={() => {
-                    setIsNtiUpsSubMenuOpen(!isNtiUpsSubMenuOpen);
-                    if (!isNtiUpsSubMenuOpen && activeTab !== "nti" && activeTab !== "ups") {
-                      navigateTab("nti");
-                    }
-                  }}
-                  title="NTI & UPS"
-                  className={`w-full flex items-center ${isSidebarCollapsed ? "justify-center p-3" : "justify-between p-3"} rounded-xl transition-all font-semibold text-sm text-left cursor-pointer ${
-                    activeTab === "nti" || activeTab === "ups"
-                      ? "bg-blue-600/15 text-blue-600 dark:text-blue-400 border border-blue-500/30 shadow-sm font-bold"
-                      : "text-slate-700 dark:text-slate-300 hover:text-black dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800/60 border border-transparent"
+                  id="nav-btn-nti"
+                  onClick={() => navigateTab("nti")}
+                  className={`w-full flex items-center justify-between px-2.5 py-2 rounded-lg text-xs font-semibold transition-all text-left cursor-pointer ${
+                    activeTab === "nti"
+                      ? "text-blue-600 dark:text-blue-400 bg-blue-600/15 font-bold border border-blue-500/20"
+                      : "text-slate-600 dark:text-slate-300 hover:text-black dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800/30"
                   }`}
                 >
-                  <div className="flex items-center gap-3">
-                    <Thermometer className={`w-4 h-4 shrink-0 ${(activeTab === "nti" || activeTab === "ups") ? "text-blue-600 dark:text-blue-400" : "text-slate-500 dark:text-slate-400"}`} />
-                    {!isSidebarCollapsed && <span>{t("nav_cat_sensors", "NTI & UPS")}</span>}
+                  <div className="flex items-center gap-2">
+                    <div className="w-1.5 h-1.5 rounded-full bg-blue-600 dark:bg-blue-400 shrink-0"></div>
+                    <span>{t("nav_nti", "NTI Enviromux Monitor")}</span>
                   </div>
-                  {!isSidebarCollapsed && <ChevronDown className={`w-3.5 h-3.5 transition-transform duration-200 ${isNtiUpsSubMenuOpen ? 'rotate-180' : ''} ${(activeTab === "nti" || activeTab === "ups") ? "text-blue-600 dark:text-blue-400" : "text-slate-500 dark:text-slate-400"}`} />}
+                  <span className="text-[9px] bg-slate-200 dark:bg-blue-500/15 text-slate-800 dark:text-blue-300 font-mono font-bold px-1.5 py-0.5 rounded border border-slate-300 dark:border-blue-500/30">
+                    E-16D
+                  </span>
                 </button>
 
-                {/* Sub Menu Dropdown under NTI & UPS */}
-                {isNtiUpsSubMenuOpen && !isSidebarCollapsed && (
-                  <div className="ml-4 mt-1 pl-3 border-l border-slate-200 dark:border-slate-800 space-y-1 py-1">
-                    <button
-                      id="nav-btn-nti"
-                      onClick={() => navigateTab("nti")}
-                      className={`w-full flex items-center justify-between px-2.5 py-2 rounded-lg text-xs font-semibold transition-all text-left cursor-pointer ${
-                        activeTab === "nti"
-                          ? "text-blue-600 dark:text-blue-400 bg-blue-600/15 font-bold border border-blue-500/20"
-                          : "text-slate-600 dark:text-slate-300 hover:text-black dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800/30"
-                      }`}
-                    >
-                      <div className="flex items-center gap-2">
-                        <div className="w-1.5 h-1.5 rounded-full bg-blue-600 dark:bg-blue-400 shrink-0"></div>
-                        <span>{t("nav_nti", "NTI Enviromux Monitor")}</span>
-                      </div>
-                      <span className="text-[9px] bg-slate-200 dark:bg-blue-500/15 text-slate-800 dark:text-blue-300 font-mono font-bold px-1.5 py-0.5 rounded border border-slate-300 dark:border-blue-500/30">
-                        E-16D
-                      </span>
-                    </button>
-
-                    <button
-                      id="nav-btn-ups"
-                      onClick={() => navigateTab("ups")}
-                      className={`w-full flex items-center justify-between px-2.5 py-2 rounded-lg text-xs font-semibold transition-all text-left cursor-pointer ${
-                        activeTab === "ups"
-                          ? "text-blue-600 dark:text-blue-400 bg-blue-600/15 font-bold border border-blue-500/20"
-                          : "text-slate-600 dark:text-slate-300 hover:text-black dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800/30"
-                      }`}
-                    >
-                      <div className="flex items-center gap-2">
-                        <div className="w-1.5 h-1.5 rounded-full bg-blue-600 dark:bg-blue-400 shrink-0"></div>
-                        <span>{t("nav_ups", "UPS Power Monitor")}</span>
-                      </div>
-                    </button>
+                <button
+                  id="nav-btn-ups"
+                  onClick={() => navigateTab("ups")}
+                  className={`w-full flex items-center justify-between px-2.5 py-2 rounded-lg text-xs font-semibold transition-all text-left cursor-pointer ${
+                    activeTab === "ups"
+                      ? "text-blue-600 dark:text-blue-400 bg-blue-600/15 font-bold border border-blue-500/20"
+                      : "text-slate-600 dark:text-slate-300 hover:text-black dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800/30"
+                  }`}
+                >
+                  <div className="flex items-center gap-2">
+                    <div className="w-1.5 h-1.5 rounded-full bg-blue-600 dark:bg-blue-400 shrink-0"></div>
+                    <span>{t("nav_ups", "UPS Power Monitor")}</span>
                   </div>
-                )}
+                </button>
               </div>
-            </div>
+            )}
           </div>
 
           {/* CATEGORY 4: NETWORK & BANDWIDTH */}
-          <div>
-            {!isSidebarCollapsed && <div className="text-[11px] font-bold text-slate-400 dark:text-slate-400 uppercase tracking-widest mb-3 pl-3">{t("nav_cat_network", "Bandwidth & Speedtest")}</div>}
-            <div className="space-y-1">
-              <button 
-                id="nav-btn-bandwidth"
-                onClick={() => navigateTab("bandwidth")}
-                title={t("nav_bandwidth", "Bandwidth Speedtest")}
-                className={`w-full flex items-center ${isSidebarCollapsed ? "justify-center p-3" : "justify-between p-3"} rounded-xl transition-all font-semibold text-sm text-left ${
-                  activeTab === "bandwidth" 
-                    ? "bg-blue-600/15 text-blue-600 dark:text-blue-400 border border-blue-500/30 shadow-sm font-bold" 
-                    : "text-slate-700 dark:text-slate-300 hover:text-black dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800/60 border border-transparent"
-                }`}
-              >
-                <div className="flex items-center gap-3">
-                  <Activity className={`w-4 h-4 shrink-0 ${activeTab === "bandwidth" ? "text-blue-600 dark:text-blue-400" : "text-slate-500 dark:text-slate-400"}`} />
-                  {!isSidebarCollapsed && <span>{t("nav_bandwidth", "Bandwidth Speedtest")}</span>}
-                </div>
-                {!isSidebarCollapsed && (
-                  <span className="text-[9px] bg-slate-200 dark:bg-blue-500/15 text-slate-800 dark:text-blue-300 font-mono font-bold px-1.5 py-0.5 rounded border border-slate-300 dark:border-blue-500/30">
-                    LIVE
-                  </span>
-                )}
-              </button>
+          <button 
+            id="nav-btn-bandwidth"
+            onClick={() => navigateTab("bandwidth")}
+            title={t("nav_bandwidth", "Bandwidth Speedtest")}
+            className={`w-full flex items-center ${isSidebarCollapsed ? "justify-center p-3" : "justify-between p-3"} rounded-xl transition-all font-semibold text-sm text-left ${
+              activeTab === "bandwidth" 
+                ? "bg-blue-600/15 text-blue-600 dark:text-blue-400 border border-blue-500/30 shadow-sm font-bold" 
+                : "text-slate-700 dark:text-slate-300 hover:text-black dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800/60 border border-transparent"
+            }`}
+          >
+            <div className="flex items-center gap-3">
+              <Activity className={`w-4 h-4 shrink-0 ${activeTab === "bandwidth" ? "text-blue-600 dark:text-blue-400" : "text-slate-500 dark:text-slate-400"}`} />
+              {!isSidebarCollapsed && <span>{t("nav_bandwidth", "Bandwidth Speedtest")}</span>}
             </div>
-          </div>
+            {!isSidebarCollapsed && (
+              <span className="text-[9px] bg-slate-200 dark:bg-blue-500/15 text-slate-800 dark:text-blue-300 font-mono font-bold px-1.5 py-0.5 rounded border border-slate-300 dark:border-blue-500/30">
+                LIVE
+              </span>
+            )}
+          </button>
 
           {/* CATEGORY 5: INFRASTRUCTURE & LOGS */}
           <div>
-            {!isSidebarCollapsed && <div className="text-[11px] font-bold text-slate-400 dark:text-slate-400 uppercase tracking-widest mb-3 pl-3">{t("nav_cat_logs", "Logs & Crons")}</div>}
-            <div className="space-y-1">
-              <div>
+            <button
+              id="nav-btn-logs-crons-parent"
+              onClick={() => {
+                setIsLogsCronSubMenuOpen(!isLogsCronSubMenuOpen);
+                if (!isLogsCronSubMenuOpen && activeTab !== "logs" && activeTab !== "crons" && activeTab !== "list_server" && activeTab !== "services" && activeTab !== "db_queries" && activeTab !== "synthetic_http") {
+                  navigateTab("logs");
+                }
+              }}
+              title="System Log"
+              className={`w-full flex items-center ${isSidebarCollapsed ? "justify-center p-3" : "justify-between p-3"} rounded-xl transition-all font-semibold text-sm text-left cursor-pointer ${
+                activeTab === "logs" || activeTab === "crons" || activeTab === "list_server" || activeTab === "services" || activeTab === "db_queries" || activeTab === "synthetic_http"
+                  ? "bg-blue-600/15 text-blue-600 dark:text-blue-400 border border-blue-500/30 shadow-sm font-bold"
+                  : "text-slate-700 dark:text-slate-300 hover:text-black dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800/60 border border-transparent"
+              }`}
+            >
+              <div className="flex items-center gap-3">
+                <Terminal className={`w-4 h-4 shrink-0 ${(activeTab === "logs" || activeTab === "crons" || activeTab === "list_server" || activeTab === "services" || activeTab === "db_queries" || activeTab === "synthetic_http") ? "text-blue-600 dark:text-blue-400" : "text-slate-500 dark:text-slate-400"}`} />
+                {!isSidebarCollapsed && <span>{t("nav_cat_logs", "System Log & Services")}</span>}
+              </div>
+              {!isSidebarCollapsed && <ChevronDown className={`w-3.5 h-3.5 transition-transform duration-200 ${isLogsCronSubMenuOpen ? 'rotate-180' : ''} ${(activeTab === "logs" || activeTab === "crons" || activeTab === "list_server" || activeTab === "services" || activeTab === "db_queries" || activeTab === "synthetic_http") ? "text-blue-600 dark:text-blue-400" : "text-slate-500 dark:text-slate-400"}`} />}
+            </button>
+
+            {/* Sub Menu Dropdown under System Log & Cron */}
+            {isLogsCronSubMenuOpen && !isSidebarCollapsed && (
+              <div className="ml-4 mt-1 pl-3 border-l border-slate-200 dark:border-slate-800 space-y-1 py-1">
                 <button
-                  id="nav-btn-logs-crons-parent"
-                  onClick={() => {
-                    setIsLogsCronSubMenuOpen(!isLogsCronSubMenuOpen);
-                    if (!isLogsCronSubMenuOpen && activeTab !== "logs" && activeTab !== "crons" && activeTab !== "list_server" && activeTab !== "services" && activeTab !== "db_queries" && activeTab !== "synthetic_http") {
-                      navigateTab("logs");
-                    }
-                  }}
-                  title="System Log"
-                  className={`w-full flex items-center ${isSidebarCollapsed ? "justify-center p-3" : "justify-between p-3"} rounded-xl transition-all font-semibold text-sm text-left cursor-pointer ${
-                    activeTab === "logs" || activeTab === "crons" || activeTab === "list_server" || activeTab === "services" || activeTab === "db_queries" || activeTab === "synthetic_http"
-                      ? "bg-blue-600/15 text-blue-600 dark:text-blue-400 border border-blue-500/30 shadow-sm font-bold"
-                      : "text-slate-700 dark:text-slate-300 hover:text-black dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800/60 border border-transparent"
+                  id="nav-btn-list-server"
+                  onClick={() => navigateTab("list_server")}
+                  className={`w-full flex items-center justify-between px-2.5 py-2 rounded-lg text-xs font-semibold transition-all text-left cursor-pointer ${
+                    activeTab === "list_server"
+                      ? "text-blue-600 dark:text-blue-400 bg-blue-600/15 font-bold border border-blue-500/20"
+                      : "text-slate-600 dark:text-slate-300 hover:text-black dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800/30"
                   }`}
                 >
-                  <div className="flex items-center gap-3">
-                    <Terminal className={`w-4 h-4 shrink-0 ${(activeTab === "logs" || activeTab === "crons" || activeTab === "list_server" || activeTab === "services" || activeTab === "db_queries" || activeTab === "synthetic_http") ? "text-blue-600 dark:text-blue-400" : "text-slate-500 dark:text-slate-400"}`} />
-                    {!isSidebarCollapsed && <span>{t("nav_cat_logs", "System Log & Services")}</span>}
+                  <div className="flex items-center gap-2">
+                    <div className="w-1.5 h-1.5 rounded-full bg-blue-600 dark:bg-blue-400 shrink-0"></div>
+                    <span>{t("nav_inventory", "Server Inventory")}</span>
                   </div>
-                  {!isSidebarCollapsed && <ChevronDown className={`w-3.5 h-3.5 transition-transform duration-200 ${isLogsCronSubMenuOpen ? 'rotate-180' : ''} ${(activeTab === "logs" || activeTab === "crons" || activeTab === "list_server" || activeTab === "services" || activeTab === "db_queries" || activeTab === "synthetic_http") ? "text-blue-600 dark:text-blue-400" : "text-slate-500 dark:text-slate-400"}`} />}
                 </button>
 
-                {/* Sub Menu Dropdown under System Log & Cron */}
-                {isLogsCronSubMenuOpen && !isSidebarCollapsed && (
-                  <div className="ml-4 mt-1 pl-3 border-l border-slate-200 dark:border-slate-800 space-y-1 py-1">
-                    <button
-                      id="nav-btn-list-server"
-                      onClick={() => navigateTab("list_server")}
-                      className={`w-full flex items-center justify-between px-2.5 py-2 rounded-lg text-xs font-semibold transition-all text-left cursor-pointer ${
-                        activeTab === "list_server"
-                          ? "text-blue-600 dark:text-blue-400 bg-blue-600/15 font-bold border border-blue-500/20"
-                          : "text-slate-600 dark:text-slate-300 hover:text-black dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800/30"
-                      }`}
-                    >
-                      <div className="flex items-center gap-2">
-                        <div className="w-1.5 h-1.5 rounded-full bg-blue-600 dark:bg-blue-400 shrink-0"></div>
-                        <span>{t("nav_inventory", "Server Inventory")}</span>
-                      </div>
-                    </button>
-
-                    <button
-                      id="nav-btn-logs"
-                      onClick={() => navigateTab("logs")}
-                      className={`w-full flex items-center justify-between px-2.5 py-2 rounded-lg text-xs font-semibold transition-all text-left cursor-pointer ${
-                        activeTab === "logs"
-                          ? "text-blue-600 dark:text-blue-400 bg-blue-600/15 font-bold border border-blue-500/20"
-                          : "text-slate-600 dark:text-slate-300 hover:text-black dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800/30"
-                      }`}
-                    >
-                      <div className="flex items-center gap-2">
-                        <div className="w-1.5 h-1.5 rounded-full bg-blue-600 dark:bg-blue-400 shrink-0"></div>
-                        <span>{t("nav_logs", "System Log Stream")}</span>
-                      </div>
-                    </button>
-
-                    <button
-                      id="nav-btn-crons"
-                      onClick={() => navigateTab("crons")}
-                      className={`w-full flex items-center justify-between px-2.5 py-2 rounded-lg text-xs font-semibold transition-all text-left cursor-pointer ${
-                        activeTab === "crons"
-                          ? "text-blue-600 dark:text-blue-400 bg-blue-600/15 font-bold border border-blue-500/20"
-                          : "text-slate-600 dark:text-slate-300 hover:text-black dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800/30"
-                      }`}
-                    >
-                      <div className="flex items-center gap-2">
-                        <div className="w-1.5 h-1.5 rounded-full bg-blue-600 dark:bg-blue-400 shrink-0"></div>
-                        <span>{t("nav_cron", "Cron Task Monitor")}</span>
-                      </div>
-                    </button>
-
-                    <button
-                      id="nav-btn-services"
-                      onClick={() => navigateTab("services")}
-                      className={`w-full flex items-center justify-between px-2.5 py-2 rounded-lg text-xs font-semibold transition-all text-left cursor-pointer ${
-                        activeTab === "services"
-                          ? "text-blue-600 dark:text-blue-400 bg-blue-600/15 font-bold border border-blue-500/20"
-                          : "text-slate-600 dark:text-slate-300 hover:text-black dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800/30"
-                      }`}
-                    >
-                      <div className="flex items-center gap-2">
-                        <div className="w-1.5 h-1.5 rounded-full bg-blue-600 dark:bg-blue-400 shrink-0"></div>
-                        <span>{t("nav_services", "Service Monitor")}</span>
-                      </div>
-                    </button>
-
-                    <button
-                      id="nav-btn-synthetic-http"
-                      onClick={() => navigateTab("synthetic_http")}
-                      className={`w-full flex items-center justify-between px-2.5 py-2 rounded-lg text-xs font-semibold transition-all text-left cursor-pointer ${
-                        activeTab === "synthetic_http"
-                          ? "text-blue-600 dark:text-blue-400 bg-blue-600/15 font-bold border border-blue-500/20"
-                          : "text-slate-600 dark:text-slate-300 hover:text-black dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800/30"
-                      }`}
-                    >
-                      <div className="flex items-center gap-2">
-                        <div className="w-1.5 h-1.5 rounded-full bg-indigo-500 shrink-0"></div>
-                        <span>{t("nav_synthetic_http", "Synthetic HTTP Probe")}</span>
-                      </div>
-                      <span className="text-[9px] px-1 py-0.2 rounded bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 font-mono">
-                        API
-                      </span>
-                    </button>
-
-                    <button
-                      id="nav-btn-db-queries"
-                      onClick={() => navigateTab("db_queries")}
-                      className={`w-full flex items-center justify-between px-2.5 py-2 rounded-lg text-xs font-semibold transition-all text-left cursor-pointer ${
-                        activeTab === "db_queries"
-                          ? "text-blue-600 dark:text-blue-400 bg-blue-600/15 font-bold border border-blue-500/20"
-                          : "text-slate-600 dark:text-slate-300 hover:text-black dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800/30"
-                      }`}
-                    >
-                      <div className="flex items-center gap-2">
-                        <div className="w-1.5 h-1.5 rounded-full bg-blue-600 dark:bg-blue-400 shrink-0"></div>
-                        <span>{t("nav_db_queries", "Monitor Query Database")}</span>
-                      </div>
-                    </button>
+                <button
+                  id="nav-btn-logs"
+                  onClick={() => navigateTab("logs")}
+                  className={`w-full flex items-center justify-between px-2.5 py-2 rounded-lg text-xs font-semibold transition-all text-left cursor-pointer ${
+                    activeTab === "logs"
+                      ? "text-blue-600 dark:text-blue-400 bg-blue-600/15 font-bold border border-blue-500/20"
+                      : "text-slate-600 dark:text-slate-300 hover:text-black dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800/30"
+                  }`}
+                >
+                  <div className="flex items-center gap-2">
+                    <div className="w-1.5 h-1.5 rounded-full bg-blue-600 dark:bg-blue-400 shrink-0"></div>
+                    <span>{t("nav_logs", "System Log Stream")}</span>
                   </div>
-                )}
+                </button>
+
+                <button
+                  id="nav-btn-crons"
+                  onClick={() => navigateTab("crons")}
+                  className={`w-full flex items-center justify-between px-2.5 py-2 rounded-lg text-xs font-semibold transition-all text-left cursor-pointer ${
+                    activeTab === "crons"
+                      ? "text-blue-600 dark:text-blue-400 bg-blue-600/15 font-bold border border-blue-500/20"
+                      : "text-slate-600 dark:text-slate-300 hover:text-black dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800/30"
+                  }`}
+                >
+                  <div className="flex items-center gap-2">
+                    <div className="w-1.5 h-1.5 rounded-full bg-blue-600 dark:bg-blue-400 shrink-0"></div>
+                    <span>{t("nav_cron", "Cron Task Monitor")}</span>
+                  </div>
+                </button>
+
+                <button
+                  id="nav-btn-services"
+                  onClick={() => navigateTab("services")}
+                  className={`w-full flex items-center justify-between px-2.5 py-2 rounded-lg text-xs font-semibold transition-all text-left cursor-pointer ${
+                    activeTab === "services"
+                      ? "text-blue-600 dark:text-blue-400 bg-blue-600/15 font-bold border border-blue-500/20"
+                      : "text-slate-600 dark:text-slate-300 hover:text-black dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800/30"
+                  }`}
+                >
+                  <div className="flex items-center gap-2">
+                    <div className="w-1.5 h-1.5 rounded-full bg-blue-600 dark:bg-blue-400 shrink-0"></div>
+                    <span>{t("nav_services", "Service Monitor")}</span>
+                  </div>
+                </button>
+
+                <button
+                  id="nav-btn-synthetic-http"
+                  onClick={() => navigateTab("synthetic_http")}
+                  className={`w-full flex items-center justify-between px-2.5 py-2 rounded-lg text-xs font-semibold transition-all text-left cursor-pointer ${
+                    activeTab === "synthetic_http"
+                      ? "text-blue-600 dark:text-blue-400 bg-blue-600/15 font-bold border border-blue-500/20"
+                      : "text-slate-600 dark:text-slate-300 hover:text-black dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800/30"
+                  }`}
+                >
+                  <div className="flex items-center gap-2">
+                    <div className="w-1.5 h-1.5 rounded-full bg-indigo-500 shrink-0"></div>
+                    <span>{t("nav_synthetic_http", "Synthetic HTTP Probe")}</span>
+                  </div>
+                  <span className="text-[9px] px-1 py-0.2 rounded bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 font-mono">
+                    API
+                  </span>
+                </button>
+
+                <button
+                  id="nav-btn-db-queries"
+                  onClick={() => navigateTab("db_queries")}
+                  className={`w-full flex items-center justify-between px-2.5 py-2 rounded-lg text-xs font-semibold transition-all text-left cursor-pointer ${
+                    activeTab === "db_queries"
+                      ? "text-blue-600 dark:text-blue-400 bg-blue-600/15 font-bold border border-blue-500/20"
+                      : "text-slate-600 dark:text-slate-300 hover:text-black dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800/30"
+                  }`}
+                >
+                  <div className="flex items-center gap-2">
+                    <div className="w-1.5 h-1.5 rounded-full bg-blue-600 dark:bg-blue-400 shrink-0"></div>
+                    <span>{t("nav_db_queries", "Monitor Query Database")}</span>
+                  </div>
+                </button>
               </div>
-            </div>
+            )}
           </div>
 
           {/* CATEGORY 6: GOVERNANCE & AUDITING */}
           <div>
-            {!isSidebarCollapsed && <div className="text-[11px] font-bold text-slate-400 dark:text-slate-400 uppercase tracking-widest mb-3 pl-3">{t("nav_cat_governance", "SLA & Governance")}</div>}
-            <div className="space-y-1">
-              <div>
+            <button
+              id="nav-btn-sla-parent"
+              onClick={() => {
+                setIsSlaSubMenuOpen(!isSlaSubMenuOpen);
+                if (!isSlaSubMenuOpen && activeTab !== "sla" && activeTab !== "exclusions" && activeTab !== "audit") {
+                  navigateTab("sla");
+                }
+              }}
+              title="SLA"
+              className={`w-full flex items-center ${isSidebarCollapsed ? "justify-center p-3" : "justify-between p-3"} rounded-xl transition-all font-semibold text-sm text-left cursor-pointer ${
+                activeTab === "sla" || activeTab === "exclusions" || activeTab === "audit"
+                  ? "bg-blue-600/15 text-blue-600 dark:text-blue-400 border border-blue-500/30 shadow-sm font-bold"
+                  : "text-slate-700 dark:text-slate-300 hover:text-black dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800/60 border border-transparent"
+              }`}
+            >
+              <div className="flex items-center gap-3">
+                <ShieldCheck className={`w-4 h-4 shrink-0 ${(activeTab === "sla" || activeTab === "exclusions" || activeTab === "audit") ? "text-blue-600 dark:text-blue-400" : "text-slate-500 dark:text-slate-400"}`} />
+                {!isSidebarCollapsed && <span>{t("nav_sla", "SLA Availability Report")}</span>}
+              </div>
+              {!isSidebarCollapsed && <ChevronDown className={`w-3.5 h-3.5 transition-transform duration-200 ${isSlaSubMenuOpen ? 'rotate-180' : ''} ${(activeTab === "sla" || activeTab === "exclusions" || activeTab === "audit") ? "text-blue-600 dark:text-blue-400" : "text-slate-500 dark:text-slate-400"}`} />}
+            </button>
+
+            {/* Sub Menu Dropdown under SLA */}
+            {isSlaSubMenuOpen && !isSidebarCollapsed && (
+              <div className="ml-4 mt-1 pl-3 border-l border-slate-200 dark:border-slate-800 space-y-1 py-1">
                 <button
-                  id="nav-btn-sla-parent"
-                  onClick={() => {
-                    setIsSlaSubMenuOpen(!isSlaSubMenuOpen);
-                    if (!isSlaSubMenuOpen && activeTab !== "sla" && activeTab !== "exclusions" && activeTab !== "audit") {
-                      navigateTab("sla");
-                    }
-                  }}
-                  title="SLA"
-                  className={`w-full flex items-center ${isSidebarCollapsed ? "justify-center p-3" : "justify-between p-3"} rounded-xl transition-all font-semibold text-sm text-left cursor-pointer ${
-                    activeTab === "sla" || activeTab === "exclusions" || activeTab === "audit"
-                      ? "bg-blue-600/15 text-blue-600 dark:text-blue-400 border border-blue-500/30 shadow-sm font-bold"
-                      : "text-slate-700 dark:text-slate-300 hover:text-black dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800/60 border border-transparent"
+                  id="nav-btn-sla"
+                  onClick={() => navigateTab("sla")}
+                  className={`w-full flex items-center justify-between px-2.5 py-2 rounded-lg text-xs font-semibold transition-all text-left cursor-pointer ${
+                    activeTab === "sla"
+                      ? "text-blue-600 dark:text-blue-400 bg-blue-600/15 font-bold border border-blue-500/20"
+                      : "text-slate-600 dark:text-slate-300 hover:text-black dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800/30"
                   }`}
                 >
-                  <div className="flex items-center gap-3">
-                    <ShieldCheck className={`w-4 h-4 shrink-0 ${(activeTab === "sla" || activeTab === "exclusions" || activeTab === "audit") ? "text-blue-600 dark:text-blue-400" : "text-slate-500 dark:text-slate-400"}`} />
-                    {!isSidebarCollapsed && <span>{t("nav_sla", "SLA Availability Report")}</span>}
+                  <div className="flex items-center gap-2">
+                    <FileText className={`w-3.5 h-3.5 shrink-0 ${activeTab === "sla" ? "text-blue-600 dark:text-blue-400" : "text-slate-500 dark:text-slate-400"}`} />
+                    <span>{t("nav_sla_group", "SLA Group Report")}</span>
                   </div>
-                  {!isSidebarCollapsed && <ChevronDown className={`w-3.5 h-3.5 transition-transform duration-200 ${isSlaSubMenuOpen ? 'rotate-180' : ''} ${(activeTab === "sla" || activeTab === "exclusions" || activeTab === "audit") ? "text-blue-600 dark:text-blue-400" : "text-slate-500 dark:text-slate-400"}`} />}
                 </button>
 
-                {/* Sub Menu Dropdown under SLA */}
-                {isSlaSubMenuOpen && !isSidebarCollapsed && (
-                  <div className="ml-4 mt-1 pl-3 border-l border-slate-200 dark:border-slate-800 space-y-1 py-1">
-                    <button
-                      id="nav-btn-sla"
-                      onClick={() => navigateTab("sla")}
-                      className={`w-full flex items-center justify-between px-2.5 py-2 rounded-lg text-xs font-semibold transition-all text-left cursor-pointer ${
-                        activeTab === "sla"
-                          ? "text-blue-600 dark:text-blue-400 bg-blue-600/15 font-bold border border-blue-500/20"
-                          : "text-slate-600 dark:text-slate-300 hover:text-black dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800/30"
-                      }`}
-                    >
-                      <div className="flex items-center gap-2">
-                        <FileText className={`w-3.5 h-3.5 shrink-0 ${activeTab === "sla" ? "text-blue-600 dark:text-blue-400" : "text-slate-500 dark:text-slate-400"}`} />
-                        <span>{t("nav_sla_group", "SLA Group Report")}</span>
-                      </div>
-                    </button>
-
-                    <button
-                      id="nav-btn-exclusions"
-                      onClick={() => navigateTab("exclusions")}
-                      className={`w-full flex items-center justify-between px-2.5 py-2 rounded-lg text-xs font-semibold transition-all text-left cursor-pointer ${
-                        activeTab === "exclusions"
-                          ? "text-blue-600 dark:text-blue-400 bg-blue-600/15 font-bold border border-blue-500/20"
-                          : "text-slate-600 dark:text-slate-300 hover:text-black dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800/30"
-                      }`}
-                    >
-                      <div className="flex items-center gap-2">
-                        <ShieldCheck className={`w-3.5 h-3.5 shrink-0 ${activeTab === "exclusions" ? "text-blue-600 dark:text-blue-400" : "text-slate-500 dark:text-slate-400"}`} />
-                        <span>{t("nav_exclusions", "SLA Exclusions (Approval)")}</span>
-                      </div>
-                    </button>
-
-                    {currentUser?.role === "super_admin" && (
-                      <button
-                        id="nav-btn-audit"
-                        onClick={() => navigateTab("audit")}
-                        className={`w-full flex items-center justify-between px-2.5 py-2 rounded-lg text-xs font-semibold transition-all text-left cursor-pointer ${
-                          activeTab === "audit"
-                            ? "text-blue-600 dark:text-blue-400 bg-blue-600/15 font-bold border border-blue-500/20"
-                            : "text-slate-600 dark:text-slate-300 hover:text-black dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800/30"
-                        }`}
-                      >
-                        <div className="flex items-center gap-2">
-                          <History className={`w-3.5 h-3.5 shrink-0 ${activeTab === "audit" ? "text-blue-600 dark:text-blue-400" : "text-slate-500 dark:text-slate-400"}`} />
-                          <span>{t("nav_audit", "Audit Logs")}</span>
-                        </div>
-                      </button>
-                    )}
-
-                    {currentUser?.role === "super_admin" && (
-                      <button
-                        id="nav-btn-security-audit"
-                        onClick={() => navigateTab("security_audit")}
-                        className={`w-full flex items-center justify-between px-2.5 py-2 rounded-lg text-xs font-semibold transition-all text-left cursor-pointer ${
-                          activeTab === "security_audit"
-                            ? "text-blue-600 dark:text-blue-400 bg-blue-600/15 font-bold border border-blue-500/20"
-                            : "text-slate-600 dark:text-slate-300 hover:text-black dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800/30"
-                        }`}
-                      >
-                        <div className="flex items-center gap-2">
-                          <Shield className={`w-3.5 h-3.5 shrink-0 ${activeTab === "security_audit" ? "text-blue-600 dark:text-blue-400" : "text-slate-500 dark:text-slate-400"}`} />
-                          <span>{t("nav_security_shield", "Security Shield & 2FA")}</span>
-                        </div>
-                      </button>
-                    )}
+                <button
+                  id="nav-btn-exclusions"
+                  onClick={() => navigateTab("exclusions")}
+                  className={`w-full flex items-center justify-between px-2.5 py-2 rounded-lg text-xs font-semibold transition-all text-left cursor-pointer ${
+                    activeTab === "exclusions"
+                      ? "text-blue-600 dark:text-blue-400 bg-blue-600/15 font-bold border border-blue-500/20"
+                      : "text-slate-600 dark:text-slate-300 hover:text-black dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800/30"
+                  }`}
+                >
+                  <div className="flex items-center gap-2">
+                    <ShieldCheck className={`w-3.5 h-3.5 shrink-0 ${activeTab === "exclusions" ? "text-blue-600 dark:text-blue-400" : "text-slate-500 dark:text-slate-400"}`} />
+                    <span>{t("nav_exclusions", "SLA Exclusions (Approval)")}</span>
                   </div>
+                </button>
+
+                {currentUser?.role === "super_admin" && (
+                  <button
+                    id="nav-btn-audit"
+                    onClick={() => navigateTab("audit")}
+                    className={`w-full flex items-center justify-between px-2.5 py-2 rounded-lg text-xs font-semibold transition-all text-left cursor-pointer ${
+                      activeTab === "audit"
+                        ? "text-blue-600 dark:text-blue-400 bg-blue-600/15 font-bold border border-blue-500/20"
+                        : "text-slate-600 dark:text-slate-300 hover:text-black dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800/30"
+                    }`}
+                  >
+                    <div className="flex items-center gap-2">
+                      <History className={`w-3.5 h-3.5 shrink-0 ${activeTab === "audit" ? "text-blue-600 dark:text-blue-400" : "text-slate-500 dark:text-slate-400"}`} />
+                      <span>{t("nav_audit", "Audit Logs")}</span>
+                    </div>
+                  </button>
+                )}
+
+                {currentUser?.role === "super_admin" && (
+                  <button
+                    id="nav-btn-security-audit"
+                    onClick={() => navigateTab("security_audit")}
+                    className={`w-full flex items-center justify-between px-2.5 py-2 rounded-lg text-xs font-semibold transition-all text-left cursor-pointer ${
+                      activeTab === "security_audit"
+                        ? "text-blue-600 dark:text-blue-400 bg-blue-600/15 font-bold border border-blue-500/20"
+                        : "text-slate-600 dark:text-slate-300 hover:text-black dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800/30"
+                    }`}
+                  >
+                    <div className="flex items-center gap-2">
+                      <Shield className={`w-3.5 h-3.5 shrink-0 ${activeTab === "security_audit" ? "text-blue-600 dark:text-blue-400" : "text-slate-500 dark:text-slate-400"}`} />
+                      <span>{t("nav_security_shield", "Security Shield & 2FA")}</span>
+                    </div>
+                  </button>
                 )}
               </div>
+            )}
+          </div>
 
               {currentUser?.role === "super_admin" && (
                 <button 
