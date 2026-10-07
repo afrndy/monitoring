@@ -149,6 +149,7 @@ import {
 } from "./components/common/ServerHelpers";
 import { LatencySparkline } from "./components/common/LatencySparkline";
 import { MultipleRadialBarChart } from "./components/common/MultipleRadialBarChart";
+import { CustomAngleCircleChart } from "./components/common/CustomAngleCircleChart";
 
 export { 
   LiveDowntimeTimer, 
@@ -5571,7 +5572,7 @@ remoteapplicationmode:i:0
 
                       {/* SIDE-BY-SIDE OS DISTRIBUTION & SLA GLOBAL SECTION FOR OVERVIEW */}
                       <div className="col-span-12 grid grid-cols-12 gap-6">
-                        {/* OS DISTRIBUTION BAR CHART SECTION FOR OVERVIEW */}
+                        {/* OS DISTRIBUTION CIRCLE CHART SECTION (CUSTOM ANGLE TOP 5) */}
                         <section className="col-span-12 lg:col-span-6 bg-[#141416] rounded-3xl border border-slate-800/80 p-6 flex flex-col justify-between gap-4 shadow-xl shadow-black/40">
                           {(() => {
                             const activeList = overviewServers.filter(s => !isServerInactive(s) && !isUpsServer(s) && !isNtiServer(s));
@@ -5587,7 +5588,7 @@ remoteapplicationmode:i:0
                                let key = osRaw;
                                if (osLower.includes("ubuntu")) key = "Ubuntu Server";
                                else if (osLower.includes("windows")) key = "Windows Server";
-                               else if (osLower.includes("esxi") || osLower.includes("vmware")) key = "VMware ESXi";
+                               else if (osLower.includes("esxi") || osLower.includes("vmware") || osLower.includes("vmwawre")) key = "VMware ESXi";
                                else if (osLower.includes("fedora")) key = "Fedora";
                                else if (osLower.includes("absen")) key = "Biometric Attendance";
                                else if (osLower.includes("nas")) key = "NAS";
@@ -5595,6 +5596,7 @@ remoteapplicationmode:i:0
                                else if (osLower.includes("centos")) key = "CentOS";
                                else if (osLower.includes("debian")) key = "Debian";
                                else if (osLower.includes("redhat") || osLower.includes("rhel")) key = "RedHat Enterprise";
+                               else if (osLower.includes("linux")) key = "Linux";
 
                                counts[key] = (counts[key] || 0) + 1;
                              });
@@ -5602,29 +5604,27 @@ remoteapplicationmode:i:0
                              const totalWithOs = Object.values(counts).reduce((a, b) => a + b, 0);
                              const total = totalWithOs || 1;
 
-                             const getOsColor = (name: string) => {
+                             const osPalette = ["#4338ca", "#0ea5e9", "#f59e0b", "#10b981", "#ec4899"];
+
+                             const getOsColor = (name: string, index: number) => {
                                const lower = name.toLowerCase();
-                               if (lower.includes("ubuntu")) return "#f97316";
-                               if (lower.includes("windows")) return "#06b6d4";
-                               if (lower.includes("esxi") || lower.includes("vmware")) return "#8b5cf6";
-                               if (lower.includes("fedora")) return "#3b82f6";
-                               if (lower.includes("absen")) return "#a855f7";
-                               if (lower.includes("nas")) return "#eab308";
-                               if (lower.includes("nutanix")) return "#14b8a6";
-                               if (lower.includes("centos")) return "#10b981";
-                               if (lower.includes("debian")) return "#ec4899";
-                               if (lower.includes("redhat")) return "#ef4444";
-                               return "#6366f1";
+                               if (lower.includes("ubuntu")) return "#4338ca"; // Indigo
+                               if (lower.includes("esxi") || lower.includes("vmware") || lower.includes("vmwawre")) return "#0ea5e9"; // Sky Blue
+                               if (lower.includes("windows")) return "#f59e0b"; // Amber
+                               if (lower.includes("linux") || lower.includes("debian")) return "#10b981"; // Emerald
+                               if (lower.includes("centos") || lower.includes("redhat")) return "#ec4899"; // Pink
+                               return osPalette[index % osPalette.length];
                              };
 
                             const chartData = Object.entries(counts)
-                              .map(([osName, count]) => ({
+                              .map(([osName, count], idx) => ({
                                 osName,
                                 count,
                                 pct: parseFloat(((count / total) * 100).toFixed(1)),
-                                fill: getOsColor(osName)
+                                fill: getOsColor(osName, idx)
                               }))
-                              .sort((a, b) => b.count - a.count);
+                              .sort((a, b) => b.count - a.count)
+                              .slice(0, 5); // Only TOP 5 most used OS
 
                             return (
                               <>
@@ -5634,7 +5634,7 @@ remoteapplicationmode:i:0
                                       <Monitor className="w-5 h-5" style={{ color: "#3b82f6" }} />
                                       Operating System (OS) Distribution
                                     </h2>
-                                    <p className="text-xs text-slate-400 mt-0.5">Server distribution breakdown by operating system platform</p>
+                                    <p className="text-xs text-slate-400 mt-0.5">Top 5 server distribution breakdown by operating system platform</p>
                                   </div>
                                   <span 
                                     className="text-xs font-mono font-bold px-2.5 py-1 rounded-xl"
@@ -5644,67 +5644,20 @@ remoteapplicationmode:i:0
                                       border: "1px solid rgba(59, 130, 246, 0.35)" 
                                     }}
                                   >
-                                    {chartData.length} OS Types
+                                    Top {chartData.length} OS Types
                                   </span>
                                 </div>
 
-                                <div className="h-[230px] w-full pt-2">
-                                  <ResponsiveContainer width="100%" height="100%">
-                                    <BarChart data={chartData} margin={{ top: 10, right: 20, left: -10, bottom: 20 }}>
-                                      <CartesianGrid strokeDasharray="3 3" stroke="#1f2937" vertical={false} />
-                                      <XAxis 
-                                        dataKey="osName" 
-                                        stroke="#94a3b8" 
-                                        fontSize={11} 
-                                        tickLine={false} 
-                                        axisLine={{ stroke: '#334155' }}
-                                      />
-                                      <YAxis 
-                                        stroke="#94a3b8" 
-                                        fontSize={11} 
-                                        tickLine={false} 
-                                        axisLine={false}
-                                        allowDecimals={false}
-                                      />
-                                      <Tooltip
-                                         cursor={false}
-                                         wrapperStyle={{ outline: "none", zIndex: 100 }}
-                                         content={({ active, payload }) => {
-                                           if (active && payload && payload.length) {
-                                             const data = payload[0].payload;
-                                             const isLight = theme === "light";
-                                             return (
-                                               <div 
-                                                 className="chart-custom-tooltip p-3 rounded-xl text-xs font-sans select-none shadow-xl"
-                                                 style={{
-                                                   backgroundColor: isLight ? "#ffffff" : "#0f172a",
-                                                   border: isLight ? "1.5px solid #cbd5e1" : "1px solid #334155",
-                                                 }}
-                                               >
-                                                 <p className="font-bold flex items-center gap-2">
-                                                   <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: data.fill }}></span>
-                                                   <span style={{ color: isLight ? "#0f172a" : "#ffffff" }}>{data.osName}</span>
-                                                 </p>
-                                                 <p className="mt-1 text-sm font-mono flex items-center gap-2">
-                                                   <span className="tooltip-value font-extrabold" style={{ color: isLight ? "#0f172a" : "#f8fafc" }}>
-                                                     {data.count} Servers
-                                                   </span>
-                                                   <span className="text-xs font-semibold" style={{ color: "#3b82f6" }}>({data.pct}%)</span>
-                                                 </p>
-                                               </div>
-                                             );
-                                           }
-                                           return null;
-                                         }}
-                                       />
-                                      <Bar dataKey="count" radius={[6, 6, 0, 0]} maxBarSize={45} isAnimationActive={false}>
-                                        <LabelList dataKey="count" position="top" fill="#94a3b8" fontSize={11} fontWeight="bold" />
-                                        {chartData.map((entry, index) => (
-                                          <Cell key={`bar-cell-${index}`} fill={entry.fill} className="hover:opacity-80 transition-all cursor-pointer" />
-                                        ))}
-                                      </Bar>
-                                    </BarChart>
-                                  </ResponsiveContainer>
+                                <div className="w-full pt-1">
+                                  <CustomAngleCircleChart
+                                    data={chartData}
+                                    totalServers={totalWithOs}
+                                    theme={theme}
+                                    onItemClick={(item) => {
+                                      navigateTab("servers");
+                                      setNodeTableSearchQuery(item.osName);
+                                    }}
+                                  />
                                 </div>
                               </>
                             );
