@@ -5961,30 +5961,12 @@ remoteapplicationmode:i:0
 
                 {/* 2. STATUS NODE MONITORING (SPAN 12 - BELOW SLA TABLE, GROUPED BY PROTOCOL & SCROLLABLE) */}
                 <section className="col-span-12 bg-[#141416] rounded-3xl border border-slate-800/80 p-6 flex flex-col gap-6">
-                  <div className="flex justify-between items-center pb-2 border-b border-slate-800/80">
-                    <div>
-                      <h2 className="text-lg font-bold text-white flex items-center gap-2">
-                        <ServerIcon className="w-5 h-5" style={{ color: "#3b82f6" }} />
-                        Monitored Server Nodes {overviewProtocolFilter !== 'all' && `(${overviewProtocolFilter.toUpperCase()})`}
-                      </h2>
-                      <p className="text-xs text-slate-400">Total {overviewServers.length} servers grouped by monitoring protocol.</p>
-                    </div>
-                    <button 
-                      onClick={() => navigateTab("servers")}
-                      className="text-xs text-indigo-400 hover:text-indigo-300 font-medium flex items-center gap-1 cursor-pointer"
-                    >
-                      Manage All
-                      <ArrowRight className="w-3 h-3" />
-                    </button>
-                  </div>
-
                   {/* Protocol Groups Container */}
                   <div className="space-y-8">
                     {(overviewProtocolFilter === "inactive" ? [
                       {
                         key: "inactive",
                         title: "Inactive Server List (INACTIVE NODES)",
-                        icon: <Power className="w-4 h-4" style={{ color: "#94a3b8" }} />,
                         badgeStyle: {
                           backgroundColor: "rgba(148, 163, 184, 0.15)",
                           color: "#94a3b8",
@@ -5996,7 +5978,6 @@ remoteapplicationmode:i:0
                       {
                         key: "ping",
                         title: "Node Protocol: ICMP Ping",
-                        icon: <Signal className="w-4 h-4" style={{ color: "#0284c7" }} />,
                         badgeStyle: {
                           backgroundColor: "rgba(2, 132, 199, 0.15)",
                           color: "#0284c7",
@@ -6007,7 +5988,6 @@ remoteapplicationmode:i:0
                       {
                         key: "snmp",
                         title: "Node Protocol: SNMP Traps / v2c",
-                        icon: <Cpu className="w-4 h-4" style={{ color: "#f59e0b" }} />,
                         badgeStyle: {
                           backgroundColor: "rgba(245, 158, 11, 0.15)",
                           color: "#f59e0b",
@@ -6018,7 +5998,6 @@ remoteapplicationmode:i:0
                       {
                         key: "zabbix",
                         title: "Node Protocol: Zabbix Agent",
-                        icon: <Layers className="w-4 h-4" style={{ color: "#10b981" }} />,
                         badgeStyle: {
                           backgroundColor: "rgba(16, 185, 129, 0.15)",
                           color: "#10b981",
@@ -6029,7 +6008,6 @@ remoteapplicationmode:i:0
                       ...(overviewProtocolFilter === "all" && servers.some(s => Boolean(s.isInactive)) ? [{
                         key: "inactive",
                         title: "Inactive Server List (INACTIVE NODES)",
-                        icon: <Power className="w-4 h-4" style={{ color: "#94a3b8" }} />,
                         badgeStyle: {
                           backgroundColor: "rgba(148, 163, 184, 0.15)",
                           color: "#94a3b8",
@@ -6039,11 +6017,10 @@ remoteapplicationmode:i:0
                       }] : [])
                     ])
                     .filter(group => group.servers.length > 0)
-                    .map(group => (
+                    .map((group, gIdx) => (
                       <div key={group.key} className="space-y-3">
                         <div className="flex justify-between items-center pb-2 border-b border-slate-800/60">
                           <h3 className="text-sm font-bold text-white flex items-center gap-2">
-                            {group.icon}
                             <span>{group.title}</span>
                             <span 
                               className="text-[10px] px-2.5 py-0.5 rounded-full font-mono font-bold"
@@ -6052,6 +6029,15 @@ remoteapplicationmode:i:0
                               {group.servers.length} Nodes
                             </span>
                           </h3>
+                          {gIdx === 0 && (
+                            <button 
+                              onClick={() => navigateTab("servers")}
+                              className="text-xs text-indigo-400 hover:text-indigo-300 font-medium flex items-center gap-1 cursor-pointer"
+                            >
+                              Manage All
+                              <ArrowRight className="w-3 h-3" />
+                            </button>
+                          )}
                         </div>
 
                         {group.key === "inactive" ? (
