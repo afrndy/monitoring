@@ -232,7 +232,7 @@ export interface ServerWarningInfo {
   reasons: string[];
 }
 
-export const getServerWarningDetails = (s: Server): ServerWarningInfo => {
+export const getServerWarningDetails = (s: Server, isId: boolean = false): ServerWarningInfo => {
   if (!s || isServerInactive(s) || isServerDown(s)) {
     return { isWarning: false, summary: "", reasons: [] };
   }
@@ -242,34 +242,52 @@ export const getServerWarningDetails = (s: Server): ServerWarningInfo => {
 
   // 1. Storage / Disk
   if (s.disk && s.disk > 75) {
-    reasons.push(`Kapasitas Disk mencapai ${s.disk}% (Batas > 75%)`);
+    reasons.push(isId 
+      ? `Kapasitas Disk mencapai ${s.disk}% (Batas > 75%)` 
+      : `Disk Space usage reached ${s.disk}% (Threshold > 75%)`
+    );
   }
 
   // 2. CPU
   if (s.cpu && s.cpu > 80) {
-    reasons.push(`Beban CPU tinggi: ${s.cpu}% (Batas > 80%)`);
+    reasons.push(isId 
+      ? `Beban CPU tinggi: ${s.cpu}% (Batas > 80%)` 
+      : `High CPU load: ${s.cpu}% (Threshold > 80%)`
+    );
   }
 
   // 3. RAM
   if (s.ram && s.ram > 85) {
-    reasons.push(`Penggunaan RAM: ${s.ram}% (Batas > 85%)`);
+    reasons.push(isId 
+      ? `Penggunaan RAM: ${s.ram}% (Batas > 85%)` 
+      : `High RAM usage: ${s.ram}% (Threshold > 85%)`
+    );
   }
 
   // 4. Latency / Network Delay
   if (s.latency && s.latency > 500) {
-    reasons.push(`Latensi tinggi: ${Math.round(s.latency)} ms (Batas > 500ms)`);
+    reasons.push(isId 
+      ? `Latensi tinggi: ${Math.round(s.latency)} ms (Batas > 500ms)` 
+      : `High Latency: ${Math.round(s.latency)} ms (Threshold > 500ms)`
+    );
   }
 
   // 5. SSL
   if (s.sslIsExpired || (s.sslDaysRemaining !== undefined && s.sslDaysRemaining <= 0)) {
-    reasons.push(`Sertifikat SSL telah kadaluarsa`);
+    reasons.push(isId ? `Sertifikat SSL telah kadaluarsa` : `SSL certificate has expired`);
   } else if (s.sslDaysRemaining !== undefined && s.sslDaysRemaining <= 14) {
-    reasons.push(`Sertifikat SSL akan habis (${s.sslDaysRemaining} hari tersisa)`);
+    reasons.push(isId 
+      ? `Sertifikat SSL akan habis (${s.sslDaysRemaining} hari tersisa)` 
+      : `SSL certificate expiring soon (${s.sslDaysRemaining} days remaining)`
+    );
   }
 
   // 6. Sensor Temperature
   if (s.temperature && s.temperature > 32) {
-    reasons.push(`Suhu sensor tinggi: ${s.temperature}°C (Batas > 32°C)`);
+    reasons.push(isId 
+      ? `Suhu sensor tinggi: ${s.temperature}°C (Batas > 32°C)` 
+      : `High sensor temperature: ${s.temperature}°C (Threshold > 32°C)`
+    );
   }
 
   // 7. Detected Services issues
@@ -277,7 +295,10 @@ export const getServerWarningDetails = (s: Server): ServerWarningInfo => {
     s.detectedServices.forEach(svc => {
       const st = (svc.status || "").toLowerCase();
       if (st === "warning" || st === "error" || st === "offline") {
-        reasons.push(`Port ${svc.port} (${svc.name}): Status ${svc.status}`);
+        reasons.push(isId 
+          ? `Layanan Port ${svc.port} (${svc.name}): Status ${svc.status}` 
+          : `Service Port ${svc.port} (${svc.name}): Status ${svc.status}`
+        );
       }
     });
   }
@@ -287,7 +308,7 @@ export const getServerWarningDetails = (s: Server): ServerWarningInfo => {
     s.activeServices.forEach(svcStr => {
       const lower = svcStr.toLowerCase();
       if (lower.includes("warning") || lower.includes("error") || lower.includes("bermasalah") || lower.includes("kendala") || lower.includes("timeout") || lower.includes("gagal")) {
-        reasons.push(`Peringatan Port/Layanan: ${svcStr}`);
+        reasons.push(isId ? `Peringatan Layanan: ${svcStr}` : `Service Alert: ${svcStr}`);
       }
     });
   }
@@ -306,7 +327,7 @@ export const getServerWarningDetails = (s: Server): ServerWarningInfo => {
   }
 
   if (reasons.length === 0) {
-    reasons.push("Peringatan performa server terdeteksi");
+    reasons.push(isId ? "Peringatan performa server terdeteksi" : "Server performance alert detected");
   }
 
   // Summary for inline subtext (short & punchy)
@@ -316,7 +337,7 @@ export const getServerWarningDetails = (s: Server): ServerWarningInfo => {
   else if (s.ram && s.ram > 85) summary = `RAM ${s.ram}%`;
   else if (s.sslIsExpired || (s.sslDaysRemaining !== undefined && s.sslDaysRemaining <= 0)) summary = `SSL Expired`;
   else if (s.latency && s.latency > 500) summary = `Ping ${Math.round(s.latency)}ms`;
-  else if (s.temperature && s.temperature > 32) summary = `Suhu ${s.temperature}°C`;
+  else if (s.temperature && s.temperature > 32) summary = isId ? `Suhu ${s.temperature}°C` : `Temp ${s.temperature}°C`;
   else {
     const first = reasons[0];
     if (first.length <= 18) {
@@ -328,4 +349,5 @@ export const getServerWarningDetails = (s: Server): ServerWarningInfo => {
 
   return { isWarning: true, summary, reasons };
 };
+
 

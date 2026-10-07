@@ -880,35 +880,35 @@ export const GuestDashboardView: React.FC<GuestDashboardViewProps> = ({
                                       );
                                     }
                                     if (isWarn) {
-                                      const warnInfo = getServerWarningDetails(srv);
+                                      const warnInfo = getServerWarningDetails(srv, isId);
                                       return (
                                         <div className="relative group/guestwarn flex flex-col items-end shrink-0">
-                                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-500/15 text-amber-400 border border-amber-500/30 cursor-help transition-all group-hover/guestwarn:bg-amber-500/25">
-                                            <span className="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse"></span>
+                                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/30 cursor-help transition-all group-hover/guestwarn:bg-amber-500/25">
+                                            <span className="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse"></span>
                                             WARNING
                                           </span>
                                           {warnInfo.summary && (
-                                            <span className="text-[9px] font-mono font-medium text-amber-400/90 mt-0.5 max-w-[100px] truncate" title={warnInfo.summary}>
+                                            <span className="text-[9px] font-mono font-medium text-amber-600 dark:text-amber-400/90 mt-0.5 max-w-[100px] truncate" title={warnInfo.summary}>
                                               {warnInfo.summary}
                                             </span>
                                           )}
 
                                           {/* Floating Tooltip */}
-                                          <div className="absolute top-full right-0 mt-1 hidden group-hover/guestwarn:flex flex-col gap-1 z-50 min-w-[220px] max-w-xs p-2.5 rounded-xl bg-[#18181c] border border-amber-500/50 shadow-2xl shadow-black/90 pointer-events-none text-left backdrop-blur-md">
-                                            <div className="flex items-center justify-between gap-1.5 border-b border-slate-700/80 pb-1 font-mono">
-                                              <div className="flex items-center gap-1.5 text-[10px] font-bold text-amber-400">
-                                                <AlertTriangle className="w-3 h-3 text-amber-400 shrink-0" />
-                                                <span>Pemicu Warning</span>
+                                          <div className="absolute top-full right-0 mt-1 hidden group-hover/guestwarn:flex flex-col gap-1 z-50 min-w-[220px] max-w-xs p-2.5 rounded-xl bg-white dark:bg-[#18181c] border border-amber-400 dark:border-amber-500/50 shadow-2xl shadow-slate-400/30 dark:shadow-black/90 pointer-events-none text-left backdrop-blur-md">
+                                            <div className="flex items-center justify-between gap-1.5 border-b border-slate-200 dark:border-slate-700/80 pb-1 font-mono">
+                                              <div className="flex items-center gap-1.5 text-[10px] font-bold text-amber-600 dark:text-amber-400">
+                                                <AlertTriangle className="w-3 h-3 text-amber-500 shrink-0" />
+                                                <span>{isId ? "Pemicu Peringatan" : "Warning Triggers"}</span>
                                               </div>
-                                              <span className="text-[8px] font-mono font-medium text-slate-300 bg-slate-800/90 px-1.5 py-0.5 rounded border border-slate-700/60">
-                                                Detail
+                                              <span className="text-[8px] font-mono font-medium text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-800/90 px-1.5 py-0.5 rounded border border-slate-200 dark:border-slate-700/60">
+                                                {isId ? "Detail" : "Details"}
                                               </span>
                                             </div>
                                             <ul className="text-[10px] space-y-1 pt-0.5 font-sans">
                                               {warnInfo.reasons.map((r, rIdx) => (
                                                 <li key={rIdx} className="flex items-start gap-1">
-                                                  <span className="text-amber-400 font-bold mt-0.5 shrink-0 text-xs">⚠️</span>
-                                                  <span className="text-slate-100 font-medium leading-snug">{r}</span>
+                                                  <span className="text-amber-500 font-bold mt-0.5 shrink-0 text-xs">⚠️</span>
+                                                  <span className="text-slate-800 dark:text-slate-100 font-medium leading-snug">{r}</span>
                                                 </li>
                                               ))}
                                             </ul>

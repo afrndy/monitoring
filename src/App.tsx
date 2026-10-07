@@ -6636,41 +6636,42 @@ remoteapplicationmode:i:0
                                     }
 
                                     if (isWarn) {
+                                      const warnInfo = getServerWarningDetails(srv, isId);
                                       return (
                                         <div className="relative group/warn flex flex-col items-end shrink-0">
-                                          <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-semibold font-mono border bg-amber-500/10 text-amber-400 border-amber-500/20 cursor-help transition-all group-hover/warn:bg-amber-500/20 group-hover/warn:border-amber-500/40">
+                                          <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-semibold font-mono border bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/30 cursor-help transition-all group-hover/warn:bg-amber-500/20 group-hover/warn:border-amber-500/50">
                                             <span className="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse" />
                                             Warning
                                           </span>
                                           {warnInfo.summary && (
-                                            <span className="text-[9px] font-mono font-medium text-amber-400/90 mt-0.5 max-w-[110px] truncate" title={warnInfo.summary}>
+                                            <span className="text-[9px] font-mono font-medium text-amber-600 dark:text-amber-400/90 mt-0.5 max-w-[110px] truncate" title={warnInfo.summary}>
                                               {warnInfo.summary}
                                             </span>
                                           )}
 
                                           {/* Floating Tooltip on Hover */}
-                                          <div className="absolute top-full right-0 mt-1.5 hidden group-hover/warn:flex flex-col gap-1.5 z-50 min-w-[240px] max-w-sm p-3 rounded-2xl bg-[#18181c] border border-amber-500/50 shadow-2xl shadow-black/90 pointer-events-none text-left backdrop-blur-md">
-                                            <div className="flex items-center justify-between gap-2 border-b border-slate-700/80 pb-1.5 font-mono">
-                                              <div className="flex items-center gap-1.5 text-[11px] font-bold text-amber-400">
-                                                <AlertTriangle className="w-3.5 h-3.5 text-amber-400 shrink-0" />
-                                                <span>Pemicu Warning</span>
+                                          <div className="absolute top-full right-0 mt-1.5 hidden group-hover/warn:flex flex-col gap-1.5 z-50 min-w-[240px] max-w-sm p-3 rounded-2xl bg-white dark:bg-[#18181c] border border-amber-400 dark:border-amber-500/50 shadow-2xl shadow-slate-400/30 dark:shadow-black/90 pointer-events-none text-left backdrop-blur-md">
+                                            <div className="flex items-center justify-between gap-2 border-b border-slate-200 dark:border-slate-700/80 pb-1.5 font-mono">
+                                              <div className="flex items-center gap-1.5 text-[11px] font-bold text-amber-600 dark:text-amber-400">
+                                                <AlertTriangle className="w-3.5 h-3.5 text-amber-500 shrink-0" />
+                                                <span>{isId ? "Pemicu Peringatan" : "Warning Triggers"}</span>
                                               </div>
-                                              <span className="text-[9px] font-mono font-medium text-slate-300 bg-slate-800/90 px-1.5 py-0.5 rounded border border-slate-700/60">
-                                                Detail Metrik
+                                              <span className="text-[9px] font-mono font-medium text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-800/90 px-1.5 py-0.5 rounded border border-slate-200 dark:border-slate-700/60">
+                                                {isId ? "Detail Metrik" : "Metric Details"}
                                               </span>
                                             </div>
                                             <ul className="text-[11px] space-y-1 pt-0.5 font-sans">
                                               {warnInfo.reasons.map((r, rIdx) => (
                                                 <li key={rIdx} className="flex items-start gap-1.5">
-                                                  <span className="text-amber-400 font-bold mt-0.5 shrink-0 text-xs">⚠️</span>
-                                                  <span className="text-slate-100 font-medium leading-snug">{r}</span>
+                                                  <span className="text-amber-500 font-bold mt-0.5 shrink-0 text-xs">⚠️</span>
+                                                  <span className="text-slate-800 dark:text-slate-100 font-medium leading-snug">{r}</span>
                                                 </li>
                                               ))}
                                             </ul>
-                                            <div className="text-[10px] text-amber-300/80 font-mono pt-1.5 border-t border-slate-700/80 flex items-center justify-between">
+                                            <div className="text-[10px] text-amber-700 dark:text-amber-300/80 font-mono pt-1.5 border-t border-slate-200 dark:border-slate-700/80 flex items-center justify-between">
                                               <span className="flex items-center gap-1">
-                                                <span className="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse"></span>
-                                                Status: Perlu Perhatian
+                                                <span className="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse"></span>
+                                                {isId ? "Status: Perlu Perhatian" : "Status: Needs Attention"}
                                               </span>
                                             </div>
                                           </div>
@@ -7017,7 +7018,7 @@ remoteapplicationmode:i:0
                                 {(() => {
                                   const isDown = isServerDown(srv);
                                   const isWarn = isServerWarning(srv);
-                                  const warnInfo = getServerWarningDetails(srv);
+                                  const warnInfo = getServerWarningDetails(srv, isId);
 
                                   if (srv.isInactive) {
                                     return (
@@ -7040,39 +7041,39 @@ remoteapplicationmode:i:0
                                   if (isWarn) {
                                     return (
                                       <div className="relative group/warn inline-flex flex-col items-center">
-                                        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-semibold font-mono bg-amber-500/10 text-amber-400 border border-amber-500/20 cursor-help transition-all group-hover/warn:bg-amber-500/20 group-hover/warn:border-amber-500/40 shadow-sm">
+                                        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-semibold font-mono bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/30 cursor-help transition-all group-hover/warn:bg-amber-500/20 group-hover/warn:border-amber-500/50 shadow-sm">
                                           <span className="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse"></span>
                                           Warning
                                         </span>
                                         {warnInfo.summary && (
-                                          <span className="text-[9px] font-mono font-medium text-amber-400/90 mt-0.5 tracking-tight max-w-[120px] truncate" title={warnInfo.summary}>
+                                          <span className="text-[9px] font-mono font-medium text-amber-600 dark:text-amber-400/90 mt-0.5 tracking-tight max-w-[120px] truncate" title={warnInfo.summary}>
                                             {warnInfo.summary}
                                           </span>
                                         )}
 
                                         {/* Floating Tooltip on Hover */}
-                                        <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 hidden group-hover/warn:flex flex-col gap-1.5 z-50 min-w-[240px] max-w-sm p-3 rounded-2xl bg-[#18181c] border border-amber-500/50 shadow-2xl shadow-black/90 pointer-events-none text-left backdrop-blur-md">
-                                          <div className="flex items-center justify-between gap-2 border-b border-slate-700/80 pb-1.5 font-mono">
-                                            <div className="flex items-center gap-1.5 text-[11px] font-bold text-amber-400">
-                                              <AlertTriangle className="w-3.5 h-3.5 text-amber-400 shrink-0" />
-                                              <span>Pemicu Warning</span>
+                                        <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 hidden group-hover/warn:flex flex-col gap-1.5 z-50 min-w-[240px] max-w-sm p-3 rounded-2xl bg-white dark:bg-[#18181c] border border-amber-400 dark:border-amber-500/50 shadow-2xl shadow-slate-400/30 dark:shadow-black/90 pointer-events-none text-left backdrop-blur-md">
+                                          <div className="flex items-center justify-between gap-2 border-b border-slate-200 dark:border-slate-700/80 pb-1.5 font-mono">
+                                            <div className="flex items-center gap-1.5 text-[11px] font-bold text-amber-600 dark:text-amber-400">
+                                              <AlertTriangle className="w-3.5 h-3.5 text-amber-500 shrink-0" />
+                                              <span>{isId ? "Pemicu Peringatan" : "Warning Triggers"}</span>
                                             </div>
-                                            <span className="text-[9px] font-mono font-medium text-slate-300 bg-slate-800/90 px-1.5 py-0.5 rounded border border-slate-700/60">
-                                              Detail Metrik
+                                            <span className="text-[9px] font-mono font-medium text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-800/90 px-1.5 py-0.5 rounded border border-slate-200 dark:border-slate-700/60">
+                                              {isId ? "Detail Metrik" : "Metric Details"}
                                             </span>
                                           </div>
                                           <ul className="text-[11px] space-y-1 pt-0.5 font-sans">
                                             {warnInfo.reasons.map((r, rIdx) => (
                                               <li key={rIdx} className="flex items-start gap-1.5">
-                                                <span className="text-amber-400 font-bold mt-0.5 shrink-0 text-xs">⚠️</span>
-                                                <span className="text-slate-100 font-medium leading-snug">{r}</span>
+                                                <span className="text-amber-500 font-bold mt-0.5 shrink-0 text-xs">⚠️</span>
+                                                <span className="text-slate-800 dark:text-slate-100 font-medium leading-snug">{r}</span>
                                               </li>
                                             ))}
                                           </ul>
-                                          <div className="text-[10px] text-amber-300/80 font-mono pt-1.5 border-t border-slate-700/80 flex items-center justify-between">
+                                          <div className="text-[10px] text-amber-700 dark:text-amber-300/80 font-mono pt-1.5 border-t border-slate-200 dark:border-slate-700/80 flex items-center justify-between">
                                             <span className="flex items-center gap-1">
-                                              <span className="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse"></span>
-                                              Status: Perlu Perhatian
+                                              <span className="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse"></span>
+                                              {isId ? "Status: Perlu Perhatian" : "Status: Needs Attention"}
                                             </span>
                                           </div>
                                         </div>
