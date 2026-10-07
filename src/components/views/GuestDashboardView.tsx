@@ -7,6 +7,7 @@ import {
   checkServerOrServiceIssue, 
   isServerDown, 
   isServerWarning, 
+  hasServerPortDown,
   getServerWarningDetails,
   matchServerSearch 
 } from "../common/ServerHelpers";
@@ -318,7 +319,12 @@ export const GuestDashboardView: React.FC<GuestDashboardViewProps> = ({
                   >
                     {activeHeatmapServers.map((srv) => {
                       const isDown = isServerDown(srv);
+                      const hasPortIssue = hasServerPortDown(srv);
                       const isWarn = isServerWarning(srv);
+
+                      const bgStyle = (!isDown && hasPortIssue)
+                        ? { background: "linear-gradient(135deg, #f43f5e 0%, #f43f5e 50%, #f59e0b 50%, #f59e0b 100%)" }
+                        : undefined;
 
                       return (
                         <div
@@ -326,9 +332,12 @@ export const GuestDashboardView: React.FC<GuestDashboardViewProps> = ({
                           onMouseEnter={(e) => setHeatmapHoverData({ server: srv, x: e.clientX, y: e.clientY })}
                           onMouseMove={(e) => setHeatmapHoverData(prev => prev ? { ...prev, x: e.clientX, y: e.clientY } : { server: srv, x: e.clientX, y: e.clientY })}
                           onMouseLeave={() => setHeatmapHoverData(null)}
+                          style={bgStyle}
                           className={`relative w-full h-full ${roundedClass} border cursor-pointer transition-all duration-150 hover:scale-110 hover:z-20 hover:brightness-125 shadow-xs flex items-center justify-center ${
                             isDown
                               ? "bg-rose-600 border-rose-500 animate-pulse"
+                              : hasPortIssue
+                              ? "border-amber-400 animate-pulse"
                               : isWarn
                               ? "bg-amber-500 border-amber-400 animate-pulse"
                               : "bg-emerald-500/90 border-emerald-400/80 hover:bg-emerald-400"

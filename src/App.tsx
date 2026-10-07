@@ -144,6 +144,7 @@ import {
   isNtiServer, 
   isServerDown, 
   isServerWarning, 
+  hasServerPortDown,
   getServerWarningDetails,
   checkServerOrServiceIssue, 
   matchServerSearch, 
@@ -162,6 +163,7 @@ export {
   isNtiServer, 
   isServerDown, 
   isServerWarning, 
+  hasServerPortDown,
   getServerWarningDetails,
   checkServerOrServiceIssue, 
   matchServerSearch, 
@@ -5483,7 +5485,12 @@ remoteapplicationmode:i:0
                                 >
                                   {activeHeatmapServers.map((srv) => {
                                     const isDown = isServerDown(srv);
+                                    const hasPortIssue = hasServerPortDown(srv);
                                     const isWarn = isServerWarning(srv);
+
+                                    const bgStyle = (!isDown && hasPortIssue)
+                                      ? { background: "linear-gradient(135deg, #f43f5e 0%, #f43f5e 50%, #f59e0b 50%, #f59e0b 100%)" }
+                                      : undefined;
 
                                     return (
                                       <div
@@ -5495,16 +5502,19 @@ remoteapplicationmode:i:0
                                           navigateTab("servers");
                                           if (isDown) {
                                             setNodeProtocolFilter("bermasalah");
-                                          } else if (isWarn) {
+                                          } else if (hasPortIssue || isWarn) {
                                             setNodeProtocolFilter("peringatan");
                                           } else {
                                             setNodeProtocolFilter("ping");
                                           }
                                           setNodeTableSearchQuery(srv.ip);
                                         }}
+                                        style={bgStyle}
                                         className={`relative w-full h-full ${roundedClass} border cursor-pointer transition-all duration-150 hover:scale-110 hover:z-20 hover:brightness-125 shadow-xs flex items-center justify-center ${
                                           isDown
                                             ? "bg-rose-600 border-rose-500 animate-pulse"
+                                            : hasPortIssue
+                                            ? "border-amber-400 animate-pulse"
                                             : isWarn
                                             ? "bg-amber-500 border-amber-400 animate-pulse"
                                             : "bg-emerald-500/90 border-emerald-400/80 hover:bg-emerald-400"

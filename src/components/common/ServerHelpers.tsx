@@ -148,6 +148,31 @@ export const isServerWarning = (s: Server): boolean => {
   return false;
 };
 
+// Helper function to check if a server has any specific port or service down (while the host itself is online / reachable)
+export const hasServerPortDown = (s: Server): boolean => {
+  if (!s || isServerInactive(s) || isServerDown(s)) return false;
+
+  // 1. Check detectedServices for down / offline / failed ports
+  if (s.detectedServices && s.detectedServices.length > 0) {
+    const hasDownPort = s.detectedServices.some(svc => {
+      const st = (svc.status || "").toLowerCase();
+      return st === "down" || st === "offline" || st === "failed";
+    });
+    if (hasDownPort) return true;
+  }
+
+  // 2. Check activeServices string list for down / offline / closed ports
+  if (s.activeServices && s.activeServices.length > 0) {
+    const hasDownService = s.activeServices.some(svcStr => {
+      const lower = svcStr.toLowerCase();
+      return lower.includes("down") || lower.includes("offline") || lower.includes("closed") || lower.includes("mati") || lower.includes("putus");
+    });
+    if (hasDownService) return true;
+  }
+
+  return false;
+};
+
 export interface ServiceBadgeItem {
   port: number;
   name: string;
