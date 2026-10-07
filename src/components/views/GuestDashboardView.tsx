@@ -894,16 +894,21 @@ export const GuestDashboardView: React.FC<GuestDashboardViewProps> = ({
                                           )}
 
                                           {/* Floating Tooltip */}
-                                          <div className="absolute top-full right-0 mt-1 hidden group-hover/guestwarn:flex flex-col gap-1 z-50 min-w-[200px] max-w-xs p-2.5 rounded-xl bg-[#141418] border border-amber-500/40 text-slate-200 shadow-2xl shadow-black pointer-events-none text-left backdrop-blur-md">
-                                            <div className="flex items-center gap-1.5 text-[10px] font-bold text-amber-400 border-b border-slate-800/80 pb-1 font-mono">
-                                              <AlertTriangle className="w-3 h-3 text-amber-400 shrink-0" />
-                                              <span>Pemicu Warning</span>
+                                          <div className="absolute top-full right-0 mt-1 hidden group-hover/guestwarn:flex flex-col gap-1 z-50 min-w-[220px] max-w-xs p-2.5 rounded-xl bg-[#18181c] border border-amber-500/50 shadow-2xl shadow-black/90 pointer-events-none text-left backdrop-blur-md">
+                                            <div className="flex items-center justify-between gap-1.5 border-b border-slate-700/80 pb-1 font-mono">
+                                              <div className="flex items-center gap-1.5 text-[10px] font-bold text-amber-400">
+                                                <AlertTriangle className="w-3 h-3 text-amber-400 shrink-0" />
+                                                <span>Pemicu Warning</span>
+                                              </div>
+                                              <span className="text-[8px] font-mono font-medium text-slate-300 bg-slate-800/90 px-1.5 py-0.5 rounded border border-slate-700/60">
+                                                Detail
+                                              </span>
                                             </div>
-                                            <ul className="text-[9px] space-y-1 pt-0.5 font-sans text-slate-300">
+                                            <ul className="text-[10px] space-y-1 pt-0.5 font-sans">
                                               {warnInfo.reasons.map((r, rIdx) => (
                                                 <li key={rIdx} className="flex items-start gap-1">
-                                                  <span className="text-amber-400 font-bold mt-0.5 shrink-0">•</span>
-                                                  <span className="leading-snug">{r}</span>
+                                                  <span className="text-amber-400 font-bold mt-0.5 shrink-0 text-xs">⚠️</span>
+                                                  <span className="text-slate-100 font-medium leading-snug">{r}</span>
                                                 </li>
                                               ))}
                                             </ul>

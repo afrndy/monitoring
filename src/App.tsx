@@ -6649,22 +6649,30 @@ remoteapplicationmode:i:0
                                           )}
 
                                           {/* Floating Tooltip on Hover */}
-                                          <div className="absolute top-full right-0 mt-1.5 hidden group-hover/warn:flex flex-col gap-1.5 z-50 min-w-[220px] max-w-xs p-3 rounded-2xl bg-[#141418] border border-amber-500/40 text-slate-200 shadow-2xl shadow-black pointer-events-none text-left backdrop-blur-md">
-                                            <div className="flex items-center justify-between gap-2 text-[11px] font-bold text-amber-400 border-b border-slate-800/80 pb-1.5 font-mono">
-                                              <div className="flex items-center gap-1.5">
+                                          <div className="absolute top-full right-0 mt-1.5 hidden group-hover/warn:flex flex-col gap-1.5 z-50 min-w-[240px] max-w-sm p-3 rounded-2xl bg-[#18181c] border border-amber-500/50 shadow-2xl shadow-black/90 pointer-events-none text-left backdrop-blur-md">
+                                            <div className="flex items-center justify-between gap-2 border-b border-slate-700/80 pb-1.5 font-mono">
+                                              <div className="flex items-center gap-1.5 text-[11px] font-bold text-amber-400">
                                                 <AlertTriangle className="w-3.5 h-3.5 text-amber-400 shrink-0" />
                                                 <span>Pemicu Warning</span>
                                               </div>
-                                              <span className="text-[9px] font-normal text-slate-400 font-sans">Detail Metrik</span>
+                                              <span className="text-[9px] font-mono font-medium text-slate-300 bg-slate-800/90 px-1.5 py-0.5 rounded border border-slate-700/60">
+                                                Detail Metrik
+                                              </span>
                                             </div>
-                                            <ul className="text-[10px] space-y-1 pt-0.5 font-sans text-slate-300">
+                                            <ul className="text-[11px] space-y-1 pt-0.5 font-sans">
                                               {warnInfo.reasons.map((r, rIdx) => (
                                                 <li key={rIdx} className="flex items-start gap-1.5">
-                                                  <span className="text-amber-400 font-bold mt-0.5 shrink-0">•</span>
-                                                  <span className="leading-snug">{r}</span>
+                                                  <span className="text-amber-400 font-bold mt-0.5 shrink-0 text-xs">⚠️</span>
+                                                  <span className="text-slate-100 font-medium leading-snug">{r}</span>
                                                 </li>
                                               ))}
                                             </ul>
+                                            <div className="text-[10px] text-amber-300/80 font-mono pt-1.5 border-t border-slate-700/80 flex items-center justify-between">
+                                              <span className="flex items-center gap-1">
+                                                <span className="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse"></span>
+                                                Status: Perlu Perhatian
+                                              </span>
+                                            </div>
                                           </div>
                                         </div>
                                       );
@@ -7043,24 +7051,29 @@ remoteapplicationmode:i:0
                                         )}
 
                                         {/* Floating Tooltip on Hover */}
-                                        <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 hidden group-hover/warn:flex flex-col gap-1.5 z-50 min-w-[220px] max-w-xs p-3 rounded-2xl bg-[#141418] border border-amber-500/40 text-slate-200 shadow-2xl shadow-black pointer-events-none text-left backdrop-blur-md">
-                                          <div className="flex items-center justify-between gap-2 text-[11px] font-bold text-amber-400 border-b border-slate-800/80 pb-1.5 font-mono">
-                                            <div className="flex items-center gap-1.5">
+                                        <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 hidden group-hover/warn:flex flex-col gap-1.5 z-50 min-w-[240px] max-w-sm p-3 rounded-2xl bg-[#18181c] border border-amber-500/50 shadow-2xl shadow-black/90 pointer-events-none text-left backdrop-blur-md">
+                                          <div className="flex items-center justify-between gap-2 border-b border-slate-700/80 pb-1.5 font-mono">
+                                            <div className="flex items-center gap-1.5 text-[11px] font-bold text-amber-400">
                                               <AlertTriangle className="w-3.5 h-3.5 text-amber-400 shrink-0" />
                                               <span>Pemicu Warning</span>
                                             </div>
-                                            <span className="text-[9px] font-normal text-slate-400 font-sans">Detail Metrik</span>
+                                            <span className="text-[9px] font-mono font-medium text-slate-300 bg-slate-800/90 px-1.5 py-0.5 rounded border border-slate-700/60">
+                                              Detail Metrik
+                                            </span>
                                           </div>
-                                          <ul className="text-[10px] space-y-1 pt-0.5 font-sans text-slate-300">
+                                          <ul className="text-[11px] space-y-1 pt-0.5 font-sans">
                                             {warnInfo.reasons.map((r, rIdx) => (
                                               <li key={rIdx} className="flex items-start gap-1.5">
-                                                <span className="text-amber-400 font-bold mt-0.5 shrink-0">•</span>
-                                                <span className="leading-snug">{r}</span>
+                                                <span className="text-amber-400 font-bold mt-0.5 shrink-0 text-xs">⚠️</span>
+                                                <span className="text-slate-100 font-medium leading-snug">{r}</span>
                                               </li>
                                             ))}
                                           </ul>
-                                          <div className="text-[9px] text-slate-500 font-mono pt-1.5 border-t border-slate-800/80 flex items-center justify-between">
-                                            <span>Status: Memerlukan Perhatian</span>
+                                          <div className="text-[10px] text-amber-300/80 font-mono pt-1.5 border-t border-slate-700/80 flex items-center justify-between">
+                                            <span className="flex items-center gap-1">
+                                              <span className="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse"></span>
+                                              Status: Perlu Perhatian
+                                            </span>
                                           </div>
                                         </div>
                                       </div>
