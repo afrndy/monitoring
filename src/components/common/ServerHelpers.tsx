@@ -225,3 +225,107 @@ export const formatServiceText = (svcStr: string): string => {
     return `${prefix} (${rounded} ms)`;
   });
 };
+
+export interface ServerWarningInfo {
+  isWarning: boolean;
+  summary: string;
+  reasons: string[];
+}
+
+export const getServerWarningDetails = (s: Server): ServerWarningInfo => {
+  if (!s || isServerInactive(s) || isServerDown(s)) {
+    return { isWarning: false, summary: "", reasons: [] };
+  }
+
+  const reasons: string[] = [];
+  const sAny = s as any;
+
+  // 1. Storage / Disk
+  if (s.disk && s.disk > 75) {
+    reasons.push(`Kapasitas Disk mencapai ${s.disk}% (Batas > 75%)`);
+  }
+
+  // 2. CPU
+  if (s.cpu && s.cpu > 80) {
+    reasons.push(`Beban CPU tinggi: ${s.cpu}% (Batas > 80%)`);
+  }
+
+  // 3. RAM
+  if (s.ram && s.ram > 85) {
+    reasons.push(`Penggunaan RAM: ${s.ram}% (Batas > 85%)`);
+  }
+
+  // 4. Latency / Network Delay
+  if (s.latency && s.latency > 500) {
+    reasons.push(`Latensi tinggi: ${Math.round(s.latency)} ms (Batas > 500ms)`);
+  }
+
+  // 5. SSL
+  if (s.sslIsExpired || (s.sslDaysRemaining !== undefined && s.sslDaysRemaining <= 0)) {
+    reasons.push(`Sertifikat SSL telah kadaluarsa`);
+  } else if (s.sslDaysRemaining !== undefined && s.sslDaysRemaining <= 14) {
+    reasons.push(`Sertifikat SSL akan habis (${s.sslDaysRemaining} hari tersisa)`);
+  }
+
+  // 6. Sensor Temperature
+  if (s.temperature && s.temperature > 32) {
+    reasons.push(`Suhu sensor tinggi: ${s.temperature}°C (Batas > 32°C)`);
+  }
+
+  // 7. Detected Services issues
+  if (s.detectedServices && s.detectedServices.length > 0) {
+    s.detectedServices.forEach(svc => {
+      const st = (svc.status || "").toLowerCase();
+      if (st === "warning" || st === "error" || st === "offline") {
+        reasons.push(`Port ${svc.port} (${svc.name}): Status ${svc.status}`);
+      }
+    });
+  }
+
+  // 8. Active Services string alert
+  if (s.activeServices && s.activeServices.length > 0) {
+    s.activeServices.forEach(svcStr => {
+      const lower = svcStr.toLowerCase();
+      if (lower.includes("warning") || lower.includes("error") || lower.includes("bermasalah") || lower.includes("kendala") || lower.includes("timeout") || lower.includes("gagal")) {
+        reasons.push(`Peringatan Port/Layanan: ${svcStr}`);
+      }
+    });
+  }
+
+  // 9. Trigger alerts / Incident Comment / Notes / Direct warning status
+  if (s.incidentComment) {
+    reasons.push(s.incidentComment);
+  }
+  if (sAny.problemDescription || sAny.alertMessage) {
+    reasons.push(sAny.problemDescription || sAny.alertMessage);
+  }
+
+  const isWarn = isServerWarning(s) || reasons.length > 0;
+  if (!isWarn) {
+    return { isWarning: false, summary: "", reasons: [] };
+  }
+
+  if (reasons.length === 0) {
+    reasons.push("Peringatan performa server terdeteksi");
+  }
+
+  // Summary for inline subtext (short & punchy)
+  let summary = "";
+  if (s.disk && s.disk > 75) summary = `Disk ${s.disk}%`;
+  else if (s.cpu && s.cpu > 80) summary = `CPU ${s.cpu}%`;
+  else if (s.ram && s.ram > 85) summary = `RAM ${s.ram}%`;
+  else if (s.sslIsExpired || (s.sslDaysRemaining !== undefined && s.sslDaysRemaining <= 0)) summary = `SSL Expired`;
+  else if (s.latency && s.latency > 500) summary = `Ping ${Math.round(s.latency)}ms`;
+  else if (s.temperature && s.temperature > 32) summary = `Suhu ${s.temperature}°C`;
+  else {
+    const first = reasons[0];
+    if (first.length <= 18) {
+      summary = first;
+    } else {
+      summary = first.slice(0, 16) + "...";
+    }
+  }
+
+  return { isWarning: true, summary, reasons };
+};
+

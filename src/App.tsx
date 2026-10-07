@@ -140,6 +140,7 @@ import {
   isNtiServer, 
   isServerDown, 
   isServerWarning, 
+  getServerWarningDetails,
   checkServerOrServiceIssue, 
   matchServerSearch, 
   getServerStatusPriorityScore, 
@@ -154,6 +155,7 @@ export {
   isNtiServer, 
   isServerDown, 
   isServerWarning, 
+  getServerWarningDetails,
   checkServerOrServiceIssue, 
   matchServerSearch, 
   getServerStatusPriorityScore, 
@@ -6610,18 +6612,71 @@ remoteapplicationmode:i:0
                                     </div>
                                   </div>
 
-                                  <span className={`shrink-0 inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-semibold font-mono border ${
-                                    srv.isInactive ? 'bg-slate-800 text-slate-400 border-slate-700' :
-                                    srv.status === 'online' ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20' :
-                                    srv.status === 'warning' ? 'bg-amber-500/10 text-amber-400 border-amber-500/20' : 'bg-rose-500/10 text-rose-400 border-rose-500/20'
-                                  }`}>
-                                    <span className={`w-1.5 h-1.5 rounded-full ${
-                                      srv.isInactive ? 'bg-slate-400' :
-                                      srv.status === 'online' ? 'bg-emerald-500' :
-                                      srv.status === 'warning' ? 'bg-amber-500 animate-pulse' : 'bg-rose-500 animate-ping'
-                                    }`} />
-                                    {srv.isInactive ? 'Inactive' : srv.status === 'online' ? 'Online' : srv.status === 'warning' ? 'Warning' : 'Down'}
-                                  </span>
+                                  {(() => {
+                                    const isDown = isServerDown(srv);
+                                    const isWarn = isServerWarning(srv);
+                                    const warnInfo = getServerWarningDetails(srv);
+
+                                    if (srv.isInactive) {
+                                      return (
+                                        <span className="shrink-0 inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-semibold font-mono border bg-slate-800 text-slate-400 border-slate-700">
+                                          <span className="w-1.5 h-1.5 rounded-full bg-slate-400" />
+                                          Inactive
+                                        </span>
+                                      );
+                                    }
+
+                                    if (isDown) {
+                                      return (
+                                        <span className="shrink-0 inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-semibold font-mono border bg-rose-500/10 text-rose-400 border-rose-500/20">
+                                          <span className="w-1.5 h-1.5 rounded-full bg-rose-500 animate-ping" />
+                                          Down
+                                        </span>
+                                      );
+                                    }
+
+                                    if (isWarn) {
+                                      return (
+                                        <div className="relative group/warn flex flex-col items-end shrink-0">
+                                          <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-semibold font-mono border bg-amber-500/10 text-amber-400 border-amber-500/20 cursor-help transition-all group-hover/warn:bg-amber-500/20 group-hover/warn:border-amber-500/40">
+                                            <span className="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse" />
+                                            Warning
+                                          </span>
+                                          {warnInfo.summary && (
+                                            <span className="text-[9px] font-mono font-medium text-amber-400/90 mt-0.5 max-w-[110px] truncate" title={warnInfo.summary}>
+                                              {warnInfo.summary}
+                                            </span>
+                                          )}
+
+                                          {/* Floating Tooltip on Hover */}
+                                          <div className="absolute top-full right-0 mt-1.5 hidden group-hover/warn:flex flex-col gap-1.5 z-50 min-w-[220px] max-w-xs p-3 rounded-2xl bg-[#141418] border border-amber-500/40 text-slate-200 shadow-2xl shadow-black pointer-events-none text-left backdrop-blur-md">
+                                            <div className="flex items-center justify-between gap-2 text-[11px] font-bold text-amber-400 border-b border-slate-800/80 pb-1.5 font-mono">
+                                              <div className="flex items-center gap-1.5">
+                                                <AlertTriangle className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+                                                <span>Pemicu Warning</span>
+                                              </div>
+                                              <span className="text-[9px] font-normal text-slate-400 font-sans">Detail Metrik</span>
+                                            </div>
+                                            <ul className="text-[10px] space-y-1 pt-0.5 font-sans text-slate-300">
+                                              {warnInfo.reasons.map((r, rIdx) => (
+                                                <li key={rIdx} className="flex items-start gap-1.5">
+                                                  <span className="text-amber-400 font-bold mt-0.5 shrink-0">•</span>
+                                                  <span className="leading-snug">{r}</span>
+                                                </li>
+                                              ))}
+                                            </ul>
+                                          </div>
+                                        </div>
+                                      );
+                                    }
+
+                                    return (
+                                      <span className="shrink-0 inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-semibold font-mono border bg-emerald-500/10 text-emerald-400 border-emerald-500/20">
+                                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                                        Online
+                                      </span>
+                                    );
+                                  })()}
                                 </div>
 
                                 {/* Metadata Chips: Group, OS, Protocol */}
@@ -6954,24 +7009,68 @@ remoteapplicationmode:i:0
                                 {(() => {
                                   const isDown = isServerDown(srv);
                                   const isWarn = isServerWarning(srv);
+                                  const warnInfo = getServerWarningDetails(srv);
+
+                                  if (srv.isInactive) {
+                                    return (
+                                      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-semibold font-mono bg-slate-800 text-slate-300 border border-slate-700">
+                                        <span className="w-1.5 h-1.5 rounded-full bg-slate-400"></span>
+                                        Inactive
+                                      </span>
+                                    );
+                                  }
+
+                                  if (isDown) {
+                                    return (
+                                      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-semibold font-mono bg-rose-500/10 text-rose-400 border border-rose-500/20">
+                                        <span className="w-1.5 h-1.5 rounded-full bg-rose-500 animate-ping"></span>
+                                        Down • <LiveDowntimeTimer startTime={srv.downSince} fallbackTime={srv.lastChecked} />
+                                      </span>
+                                    );
+                                  }
+
+                                  if (isWarn) {
+                                    return (
+                                      <div className="relative group/warn inline-flex flex-col items-center">
+                                        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-semibold font-mono bg-amber-500/10 text-amber-400 border border-amber-500/20 cursor-help transition-all group-hover/warn:bg-amber-500/20 group-hover/warn:border-amber-500/40 shadow-sm">
+                                          <span className="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse"></span>
+                                          Warning
+                                        </span>
+                                        {warnInfo.summary && (
+                                          <span className="text-[9px] font-mono font-medium text-amber-400/90 mt-0.5 tracking-tight max-w-[120px] truncate" title={warnInfo.summary}>
+                                            {warnInfo.summary}
+                                          </span>
+                                        )}
+
+                                        {/* Floating Tooltip on Hover */}
+                                        <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 hidden group-hover/warn:flex flex-col gap-1.5 z-50 min-w-[220px] max-w-xs p-3 rounded-2xl bg-[#141418] border border-amber-500/40 text-slate-200 shadow-2xl shadow-black pointer-events-none text-left backdrop-blur-md">
+                                          <div className="flex items-center justify-between gap-2 text-[11px] font-bold text-amber-400 border-b border-slate-800/80 pb-1.5 font-mono">
+                                            <div className="flex items-center gap-1.5">
+                                              <AlertTriangle className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+                                              <span>Pemicu Warning</span>
+                                            </div>
+                                            <span className="text-[9px] font-normal text-slate-400 font-sans">Detail Metrik</span>
+                                          </div>
+                                          <ul className="text-[10px] space-y-1 pt-0.5 font-sans text-slate-300">
+                                            {warnInfo.reasons.map((r, rIdx) => (
+                                              <li key={rIdx} className="flex items-start gap-1.5">
+                                                <span className="text-amber-400 font-bold mt-0.5 shrink-0">•</span>
+                                                <span className="leading-snug">{r}</span>
+                                              </li>
+                                            ))}
+                                          </ul>
+                                          <div className="text-[9px] text-slate-500 font-mono pt-1.5 border-t border-slate-800/80 flex items-center justify-between">
+                                            <span>Status: Memerlukan Perhatian</span>
+                                          </div>
+                                        </div>
+                                      </div>
+                                    );
+                                  }
+
                                   return (
-                                    <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-semibold font-mono ${
-                                      srv.isInactive ? 'bg-slate-800 text-slate-300 border border-slate-700' :
-                                      isDown ? 'bg-rose-500/10 text-rose-400 border border-rose-500/20' :
-                                      isWarn ? 'bg-amber-500/10 text-amber-400 border border-amber-500/20' :
-                                      'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20'
-                                    }`}>
-                                      <span className={`w-1.5 h-1.5 rounded-full ${
-                                        srv.isInactive ? 'bg-slate-400' :
-                                        isDown ? 'bg-rose-500 animate-ping' :
-                                        isWarn ? 'bg-amber-500 animate-pulse' :
-                                        'bg-emerald-500'
-                                      }`}></span>
-                                      {srv.isInactive ? 'Inactive' : isDown ? (
-                                         <span className="inline-flex items-center gap-1">
-                                           Down • <LiveDowntimeTimer startTime={srv.downSince} fallbackTime={srv.lastChecked} />
-                                         </span>
-                                       ) : isWarn ? 'Warning' : 'Online'}
+                                    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-semibold font-mono bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+                                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                                      Online
                                     </span>
                                   );
                                 })()}

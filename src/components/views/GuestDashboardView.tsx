@@ -7,6 +7,7 @@ import {
   checkServerOrServiceIssue, 
   isServerDown, 
   isServerWarning, 
+  getServerWarningDetails,
   matchServerSearch 
 } from "../common/ServerHelpers";
 import { SpeedometerGauge } from "../common/SpeedometerGauge";
@@ -879,11 +880,35 @@ export const GuestDashboardView: React.FC<GuestDashboardViewProps> = ({
                                       );
                                     }
                                     if (isWarn) {
+                                      const warnInfo = getServerWarningDetails(srv);
                                       return (
-                                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-500/15 text-amber-400 border border-amber-500/30">
-                                          <span className="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse"></span>
-                                          WARNING
-                                        </span>
+                                        <div className="relative group/guestwarn flex flex-col items-end shrink-0">
+                                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-500/15 text-amber-400 border border-amber-500/30 cursor-help transition-all group-hover/guestwarn:bg-amber-500/25">
+                                            <span className="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse"></span>
+                                            WARNING
+                                          </span>
+                                          {warnInfo.summary && (
+                                            <span className="text-[9px] font-mono font-medium text-amber-400/90 mt-0.5 max-w-[100px] truncate" title={warnInfo.summary}>
+                                              {warnInfo.summary}
+                                            </span>
+                                          )}
+
+                                          {/* Floating Tooltip */}
+                                          <div className="absolute top-full right-0 mt-1 hidden group-hover/guestwarn:flex flex-col gap-1 z-50 min-w-[200px] max-w-xs p-2.5 rounded-xl bg-[#141418] border border-amber-500/40 text-slate-200 shadow-2xl shadow-black pointer-events-none text-left backdrop-blur-md">
+                                            <div className="flex items-center gap-1.5 text-[10px] font-bold text-amber-400 border-b border-slate-800/80 pb-1 font-mono">
+                                              <AlertTriangle className="w-3 h-3 text-amber-400 shrink-0" />
+                                              <span>Pemicu Warning</span>
+                                            </div>
+                                            <ul className="text-[9px] space-y-1 pt-0.5 font-sans text-slate-300">
+                                              {warnInfo.reasons.map((r, rIdx) => (
+                                                <li key={rIdx} className="flex items-start gap-1">
+                                                  <span className="text-amber-400 font-bold mt-0.5 shrink-0">•</span>
+                                                  <span className="leading-snug">{r}</span>
+                                                </li>
+                                              ))}
+                                            </ul>
+                                          </div>
+                                        </div>
                                       );
                                     }
                                     return (
