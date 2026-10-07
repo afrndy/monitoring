@@ -1114,7 +1114,7 @@ export default function App() {
     const currentEdit = (editingServer?.location ? [editingServer.location] : []);
     const combined = Array.from(new Set([...fromDb, ...currentEdit])).filter(Boolean);
     return [
-      { label: isId ? "-- Pilih Lokasi / Data Center --" : "-- Select Location / Data Center --", value: "" },
+      { label: isId ? "-- Pilih Lokasi --" : "-- Select Location --", value: "" },
       ...combined.map(locName => ({ label: locName, value: locName }))
     ];
   }, [locations, editingServer, isId]);
@@ -7877,7 +7877,7 @@ remoteapplicationmode:i:0
                     </div>
 
                     <div className="space-y-1.5">
-                      <label className="text-xs text-slate-400 font-semibold block">{isId ? "Lokasi / Data Center" : "Location / Data Center"}</label>
+                      <label className="text-xs text-slate-400 font-semibold block">{isId ? "Lokasi" : "Location"}</label>
                       <CustomSelectDropdown
                         value={newServerLocation}
                         onChange={(val) => setNewServerLocation(val)}
@@ -8252,7 +8252,7 @@ remoteapplicationmode:i:0
                     </div>
 
                     <div className="space-y-1.5">
-                      <label className="text-xs text-slate-400 font-semibold block">{isId ? "Lokasi / Data Center" : "Location / Data Center"}</label>
+                      <label className="text-xs text-slate-400 font-semibold block">{isId ? "Lokasi" : "Location"}</label>
                       <CustomSelectDropdown
                         value={editServerLocation}
                         onChange={(val) => setEditServerLocation(val)}
