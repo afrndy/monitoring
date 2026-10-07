@@ -107,6 +107,23 @@ export const SnmpDashboard: React.FC<SnmpDashboardProps> = ({
         details: isId ? "Pendengar trap agen SNMP aktif. Sistem normal, 0 peringatan trap." : "SNMP agent trap listener active. System normal, 0 trap warnings.",
         community: "public / lpdb"
       });
+    } else {
+      const severityScore: Record<string, number> = {
+        CRITICAL: 5,
+        HIGH: 4,
+        WARNING: 3,
+        INFO: 1,
+        NORMAL: 0
+      };
+
+      events.sort((a, b) => {
+        const scoreA = severityScore[a.severity] ?? 0;
+        const scoreB = severityScore[b.severity] ?? 0;
+        if (scoreB !== scoreA) {
+          return scoreB - scoreA; // High severity first
+        }
+        return a.host.localeCompare(b.host);
+      });
     }
 
     return events;

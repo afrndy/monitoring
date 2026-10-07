@@ -136,6 +136,25 @@ export const ZabbixAgentDashboard: React.FC<ZabbixAgentDashboardProps> = ({
         severityColor: "bg-emerald-500 text-white font-extrabold",
         duration: "-"
       });
+    } else {
+      const severityScore: Record<string, number> = {
+        DISASTER: 6,
+        CRITICAL: 5,
+        HIGH: 4,
+        AVERAGE: 3,
+        WARNING: 2,
+        INFO: 1,
+        NORMAL: 0
+      };
+
+      alerts.sort((a, b) => {
+        const scoreA = severityScore[a.severity] ?? 0;
+        const scoreB = severityScore[b.severity] ?? 0;
+        if (scoreB !== scoreA) {
+          return scoreB - scoreA; // High severity first
+        }
+        return a.host.localeCompare(b.host);
+      });
     }
 
     return alerts;
