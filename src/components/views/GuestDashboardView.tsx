@@ -69,6 +69,7 @@ export const GuestDashboardView: React.FC<GuestDashboardViewProps> = ({
   const [selectedGroup, setSelectedGroup] = useState<string>("all");
   const [selectedProtocol, setSelectedProtocol] = useState<string>("all");
   const [selectedStatus, setSelectedStatus] = useState<string>("all");
+  const [heatmapHoverData, setHeatmapHoverData] = useState<{ server: Server; x: number; y: number } | null>(null);
 
   const [guestTheme, setGuestTheme] = useState<"dark" | "light">(() => {
     try {
@@ -322,7 +323,9 @@ export const GuestDashboardView: React.FC<GuestDashboardViewProps> = ({
                       return (
                         <div
                           key={srv.id || srv.ip}
-                          title={`${srv.name} (${srv.ip}) - ${isDown ? (isId ? "MATI" : "DOWN") : isWarn ? (isId ? "PERINGATAN" : "WARNING") : (isId ? "NORMAL" : "NORMAL")}\nLatency: ${srv.latency || 0}ms`}
+                          onMouseEnter={(e) => setHeatmapHoverData({ server: srv, x: e.clientX, y: e.clientY })}
+                          onMouseMove={(e) => setHeatmapHoverData(prev => prev ? { ...prev, x: e.clientX, y: e.clientY } : { server: srv, x: e.clientX, y: e.clientY })}
+                          onMouseLeave={() => setHeatmapHoverData(null)}
                           className={`relative w-full h-full ${roundedClass} border cursor-pointer transition-all duration-150 hover:scale-110 hover:z-20 hover:brightness-125 shadow-xs flex items-center justify-center ${
                             isDown
                               ? "bg-rose-600 border-rose-500 animate-pulse"
@@ -333,6 +336,124 @@ export const GuestDashboardView: React.FC<GuestDashboardViewProps> = ({
                         />
                       );
                     })}
+                  </div>
+                </div>
+              );
+            })()}
+
+            {/* Interactive Detailed Floating Tooltip Popover */}
+            {heatmapHoverData && (() => {
+              const srv = heatmapHoverData.server;
+              const isDown = isServerDown(srv);
+              const isWarn = isServerWarning(srv);
+              const warnInfo = getServerWarningDetails(srv, isId);
+              const protocolName = srv.monitoringType === "zabbix" || srv.monitoringType === "zabbix_agent" 
+                ? "Zabbix Agent"
+                : srv.monitoringType === "snmp"
+                ? "SNMP Traps"
+                : srv.monitoringType === "nti"
+                ? "NTI Sensor"
+                : srv.monitoringType === "ups"
+                ? "UPS Monitor"
+                : "ICMP Ping";
+
+              return (
+                <div
+                  className="fixed z-[9999] pointer-events-none transition-all duration-75"
+                  style={{
+                    left: Math.min(window.innerWidth - 330, Math.max(16, heatmapHoverData.x + 14)),
+                    top: Math.min(window.innerHeight - 300, Math.max(16, heatmapHoverData.y - 30)),
+                  }}
+                >
+                  <div className="w-[310px] bg-[#121318]/95 backdrop-blur-xl border border-slate-700/80 rounded-2xl p-4 shadow-2xl shadow-black/90 text-white flex flex-col gap-2.5 animate-in fade-in zoom-in-95 duration-100">
+                    {/* Top Header: Icon, Name, Status Badge */}
+                    <div className="flex items-start justify-between gap-2 pb-2.5 border-b border-slate-800/80">
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <div className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 ${
+                          isDown ? "bg-rose-500/20 text-rose-400 border border-rose-500/30" :
+                          isWarn ? "bg-amber-500/20 text-amber-400 border border-amber-500/30" :
+                          "bg-emerald-500/20 text-emerald-400 border border-emerald-500/30"
+                        }`}>
+                          {isDown ? <XCircle className="w-4 h-4" /> : isWarn ? <AlertTriangle className="w-4 h-4" /> : <ServerIcon className="w-4 h-4" />}
+                        </div>
+                        <div className="min-w-0">
+                          <h4 className="text-sm font-bold text-slate-100 truncate">{srv.name}</h4>
+                          <p className="text-[11px] font-mono text-slate-400 truncate">{srv.ip}</p>
+                        </div>
+                      </div>
+                      <span className={`text-[10px] font-bold px-2 py-0.5 rounded-lg shrink-0 uppercase tracking-wider ${
+                        isDown ? "bg-rose-500/20 text-rose-400 border border-rose-500/40" :
+                        isWarn ? "bg-amber-500/20 text-amber-400 border border-amber-500/40" :
+                        "bg-emerald-500/20 text-emerald-400 border border-emerald-500/40"
+                      }`}>
+                        {isDown ? "DOWN" : isWarn ? "WARNING" : "HEALTHY"}
+                      </span>
+                    </div>
+
+                    {/* Group & Protocol & OS */}
+                    <div className="grid grid-cols-2 gap-2 text-xs bg-slate-900/70 p-2.5 rounded-xl border border-slate-800/60 font-mono">
+                      <div>
+                        <span className="text-[10px] text-slate-400 uppercase block font-sans font-semibold">{isId ? "Klaster / Grup" : "Cluster / Group"}</span>
+                        <span className="text-slate-200 font-bold truncate block">{srv.group || "-"}</span>
+                      </div>
+                      <div>
+                        <span className="text-[10px] text-slate-400 uppercase block font-sans font-semibold">{isId ? "Protokol" : "Protocol"}</span>
+                        <span className="text-blue-400 font-bold truncate block">{protocolName}</span>
+                      </div>
+                      {srv.operatingSystem && (
+                        <div className="col-span-2 pt-1.5 border-t border-slate-800/60">
+                          <span className="text-[10px] text-slate-400 uppercase block font-sans font-semibold">OS Platform</span>
+                          <span className="text-slate-300 truncate block">{srv.operatingSystem}</span>
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Metrics Pill Grid: Latency, SLA, CPU, RAM */}
+                    <div className="grid grid-cols-3 gap-1.5 text-center">
+                      <div className="bg-slate-900/80 p-2 rounded-xl border border-slate-800/60">
+                        <span className="text-[9px] text-slate-400 uppercase block">Latency</span>
+                        <span className={`text-xs font-bold font-mono ${
+                          (srv.latency || 0) > 100 ? "text-amber-400" : "text-emerald-400"
+                        }`}>
+                          {srv.latency !== undefined ? `${srv.latency}ms` : "-"}
+                        </span>
+                      </div>
+                      <div className="bg-slate-900/80 p-2 rounded-xl border border-slate-800/60">
+                        <span className="text-[9px] text-slate-400 uppercase block">SLA</span>
+                        <span className="text-xs font-bold font-mono text-emerald-400">
+                          {srv.sla !== undefined ? `${srv.sla}%` : "100%"}
+                        </span>
+                      </div>
+                      <div className="bg-slate-900/80 p-2 rounded-xl border border-slate-800/60">
+                        <span className="text-[9px] text-slate-400 uppercase block">CPU / RAM</span>
+                        <span className="text-xs font-bold font-mono text-slate-200">
+                          {srv.cpu !== undefined ? `${srv.cpu}%` : "-"}/{srv.ram !== undefined ? `${srv.ram}%` : "-"}
+                        </span>
+                      </div>
+                    </div>
+
+                    {/* Warning / Down Reason Detail */}
+                    {(isDown || isWarn) && (
+                      <div className={`p-2.5 rounded-xl border text-xs flex flex-col gap-1 ${
+                        isDown ? "bg-rose-500/10 border-rose-500/30 text-rose-300" : "bg-amber-500/10 border-amber-500/30 text-amber-300"
+                      }`}>
+                        <span className="font-bold flex items-center gap-1.5 text-[11px] uppercase tracking-wide">
+                          <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
+                          {isDown ? (isId ? "Penyebab Terputus" : "Outage Reason") : (isId ? "Penyebab Peringatan" : "Warning Reason")}
+                        </span>
+                        <div className="text-[11px] font-medium leading-tight">
+                          {warnInfo.warningReasons && warnInfo.warningReasons.length > 0 ? (
+                            <ul className="list-disc list-inside space-y-0.5">
+                              {warnInfo.warningReasons.map((r: string, i: number) => (
+                                <li key={i}>{r}</li>
+                              ))}
+                            </ul>
+                          ) : (
+                            <span>{isDown ? "Node tidak merespon paket ping / monitoring agent down." : "Terdapat degradasi performa atau respon lambat."}</span>
+                          )}
+                        </div>
+                      </div>
+                    )}
                   </div>
                 </div>
               );
