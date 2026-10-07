@@ -8772,9 +8772,6 @@ remoteapplicationmode:i:0
                   </span>
                   <span className="text-slate-400">{isId ? "Ketersediaan" : "Availability"}</span>
                 </div>
-                <span className="text-[10px] text-slate-400 block leading-normal">
-                  {isId ? "Uptime aktual infrastruktur fisik tanpa mengecualikan force majeure atau pemeliharaan terjadwal." : "Physical infrastructure actual uptime without excluding force majeure or planned maintenance."}
-                </span>
               </div>
 
               <div className="p-3.5 bg-white rounded-xl border border-slate-200 space-y-1">
@@ -8787,9 +8784,6 @@ remoteapplicationmode:i:0
                   </span>
                   <span className="text-slate-400">{isId ? "Skor KPI" : "KPI Score"}</span>
                 </div>
-                <span className="text-[10px] text-slate-400 block leading-normal">
-                  {isId ? "Skor akhir ketersediaan KPI setelah memperhitungkan pengecualian downtime SLA yang disetujui manajer." : "Final KPI availability score after incorporating managerial approved SLA downtime exclusions."}
-                </span>
               </div>
 
               <div className="p-3.5 bg-white rounded-xl border border-slate-200 space-y-1">
@@ -8804,9 +8798,6 @@ remoteapplicationmode:i:0
                     {formatMinutesToDuration(filteredAverageDowntimeMinutes)}
                   </span>
                 </div>
-                <span className="text-[10px] text-slate-400 block leading-normal">
-                  {isId ? "Rata-rata durasi pemadaman sistem berdasarkan rentang tanggal telemetri yang dipilih." : "Average system outage duration based on selected date range telemetry."}
-                </span>
               </div>
 
             </div>
