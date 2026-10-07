@@ -8804,18 +8804,6 @@ remoteapplicationmode:i:0
           </div>
         )}
 
-        {/* Print Sign-off block */}
-        <div className="pt-12 flex justify-between items-end text-xs text-slate-500 print-avoid-break">
-          <div>
-            <p className="font-semibold text-slate-700">{isId ? "Tim Infrastruktur IT & Sistem" : "IT Infrastructure & Systems Group"}</p>
-            <p className="mt-1">{isId ? "Platform Monitoring ServerGuard" : "ServerGuard Monitoring Platform"}</p>
-          </div>
-          <div className="text-right">
-            <p className="italic">{isId ? "Disinkronkan secara real-time via poller telemetri" : "Synchronized in real-time via telemetry poller"}</p>
-            <p className="mt-1 text-[10px] text-slate-400">{isId ? "ID Dokumen:" : "Document ID:"} SLA-REP-{Date.now().toString().slice(-6)}</p>
-          </div>
-        </div>
-
       </div>
 
       {/* ========================================= */}
