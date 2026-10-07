@@ -4847,8 +4847,6 @@ remoteapplicationmode:i:0
                 </button>
               )}
             </div>
-          </div>
-        </div>
 
         {/* User Profile Info & Logout */}
         {currentUser && (
