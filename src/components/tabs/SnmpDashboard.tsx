@@ -1,5 +1,6 @@
 import React, { useMemo } from "react";
 import { Server } from "../../types";
+import { checkServerOrServiceIssue, isServerDown, isServerWarning, getServerWarningDetails } from "../common/ServerHelpers";
 import { useLanguage } from "../../i18n";
 
 export interface SnmpDashboardProps {
@@ -29,7 +30,11 @@ export const SnmpDashboard: React.FC<SnmpDashboardProps> = ({
     const nowStr = new Date().toISOString().replace("T", " ").substring(0, 19);
 
     snmpServers.forEach(srv => {
-      if (srv.status === "offline") {
+      const isDown = isServerDown(srv);
+      const isWarn = isServerWarning(srv);
+      const warnDetails = getServerWarningDetails(srv, isId);
+
+      if (isDown) {
         events.push({
           id: `trap-linkdown-${srv.id}`,
           time: nowStr,
@@ -37,31 +42,55 @@ export const SnmpDashboard: React.FC<SnmpDashboardProps> = ({
           severity: "CRITICAL",
           severityColor: "bg-rose-500 text-white font-extrabold animate-pulse",
           host: `${srv.name} (${srv.ip})`,
-          details: isId ? "Antarmuka gigabitEthernet0/1 berubah status menjadi DOWN (linkLost)" : "Interface gigabitEthernet0/1 changed state to DOWN (linkLost)",
-          community: srv.details?.snmpCommunity || "lpdb"
-        });
-      } else if (srv.disk > 75) {
-        events.push({
-          id: `trap-storage-${srv.id}`,
-          time: nowStr,
-          trapOid: "1.3.6.1.4.1.2021.9.1.100 (dskError)",
-          severity: "WARNING",
-          severityColor: "bg-amber-500 text-black font-extrabold",
-          host: `${srv.name} (${srv.ip})`,
-          details: isId ? `Penyimpanan UCD-SNMP / ambang batas terlampaui: ${srv.disk}% terpakai` : `UCD-SNMP Storage / threshold exceeded: ${srv.disk}% used`,
+          details: isId ? `Perangkat SNMP ${srv.name} (${srv.ip}) status DOWN (linkLost / unreachable)` : `SNMP Device ${srv.name} (${srv.ip}) state DOWN (linkLost / unreachable)`,
           community: srv.details?.snmpCommunity || "lpdb"
         });
       }
 
-      if (srv.cpu > 80) {
+      if (warnDetails.isWarning && warnDetails.reasons.length > 0) {
+        warnDetails.reasons.forEach((reason, rIdx) => {
+          let trapOid = "1.3.6.1.4.1.2021.9.1.100 (dskError)";
+          let severity = "WARNING";
+          let severityColor = "bg-amber-500 text-black font-extrabold";
+          const lower = reason.toLowerCase();
+
+          if (lower.includes("port down") || lower.includes("tidak aktif") || lower.includes("closed") || lower.includes("gagal") || lower.includes("offline")) {
+            trapOid = "1.3.6.1.6.3.1.1.5.3 (serviceDown)";
+            severity = "HIGH";
+            severityColor = "bg-orange-600 text-white font-extrabold animate-pulse";
+          } else if (lower.includes("cpu")) {
+            trapOid = "1.3.6.1.4.1.2021.11.50 (ssCpuWarning)";
+            severity = "HIGH";
+            severityColor = "bg-orange-500 text-white font-extrabold";
+          } else if (lower.includes("memori") || lower.includes("ram")) {
+            trapOid = "1.3.6.1.4.1.2021.4.100 (memError)";
+            severity = "HIGH";
+            severityColor = "bg-orange-500 text-white font-extrabold";
+          } else if (lower.includes("suhu") || lower.includes("temperature")) {
+            trapOid = "1.3.6.1.4.1.3854.1.2.2.1.16 (tempAlert)";
+            severity = "WARNING";
+          }
+
+          events.push({
+            id: `trap-warn-${srv.id}-${rIdx}`,
+            time: nowStr,
+            trapOid,
+            severity,
+            severityColor,
+            host: `${srv.name} (${srv.ip})`,
+            details: reason,
+            community: srv.details?.snmpCommunity || "lpdb"
+          });
+        });
+      } else if (!isDown && isWarn) {
         events.push({
-          id: `trap-cpu-${srv.id}`,
+          id: `trap-warn-${srv.id}-gen`,
           time: nowStr,
-          trapOid: "1.3.6.1.4.1.2021.11.50 (ssCpuWarning)",
-          severity: "HIGH",
-          severityColor: "bg-orange-500 text-white font-extrabold",
+          trapOid: "1.3.6.1.4.1.2021.9.1.100 (generalAlert)",
+          severity: "WARNING",
+          severityColor: "bg-amber-500 text-black font-extrabold",
           host: `${srv.name} (${srv.ip})`,
-          details: isId ? `Beban prosesor melebihi batas: ssCpuIdle < 20% (${srv.cpu}% sibuk)` : `Processor load threshold exceeded: ssCpuIdle < 20% (${srv.cpu}% busy)`,
+          details: isId ? `Peringatan performa pada perangkat ${srv.name}` : `Performance warning on device ${srv.name}`,
           community: srv.details?.snmpCommunity || "lpdb"
         });
       }

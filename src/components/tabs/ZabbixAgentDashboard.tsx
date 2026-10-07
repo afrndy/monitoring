@@ -1,6 +1,6 @@
 import React, { useMemo } from "react";
 import { Server } from "../../types";
-import { checkServerOrServiceIssue } from "../common/ServerHelpers";
+import { checkServerOrServiceIssue, isServerDown, isServerWarning, getServerWarningDetails } from "../common/ServerHelpers";
 import { useLanguage } from "../../i18n";
 
 export interface ZabbixAgentDashboardProps {
@@ -34,12 +34,13 @@ export const ZabbixAgentDashboard: React.FC<ZabbixAgentDashboardProps> = ({
       if (!groupsMap[groupName]) {
         groupsMap[groupName] = { available: 0, notAvailable: 0, mixed: 0, unknown: 0 };
       }
-      const hasIssue = checkServerOrServiceIssue(s);
-      if (s.status === "offline") {
+      const isDown = isServerDown(s);
+      const isWarn = isServerWarning(s) || checkServerOrServiceIssue(s);
+      if (isDown) {
         groupsMap[groupName].notAvailable++;
-      } else if (hasIssue || s.status === "warning") {
+      } else if (isWarn) {
         groupsMap[groupName].mixed++;
-      } else if (s.status === "online") {
+      } else if (s.status === "online" || !s.status) {
         groupsMap[groupName].available++;
       } else {
         groupsMap[groupName].unknown++;
@@ -57,7 +58,11 @@ export const ZabbixAgentDashboard: React.FC<ZabbixAgentDashboardProps> = ({
     const nowStr = new Date().toLocaleTimeString(isId ? "id-ID" : "en-US");
 
     zabbixServers.forEach(srv => {
-      if (srv.status === "offline") {
+      const isDown = isServerDown(srv);
+      const isWarn = isServerWarning(srv);
+      const warnDetails = getServerWarningDetails(srv, isId);
+
+      if (isDown) {
         alerts.push({
           id: `trig-off-${srv.id}`,
           time: nowStr,
@@ -65,67 +70,54 @@ export const ZabbixAgentDashboard: React.FC<ZabbixAgentDashboardProps> = ({
           status: "PROBLEM",
           statusColor: "bg-rose-500/20 text-rose-400 border-rose-500/30",
           host: `${srv.name} (${srv.ip})`,
-          problem: isId ? `Zabbix agent / Host ${srv.name} tidak dapat dijangkau` : `Zabbix agent / Host ${srv.name} is unreachable`,
+          problem: isId ? `Host / Agen Zabbix ${srv.name} (${srv.ip}) OFFLINE / Tidak dapat dijangkau` : `Host / Zabbix Agent ${srv.name} (${srv.ip}) is OFFLINE / Unreachable`,
           severity: "DISASTER",
           severityColor: "bg-red-600 text-white font-extrabold animate-pulse",
           duration: isId ? "Aktif" : "Active"
         });
-      } else if (srv.status === "warning") {
-        alerts.push({
-          id: `trig-warn-${srv.id}`,
-          time: nowStr,
-          recoveryTime: "-",
-          status: isId ? "PERINGATAN" : "WARNING",
-          statusColor: "bg-amber-500/20 text-amber-400 border-amber-500/30",
-          host: `${srv.name} (${srv.ip})`,
-          problem: isId ? `Latensi tinggi atau respon terdegradasi pada ${srv.name} (${srv.latency}ms)` : `High latency or degraded response on ${srv.name} (${srv.latency}ms)`,
-          severity: "HIGH",
-          severityColor: "bg-orange-500 text-white font-extrabold",
-          duration: isId ? "Aktif" : "Active"
-        });
       }
 
-      if (srv.disk > 75) {
+      if (warnDetails.isWarning && warnDetails.reasons.length > 0) {
+        warnDetails.reasons.forEach((reason, rIdx) => {
+          let severity = "AVERAGE";
+          let severityColor = "bg-amber-500 text-black font-extrabold";
+          const lower = reason.toLowerCase();
+
+          if (lower.includes("port down") || lower.includes("tidak aktif") || lower.includes("closed") || lower.includes("gagal") || lower.includes("offline")) {
+            severity = "HIGH";
+            severityColor = "bg-orange-600 text-white font-extrabold animate-pulse";
+          } else if (lower.includes("cpu") || lower.includes("disk > 85") || lower.includes("ram > 90") || lower.includes("memori > 90")) {
+            severity = "HIGH";
+            severityColor = "bg-orange-500 text-white font-extrabold";
+          } else if (lower.includes("ssl")) {
+            severity = "AVERAGE";
+            severityColor = "bg-amber-500 text-black font-extrabold";
+          }
+
+          alerts.push({
+            id: `trig-warn-${srv.id}-${rIdx}`,
+            time: nowStr,
+            recoveryTime: "-",
+            status: isId ? "PERINGATAN" : "WARNING",
+            statusColor: "bg-amber-500/20 text-amber-400 border-amber-500/30",
+            host: `${srv.name} (${srv.ip})`,
+            problem: reason,
+            severity,
+            severityColor,
+            duration: isId ? "Aktif" : "Active"
+          });
+        });
+      } else if (!isDown && isWarn) {
         alerts.push({
-          id: `trig-disk-${srv.id}`,
+          id: `trig-warn-${srv.id}-gen`,
           time: nowStr,
           recoveryTime: "-",
           status: isId ? "PERINGATAN" : "WARNING",
           statusColor: "bg-amber-500/20 text-amber-400 border-amber-500/30",
           host: `${srv.name} (${srv.ip})`,
-          problem: isId ? `Penggunaan Disk Ruang Tinggi pada / (> ${srv.disk}%)` : `High Disk Space Usage on / (> ${srv.disk}%)`,
+          problem: isId ? `Peringatan performa terdeteksi pada ${srv.name}` : `Performance warning detected on ${srv.name}`,
           severity: "AVERAGE",
           severityColor: "bg-amber-500 text-black font-extrabold",
-          duration: isId ? "Aktif" : "Active"
-        });
-      }
-
-      if (srv.cpu > 80) {
-        alerts.push({
-          id: `trig-cpu-${srv.id}`,
-          time: nowStr,
-          recoveryTime: "-",
-          status: isId ? "PERINGATAN" : "WARNING",
-          statusColor: "bg-amber-500/20 text-amber-400 border-amber-500/30",
-          host: `${srv.name} (${srv.ip})`,
-          problem: isId ? `Utilisasi CPU Tinggi > 80% (${srv.cpu}%)` : `High CPU utilization > 80% (${srv.cpu}%)`,
-          severity: "HIGH",
-          severityColor: "bg-orange-500 text-white font-extrabold",
-          duration: isId ? "Aktif" : "Active"
-        });
-      }
-
-      if (srv.incidentComment) {
-        alerts.push({
-          id: `trig-inc-${srv.id}`,
-          time: nowStr,
-          recoveryTime: "-",
-          status: isId ? "PERINGATAN" : "WARNING",
-          statusColor: "bg-amber-500/20 text-amber-400 border-amber-500/30",
-          host: `${srv.name} (${srv.ip})`,
-          problem: `[${isId ? "Catatan Insiden" : "Incident Note"}] ${srv.incidentComment}`,
-          severity: "WARNING",
-          severityColor: "bg-yellow-400 text-black font-extrabold",
           duration: isId ? "Aktif" : "Active"
         });
       }
