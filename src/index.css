@@ -1339,6 +1339,12 @@ html.light .protocol-filter-chips-bar button:not(.active-chip):hover {
 }
 
 /* Active solid chips in Light Mode */
+html.light .protocol-filter-chips-bar button.chip-all-active {
+  background-color: #2563eb !important;
+  border: 1.5px solid #1d4ed8 !important;
+  color: #ffffff !important;
+}
+
 html.light .protocol-filter-chips-bar button.chip-ping-active {
   background-color: var(--accent-600) !important;
   border: 1.5px solid var(--accent-700) !important;

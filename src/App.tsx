@@ -999,7 +999,7 @@ export default function App() {
   const [listServerProtocolFilter, setListServerProtocolFilter] = useState<"all" | "ping" | "snmp" | "zabbix">("all");
   const [listServerSortField, setListServerSortField] = useState<"name" | "group" | "os" | "status">("group");
   const [listServerSortOrder, setListServerSortOrder] = useState<"asc" | "desc">("asc");
-  const [nodeProtocolFilter, setNodeProtocolFilter] = useState<"ping" | "snmp" | "zabbix" | "peringatan" | "bermasalah" | "inactive">("ping");
+  const [nodeProtocolFilter, setNodeProtocolFilter] = useState<"all" | "ping" | "snmp" | "zabbix" | "peringatan" | "bermasalah" | "inactive">("ping");
   const [nodeDisplayMode, setNodeDisplayMode] = useState<"cards" | "table">("table");
   const [nodeTableSearchQuery, setNodeTableSearchQuery] = useState<string>("");
   const [nodeGroupFilter, setNodeGroupFilter] = useState<string>("all");
@@ -6339,6 +6339,20 @@ remoteapplicationmode:i:0
                     <div className="protocol-filter-chips-bar flex items-center gap-1.5 bg-slate-900/80 p-1.5 rounded-2xl border border-slate-800 flex-wrap shadow-none">
 
                       <button
+                        onClick={() => setNodeProtocolFilter("all")}
+                        className={`px-2.5 py-1 rounded-xl text-[11px] font-semibold transition-all flex items-center gap-1.5 cursor-pointer shadow-none ${
+                          nodeProtocolFilter === "all"
+                            ? "active-chip chip-all-active bg-blue-600 text-white border border-blue-400"
+                            : "text-slate-400 hover:text-white hover:bg-slate-800/60"
+                        }`}
+                      >
+                        <span>All</span>
+                        <span className={`text-[10px] px-1.5 py-0.2 rounded-full font-mono ${nodeProtocolFilter === "all" ? "bg-white/20 text-white" : "bg-slate-800 text-slate-400"}`}>
+                          {servers.filter(s => !isServerInactive(s) && !isUpsServer(s) && !isNtiServer(s)).length}
+                        </span>
+                      </button>
+
+                      <button
                         onClick={() => setNodeProtocolFilter("ping")}
                         className={`px-2.5 py-1 rounded-xl text-[11px] font-semibold transition-all flex items-center gap-1.5 cursor-pointer shadow-none ${
                           nodeProtocolFilter === "ping"
@@ -6464,6 +6478,8 @@ remoteapplicationmode:i:0
                             if (isServerInactive(s) || !isServerDown(s)) return false;
                           } else if (nodeProtocolFilter === "inactive") {
                             if (!isServerInactive(s)) return false;
+                          } else if (nodeProtocolFilter === "all") {
+                            if (isServerInactive(s)) return false;
                           } else {
                             if (isServerInactive(s)) return false;
                             if (nodeProtocolFilter === "snmp" && s.monitoringType !== "snmp") return false;
@@ -6506,6 +6522,8 @@ remoteapplicationmode:i:0
                             if (isServerInactive(s) || !isServerDown(s)) return false;
                           } else if (nodeProtocolFilter === "inactive") {
                             if (!isServerInactive(s)) return false;
+                          } else if (nodeProtocolFilter === "all") {
+                            if (isServerInactive(s)) return false;
                           } else {
                             if (isServerInactive(s)) return false;
                             if (nodeProtocolFilter === "snmp" && s.monitoringType !== "snmp") return false;
