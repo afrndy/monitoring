@@ -269,6 +269,13 @@ export interface OperatingSystem {
   createdAt: string;
 }
 
+export interface ServerLocation {
+  id: string;
+  name: string;
+  description?: string;
+  createdAt: string;
+}
+
 export interface BandwidthTestResult {
   id: string;
   type: 'internet' | 'local';

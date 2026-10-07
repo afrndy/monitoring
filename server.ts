@@ -18,7 +18,7 @@ import { createRequire } from "module";
 import { WebSocketServer, WebSocket } from "ws";
 import { Client as SshClient } from "ssh2";
 import { createServer as createViteServer } from "vite";
-import { Server, ServerLog, CronJob, ExclusionRequest, AuditLog, AppUser, CustomGroup, OperatingSystem, DowntimeHistory } from "./src/types";
+import { Server, ServerLog, CronJob, ExclusionRequest, AuditLog, AppUser, CustomGroup, OperatingSystem, ServerLocation, DowntimeHistory } from "./src/types";
 import { fetchLiveNti } from "./src/lib/ntiPoller";
 import { fetchLiveApcUps } from "./src/lib/upsPoller";
 
@@ -502,6 +502,7 @@ interface DBState {
   users: AppUser[];
   groups: CustomGroup[];
   operatingSystems?: OperatingSystem[];
+  locations?: ServerLocation[];
   downtimeHistories?: DowntimeHistory[];
   bandwidthHistory?: BandwidthTestResult[];
   settings?: SystemSettings;
@@ -3173,6 +3174,71 @@ app.delete("/api/os/:id", (req, res) => {
       String(o.name).toLowerCase().trim() !== decodedId &&
       String(o.id) !== id &&
       String(o.name) !== id
+    );
+  }
+  saveDB(data, true);
+  res.json({ success: true, deletedId: id });
+});
+
+const DEFAULT_LOCATIONS: ServerLocation[] = [
+  { id: "loc-dc-utama", name: "Data Center Utama", description: "Ruang Server Utama Gedung LPDB Lt. 2", createdAt: "2026-01-01T00:00:00.000Z" },
+  { id: "loc-drc", name: "Disaster Recovery Center (DRC)", description: "Site DRC Backup Eksternal", createdAt: "2026-01-01T00:00:00.000Z" },
+  { id: "loc-cloud", name: "Cloud Infrastructure", description: "AWS / Google Cloud / Cloud VPS Provider", createdAt: "2026-01-01T00:00:00.000Z" }
+];
+
+app.get("/api/locations", (req, res) => {
+  const data = getDB();
+  if (data.locations === undefined || !Array.isArray(data.locations)) {
+    data.locations = [...DEFAULT_LOCATIONS];
+    saveDB(data, true);
+  }
+  res.json(data.locations || []);
+});
+
+app.post("/api/locations", (req, res) => {
+  const data = getDB();
+  const { name, description } = req.body;
+  if (!name || !String(name).trim()) {
+    return res.status(400).json({ error: "Location name is required" });
+  }
+  const newLoc: ServerLocation = {
+    id: "loc-" + Date.now(),
+    name: String(name).trim(),
+    description: description ? String(description).trim() : "",
+    createdAt: new Date().toISOString()
+  };
+  if (!data.locations) data.locations = [];
+  data.locations.push(newLoc);
+  saveDB(data, true);
+  res.json(newLoc);
+});
+
+app.put("/api/locations/:id", (req, res) => {
+  const data = getDB();
+  const { id } = req.params;
+  const decodedId = decodeURIComponent(id).toLowerCase().trim();
+  const locItem = (data.locations || []).find(l => 
+    String(l.id).toLowerCase().trim() === decodedId || 
+    String(l.name).toLowerCase().trim() === decodedId ||
+    String(l.id) === id ||
+    String(l.name) === id
+  );
+  if (!locItem) return res.status(404).json({ error: "Location not found" });
+  Object.assign(locItem, req.body);
+  saveDB(data, true);
+  res.json(locItem);
+});
+
+app.delete("/api/locations/:id", (req, res) => {
+  const data = getDB();
+  const { id } = req.params;
+  const decodedId = decodeURIComponent(id).toLowerCase().trim();
+  if (data.locations) {
+    data.locations = data.locations.filter(l => 
+      String(l.id).toLowerCase().trim() !== decodedId && 
+      String(l.name).toLowerCase().trim() !== decodedId &&
+      String(l.id) !== id &&
+      String(l.name) !== id
     );
   }
   saveDB(data, true);

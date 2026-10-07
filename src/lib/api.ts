@@ -1,4 +1,4 @@
-import { Server, ServerLog, CronJob, SLAData, ExclusionRequest, AuditLog, AppUser, ServerStatus, CustomGroup, OperatingSystem, DowntimeHistory, BandwidthTestResult, InterfaceStat, HttpMonitorTarget } from "../types";
+import { Server, ServerLog, CronJob, SLAData, ExclusionRequest, AuditLog, AppUser, ServerStatus, CustomGroup, OperatingSystem, ServerLocation, DowntimeHistory, BandwidthTestResult, InterfaceStat, HttpMonitorTarget } from "../types";
 
 // Intercept all fetch requests to automatically inject Authorization token and X-User-Name
 const originalFetch = window.fetch;
@@ -496,6 +496,50 @@ export async function deleteOS(id: string): Promise<{ success: boolean; deletedI
     method: "DELETE",
   });
   if (!res.ok) throw new Error("Failed to delete Operating System");
+  return res.json();
+}
+
+export async function getLocations(): Promise<ServerLocation[]> {
+  try {
+    const res = await fetch("/api/locations");
+    if (!res.ok) return [];
+    return await parseSafeJson<ServerLocation[]>(res, []);
+  } catch {
+    return [];
+  }
+}
+
+export async function addLocation(locData: { name: string; description?: string }): Promise<ServerLocation> {
+  const res = await fetch("/api/locations", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(locData),
+  });
+  if (!res.ok) {
+    const err = await res.json();
+    throw new Error(err.error || "Failed to add Location");
+  }
+  return res.json();
+}
+
+export async function updateLocation(id: string, locData: { name: string; description?: string }): Promise<ServerLocation> {
+  const res = await fetch(`/api/locations/${id}`, {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(locData),
+  });
+  if (!res.ok) {
+    const err = await res.json();
+    throw new Error(err.error || "Failed to update Location");
+  }
+  return res.json();
+}
+
+export async function deleteLocation(id: string): Promise<{ success: boolean; deletedId: string }> {
+  const res = await fetch(`/api/locations/${id}`, {
+    method: "DELETE",
+  });
+  if (!res.ok) throw new Error("Failed to delete Location");
   return res.json();
 }
 

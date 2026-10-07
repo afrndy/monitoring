@@ -117,6 +117,10 @@ import {
   addOS,
   updateOS,
   deleteOS,
+  getLocations,
+  addLocation,
+  updateLocation,
+  deleteLocation,
   readRemoteFile,
   writeRemoteFile,
   listRemoteDir,
@@ -166,7 +170,7 @@ export {
   getServerServiceBadges
 };
 
-import { Server, ServerLog, CronJob, SLAData, MonitoringType, ServerStatus, ExclusionRequest, AuditLog, AppUser, CustomGroup, OperatingSystem, SystemNotification, DowntimeHistory, BandwidthTestResult, InterfaceStat, SystemSettings } from "./types";
+import { Server, ServerLog, CronJob, SLAData, MonitoringType, ServerStatus, ExclusionRequest, AuditLog, AppUser, CustomGroup, OperatingSystem, ServerLocation, SystemNotification, DowntimeHistory, BandwidthTestResult, InterfaceStat, SystemSettings } from "./types";
 import { motion, AnimatePresence } from "motion/react";
 import { jsPDF } from "jspdf";
 import html2canvas from "html2canvas";
@@ -792,9 +796,14 @@ export default function App() {
 
   // Group Form States
   const [groupNameInput, setGroupNameInput] = useState("");
-  const [groupLocationInput, setGroupLocationInput] = useState("");
   const [groupDescInput, setGroupDescInput] = useState("");
   const [editingGroup, setEditingGroup] = useState<CustomGroup | null>(null);
+
+  // Location Form States
+  const [locations, setLocations] = useState<ServerLocation[]>([]);
+  const [locationNameInput, setLocationNameInput] = useState("");
+  const [locationDescInput, setLocationDescInput] = useState("");
+  const [editingLocation, setEditingLocation] = useState<ServerLocation | null>(null);
 
   // Operating System Form States
   const [osList, setOsList] = useState<OperatingSystem[]>([]);
@@ -1474,7 +1483,7 @@ export default function App() {
   const loadAllData = async (silent = false) => {
     if (!silent) setLoading(true);
     try {
-      const [serversData, logsData, cronsData, servicesData, slaData, exclusionsData, auditLogsData, usersData, groupsData, osData, downtimeData] = await Promise.all([
+      const [serversData, logsData, cronsData, servicesData, slaData, exclusionsData, auditLogsData, usersData, groupsData, osData, locationsData, downtimeData] = await Promise.all([
         getServers(),
         getLogs(),
         getCrons(),
@@ -1485,6 +1494,7 @@ export default function App() {
         getUsers(),
         getGroups(),
         getOSList(),
+        getLocations(),
         getDowntimeHistory()
       ]);
       // Check server status transitions cleanly using prevServerStatusMapRef
@@ -1621,6 +1631,7 @@ export default function App() {
       setUsers(usersData);
       setGroups(groupsData);
       setOsList(osData || []);
+      setLocations(locationsData || []);
       setDowntimeHistories(downtimeData || []);
 
       // Default first server for cron creation
@@ -2482,7 +2493,6 @@ export default function App() {
       if (editingGroup) {
         const updated = await updateGroup(editingGroup.id, {
           name: groupNameInput,
-          location: groupLocationInput,
           description: groupDescInput
         });
         triggerNotification("success", `Group '${updated.name}' was updated successfully.`);
@@ -2490,7 +2500,6 @@ export default function App() {
       } else {
         const added = await addGroup({
           name: groupNameInput,
-          location: groupLocationInput,
           description: groupDescInput
         });
         triggerNotification("success", `New group '${added.name}' was added successfully.`);
@@ -2498,7 +2507,6 @@ export default function App() {
       
       // Reset form
       setGroupNameInput("");
-      setGroupLocationInput("");
       setGroupDescInput("");
 
       // Reload
@@ -2513,14 +2521,12 @@ export default function App() {
   const handleStartEditGroup = (group: CustomGroup) => {
     setEditingGroup(group);
     setGroupNameInput(group.name);
-    setGroupLocationInput(group.location || "");
     setGroupDescInput(group.description || "");
   };
 
   const handleCancelEditGroup = () => {
     setEditingGroup(null);
     setGroupNameInput("");
-    setGroupLocationInput("");
     setGroupDescInput("");
   };
 
@@ -2626,6 +2632,72 @@ export default function App() {
       await loadAllData(true);
     } catch (err: any) {
       triggerNotification("error", err.message || "Failed to delete Operating System.");
+    } finally {
+      setActionLoading(false);
+    }
+  };
+
+  // ==========================================
+  // LOCATION HANDLERS
+  // ==========================================
+  const handleAddOrEditLocation = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!locationNameInput.trim()) {
+      triggerNotification("error", "Location name is required.");
+      return;
+    }
+
+    setActionLoading(true);
+    try {
+      if (editingLocation) {
+        const updated = await updateLocation(editingLocation.id, {
+          name: locationNameInput.trim(),
+          description: locationDescInput.trim()
+        });
+        triggerNotification("success", `Location '${updated.name}' was updated successfully.`);
+        setEditingLocation(null);
+      } else {
+        const added = await addLocation({
+          name: locationNameInput.trim(),
+          description: locationDescInput.trim()
+        });
+        triggerNotification("success", `New location '${added.name}' was added successfully.`);
+      }
+      
+      setLocationNameInput("");
+      setLocationDescInput("");
+
+      await loadAllData(true);
+    } catch (err: any) {
+      triggerNotification("error", err.message || "Failed to process location data.");
+    } finally {
+      setActionLoading(false);
+    }
+  };
+
+  const handleStartEditLocation = (loc: ServerLocation) => {
+    setEditingLocation(loc);
+    setLocationNameInput(loc.name);
+    setLocationDescInput(loc.description || "");
+  };
+
+  const handleCancelEditLocation = () => {
+    setEditingLocation(null);
+    setLocationNameInput("");
+    setLocationDescInput("");
+  };
+
+  const handleDeleteLocation = async (id: string, name: string) => {
+    const targetId = id || name;
+    if (!confirm(`Are you sure you want to delete location '${name}'?`)) return;
+    setActionLoading(true);
+    try {
+      await deleteLocation(targetId);
+      triggerNotification("success", `Location '${name}' was deleted successfully.`);
+      setLocations((prev) => prev.filter(l => l.id !== targetId && l.name !== name && l.id !== id));
+      await loadAllData(true);
+    } catch (err: any) {
+      triggerNotification("error", err.message || "Failed to delete location.");
     } finally {
       setActionLoading(false);
     }
@@ -7505,19 +7577,23 @@ remoteapplicationmode:i:0
               <GroupsManagementTab
                 groups={groups}
                 osList={osList}
+                locations={locations}
                 servers={servers}
                 editingGroup={editingGroup}
                 editingOs={editingOs}
+                editingLocation={editingLocation}
                 groupNameInput={groupNameInput}
                 setGroupNameInput={setGroupNameInput}
-                groupLocationInput={groupLocationInput}
-                setGroupLocationInput={setGroupLocationInput}
                 groupDescInput={groupDescInput}
                 setGroupDescInput={setGroupDescInput}
                 osNameInput={osNameInput}
                 setOsNameInput={setOsNameInput}
                 osDescInput={osDescInput}
                 setOsDescInput={setOsDescInput}
+                locationNameInput={locationNameInput}
+                setLocationNameInput={setLocationNameInput}
+                locationDescInput={locationDescInput}
+                setLocationDescInput={setLocationDescInput}
                 actionLoading={actionLoading}
                 onAddOrEditGroup={handleAddOrEditGroup}
                 onStartEditGroup={handleStartEditGroup}
@@ -7527,6 +7603,10 @@ remoteapplicationmode:i:0
                 onStartEditOS={handleStartEditOS}
                 onCancelEditOS={handleCancelEditOS}
                 onDeleteOS={handleDeleteOS}
+                onAddOrEditLocation={handleAddOrEditLocation}
+                onStartEditLocation={handleStartEditLocation}
+                onCancelEditLocation={handleCancelEditLocation}
+                onDeleteLocation={handleDeleteLocation}
                 onRemoveServerFromGroup={handleRemoveServerFromGroup}
               />
             )}
