@@ -362,8 +362,23 @@ export const getServerWarningDetails = (s: Server, isId: boolean = false): Serve
   if (s.incidentComment) {
     reasons.push(s.incidentComment);
   }
-  if (sAny.problemDescription || sAny.alertMessage) {
-    reasons.push(sAny.problemDescription || sAny.alertMessage);
+  if (sAny.problemDescription || sAny.alertMessage || sAny.warningMessage || sAny.errorMessage) {
+    reasons.push(sAny.problemDescription || sAny.alertMessage || sAny.warningMessage || sAny.errorMessage);
+  }
+  if (s.details?.notes) {
+    reasons.push(s.details.notes);
+  }
+
+  // 10. Ping packet loss or ping history inspection
+  if (s.ping_history && Array.isArray(s.ping_history) && s.ping_history.length > 0) {
+    const failedPings = s.ping_history.filter(p => p === false).length;
+    if (failedPings > 0) {
+      const dropPct = Math.round((failedPings / s.ping_history.length) * 100);
+      reasons.push(isId 
+        ? `Terdeteksi Packet Loss / Gagal Ping: ${dropPct}% (${failedPings}/${s.ping_history.length} paket)` 
+        : `Packet Loss / Ping drop detected: ${dropPct}% (${failedPings}/${s.ping_history.length} packets)`
+      );
+    }
   }
 
   const isWarn = isServerWarning(s) || reasons.length > 0;
@@ -372,7 +387,32 @@ export const getServerWarningDetails = (s: Server, isId: boolean = false): Serve
   }
 
   if (reasons.length === 0) {
-    reasons.push(isId ? "Peringatan performa server terdeteksi" : "Server performance alert detected");
+    if (s.latency && s.latency > 50) {
+      reasons.push(isId 
+        ? `Latensi jaringan mengalami perlambatan (${Math.round(s.latency)} ms)` 
+        : `Network latency delay detected (${Math.round(s.latency)} ms)`
+      );
+    } else if (s.monitoringType === "ping" || (s.monitoringType as any) === "icmp_ping") {
+      reasons.push(isId 
+        ? "Respon ICMP Ping tidak stabil / terdapat fluktuasi koneksi" 
+        : "ICMP Ping response unstable / connection fluctuation detected"
+      );
+    } else if (s.monitoringType === "zabbix" || s.monitoringType === "zabbix_agent") {
+      reasons.push(isId 
+        ? "Zabbix Agent memicu indikator trigger peringatan pada node" 
+        : "Zabbix Agent trigger alert condition active on node"
+      );
+    } else if (s.monitoringType === "snmp") {
+      reasons.push(isId 
+        ? "SNMP Trap melaporkan status peringatan pada antarmuka/perangkat" 
+        : "SNMP Trap reported warning state on device interface"
+      );
+    } else {
+      reasons.push(isId 
+        ? "Status node ditandai Peringatan (Warning) oleh mesin monitoring" 
+        : "Node flagged with Warning status by monitoring engine"
+      );
+    }
   }
 
   // Summary for inline subtext (short & punchy)

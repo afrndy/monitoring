@@ -397,96 +397,74 @@ export const GuestDashboardView: React.FC<GuestDashboardViewProps> = ({
                       </span>
                     </div>
 
-                    {/* Group & Protocol & OS */}
-                    <div className={`grid grid-cols-2 gap-2 text-xs p-2.5 rounded-xl border font-mono ${
-                      isLight ? "bg-slate-50 border-slate-200/90" : "bg-slate-900/70 border-slate-800/60"
-                    }`}>
-                      <div>
-                        <span className={`text-[10px] uppercase block font-sans font-semibold ${isLight ? "text-slate-400" : "text-slate-500"}`}>
-                          {isId ? "Klaster / Grup" : "Cluster / Group"}
-                        </span>
-                        <span className={`font-bold truncate block ${isLight ? "text-slate-800" : "text-slate-200"}`}>{srv.group || "-"}</span>
-                      </div>
-                      <div>
-                        <span className={`text-[10px] uppercase block font-sans font-semibold ${isLight ? "text-slate-400" : "text-slate-500"}`}>
-                          {isId ? "Protokol" : "Protocol"}
-                        </span>
-                        <span className={`font-bold truncate block ${isLight ? "text-blue-600" : "text-blue-400"}`}>{protocolName}</span>
-                      </div>
-                      {srv.operatingSystem && (
-                        <div className={`col-span-2 pt-1.5 border-t ${isLight ? "border-slate-200/80" : "border-slate-800/60"}`}>
-                          <span className={`text-[10px] uppercase block font-sans font-semibold ${isLight ? "text-slate-400" : "text-slate-500"}`}>OS Platform</span>
-                          <span className={`truncate block ${isLight ? "text-slate-700 font-medium" : "text-slate-300"}`}>{srv.operatingSystem}</span>
-                        </div>
-                      )}
-                    </div>
-
-                    {/* Metrics Pill Grid: Latency, SLA, CPU, RAM */}
-                    <div className="grid grid-cols-3 gap-1.5 text-center">
-                      <div className={`p-2 rounded-xl border ${
-                        isLight ? "bg-slate-50 border-slate-200/90" : "bg-slate-900/80 border-slate-800/60"
+                    {/* Warning / Down / Healthy Reason Detail (Full Detailed Status Body) */}
+                    {isDown ? (
+                      <div className={`p-3 rounded-xl border text-xs flex flex-col gap-1.5 ${
+                        isLight ? "bg-rose-50 border-rose-200 text-rose-800" : "bg-rose-500/10 border-rose-500/30 text-rose-300"
                       }`}>
-                        <span className={`text-[9px] uppercase block font-semibold ${isLight ? "text-slate-400" : "text-slate-500"}`}>Latency</span>
-                        <span className={`text-xs font-bold font-mono ${
-                          (srv.latency || 0) > 100 
-                            ? (isLight ? "text-amber-600" : "text-amber-400") 
-                            : (isLight ? "text-emerald-600" : "text-emerald-400")
-                        }`}>
-                          {srv.latency !== undefined ? `${srv.latency}ms` : "-"}
+                        <span className="font-bold flex items-center gap-1.5 text-xs uppercase tracking-wide">
+                          <XCircle className="w-4 h-4 shrink-0 text-rose-500" />
+                          {isId ? "Rincian Masalah Terputus (Down)" : "Outage / Down Details"}
                         </span>
-                      </div>
-                      <div className={`p-2 rounded-xl border ${
-                        isLight ? "bg-slate-50 border-slate-200/90" : "bg-slate-900/80 border-slate-800/60"
-                      }`}>
-                        <span className={`text-[9px] uppercase block font-semibold ${isLight ? "text-slate-400" : "text-slate-500"}`}>SLA</span>
-                        <span className={`text-xs font-bold font-mono ${
-                          (srv.sla !== undefined ? srv.sla : 100) >= 99 
-                            ? (isLight ? "text-emerald-600" : "text-emerald-400") 
-                            : (srv.sla !== undefined ? srv.sla : 100) >= 95 
-                            ? (isLight ? "text-amber-600" : "text-amber-400") 
-                            : (isLight ? "text-rose-600" : "text-rose-400")
-                        }`}>
-                          {srv.sla !== undefined ? `${srv.sla}%` : "100%"}
-                        </span>
-                      </div>
-                      <div className={`p-2 rounded-xl border ${
-                        isLight ? "bg-slate-50 border-slate-200/90" : "bg-slate-900/80 border-slate-800/60"
-                      }`}>
-                        <span className={`text-[9px] uppercase block font-semibold ${isLight ? "text-slate-400" : "text-slate-500"}`}>CPU / RAM</span>
-                        <span className={`text-xs font-bold font-mono ${isLight ? "text-slate-800" : "text-slate-200"}`}>
-                          {srv.cpu !== undefined ? `${srv.cpu}%` : "-"}/{srv.ram !== undefined ? `${srv.ram}%` : "-"}
-                        </span>
-                      </div>
-                    </div>
-
-                    {/* Warning / Down Reason Detail */}
-                    {(isDown || isWarn) && (
-                      <div className={`p-2.5 rounded-xl border text-xs flex flex-col gap-1 ${
-                        isDown 
-                          ? (isLight ? "bg-rose-50 border-rose-200 text-rose-800" : "bg-rose-500/10 border-rose-500/30 text-rose-300")
-                          : (isLight ? "bg-amber-50 border-amber-200 text-amber-800" : "bg-amber-500/10 border-amber-500/30 text-amber-300")
-                      }`}>
-                        <span className="font-bold flex items-center gap-1.5 text-[11px] uppercase tracking-wide">
-                          <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
-                          {isDown ? (isId ? "Penyebab Terputus" : "Outage Reason") : (isId ? "Penyebab Peringatan" : "Warning Reason")}
-                        </span>
-                        <div className="text-[11px] font-medium leading-tight">
-                          {warnInfo.warningReasons && warnInfo.warningReasons.length > 0 ? (
-                            <ul className="list-disc list-inside space-y-0.5">
-                              {warnInfo.warningReasons.map((r: string, i: number) => (
+                        <div className="text-[11px] font-medium leading-relaxed pl-1">
+                          {warnInfo.reasons && warnInfo.reasons.length > 0 ? (
+                            <ul className="list-disc list-inside space-y-1">
+                              {warnInfo.reasons.map((r: string, i: number) => (
                                 <li key={i}>{r}</li>
                               ))}
                             </ul>
                           ) : (
-                            <span>
-                              {isDown 
-                                ? (isId ? "Node tidak merespon paket ping / monitoring agent offline." : "Node is unreachable or monitoring agent is offline.")
-                                : (isId ? "Terdapat degradasi performa atau respon lambat." : "Performance degradation or high latency detected.")}
-                            </span>
+                            <p>{isId ? "Node server tidak merespon paket ping / monitoring engine offline." : "Node is unreachable or monitoring engine is offline."}</p>
                           )}
                         </div>
                       </div>
+                    ) : isWarn ? (
+                      <div className={`p-3 rounded-xl border text-xs flex flex-col gap-1.5 ${
+                        isLight ? "bg-amber-50 border-amber-200 text-amber-800" : "bg-amber-500/10 border-amber-500/30 text-amber-300"
+                      }`}>
+                        <span className="font-bold flex items-center gap-1.5 text-xs uppercase tracking-wide">
+                          <AlertTriangle className="w-4 h-4 shrink-0 text-amber-500" />
+                          {isId ? "Rincian Penyebab Peringatan (Warning)" : "Warning Reason Details"}
+                        </span>
+                        <div className="text-[11px] font-medium leading-relaxed pl-1">
+                          {warnInfo.reasons && warnInfo.reasons.length > 0 ? (
+                            <ul className="list-disc list-inside space-y-1">
+                              {warnInfo.reasons.map((r: string, i: number) => (
+                                <li key={i}>{r}</li>
+                              ))}
+                            </ul>
+                          ) : (
+                            <p>
+                              {isId 
+                                ? "Terdapat indikasi perlambatan performa, fluktuasi koneksi, atau beban layanan." 
+                                : "Performance degradation, connection fluctuation, or service overload detected."}
+                            </p>
+                          )}
+                        </div>
+                      </div>
+                    ) : (
+                      <div className={`p-3 rounded-xl border text-xs flex flex-col gap-1.5 ${
+                        isLight ? "bg-emerald-50 border-emerald-200 text-emerald-800" : "bg-emerald-500/10 border-emerald-500/30 text-emerald-300"
+                      }`}>
+                        <span className="font-bold flex items-center gap-1.5 text-xs uppercase tracking-wide">
+                          <CheckCircle className="w-4 h-4 shrink-0 text-emerald-500" />
+                          {isId ? "Kondisi Node Sehat (Healthy)" : "Node Condition Healthy"}
+                        </span>
+                        <p className="text-[11px] font-medium leading-relaxed pl-1">
+                          {isId 
+                            ? `Semua koneksi dan layanan berjalan optimal tanpa kendala (Latensi: ${srv.latency || 0}ms, SLA: ${srv.sla !== undefined ? srv.sla : 100}%).` 
+                            : `All network connections and services are running nominally (Latency: ${srv.latency || 0}ms, SLA: ${srv.sla !== undefined ? srv.sla : 100}%).`}
+                        </p>
+                      </div>
                     )}
+
+                    {/* Footer Hint */}
+                    <div className={`text-[10px] text-center font-medium pt-1 border-t flex items-center justify-center gap-1 ${
+                      isLight ? "border-slate-200/80 text-slate-500" : "border-slate-800/80 text-slate-400"
+                    }`}>
+                      <span className="w-1.5 h-1.5 rounded-full bg-blue-500 animate-pulse"></span>
+                      <span>{isId ? "Status terpantau real-time" : "Monitored in real-time"}</span>
+                    </div>
                   </div>
                 </div>
               );
