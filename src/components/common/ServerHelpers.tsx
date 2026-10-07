@@ -104,24 +104,6 @@ export const isServerDown = (s: Server): boolean => {
   // 1. Direct offline / down status
   if (s.status === "offline" || (s.status as string) === "down") return true;
 
-  // 2. Detected services contains an explicit offline, down, or failed status
-  if (s.detectedServices && s.detectedServices.length > 0) {
-    const hasDownService = s.detectedServices.some(svc => {
-      const st = (svc.status || "").toLowerCase();
-      return st === "offline" || st === "down" || st === "failed";
-    });
-    if (hasDownService) return true;
-  }
-
-  // 3. Active services text list contains down, offline, unreachable, mati, or putus
-  if (s.activeServices && s.activeServices.length > 0) {
-    const hasDownText = s.activeServices.some(svcStr => {
-      const lower = svcStr.toLowerCase();
-      return lower.includes("down") || lower.includes("offline") || lower.includes("unreachable") || lower.includes("mati") || lower.includes("putus");
-    });
-    if (hasDownText) return true;
-  }
-
   return false;
 };
 
@@ -145,25 +127,81 @@ export const isServerWarning = (s: Server): boolean => {
   // 4. High temperature on sensor (over 32°C)
   if (s.temperature && s.temperature > 32) return true;
 
-  // 5. Detected services contains warning or error status
+  // 5. Detected services contains down, warning, error, or offline status while host is online
   if (s.detectedServices && s.detectedServices.length > 0) {
-    const hasWarningService = s.detectedServices.some(svc => {
+    const hasPortIssue = s.detectedServices.some(svc => {
       const st = (svc.status || "").toLowerCase();
-      return st === "warning" || st === "error";
+      return st === "down" || st === "offline" || st === "failed" || st === "warning" || st === "error";
     });
-    if (hasWarningService) return true;
+    if (hasPortIssue) return true;
   }
 
-  // 6. Active services text list contains warning, error, bermasalah, kendala, timeout, or gagal
+  // 6. Active services text list contains down, warning, error, bermasalah, kendala, timeout, or gagal
   if (s.activeServices && s.activeServices.length > 0) {
     const hasWarningText = s.activeServices.some(svcStr => {
       const lower = svcStr.toLowerCase();
-      return lower.includes("warning") || lower.includes("error") || lower.includes("bermasalah") || lower.includes("kendala") || lower.includes("timeout") || lower.includes("gagal");
+      return lower.includes("down") || lower.includes("offline") || lower.includes("warning") || lower.includes("error") || lower.includes("bermasalah") || lower.includes("kendala") || lower.includes("timeout") || lower.includes("gagal");
     });
     if (hasWarningText) return true;
   }
 
   return false;
+};
+
+export interface ServiceBadgeItem {
+  port: number;
+  name: string;
+  category?: string;
+  latency?: number;
+  status: "active" | "down" | "warning";
+  displayName: string;
+  isDown: boolean;
+}
+
+export const getServerServiceBadges = (srv: Server): ServiceBadgeItem[] => {
+  if (!srv) return [];
+  const isHostOffline = srv.status === "offline" || (srv.status as string) === "down";
+
+  if (srv.detectedServices && srv.detectedServices.length > 0) {
+    return srv.detectedServices.map(svc => {
+      const st = (svc.status || "").toLowerCase();
+      const isDown = isHostOffline || st === "down" || st === "offline" || st === "failed";
+      let displayName = svc.name || (svc.port > 0 ? `Port ${svc.port}` : "ICMP Ping");
+      if (svc.port === 0 || svc.name?.toLowerCase().includes("icmp") || svc.name?.toLowerCase().includes("ping")) {
+        const lat = Math.max(1, Math.round(svc.latency || srv.latency || 1));
+        displayName = `ICMP Ping (${lat} ms)`;
+      } else if (!displayName.includes(`Port ${svc.port}`) && !displayName.includes(`(Port ${svc.port})`)) {
+        displayName = `${displayName} (Port ${svc.port})`;
+      }
+      return {
+        port: svc.port,
+        name: svc.name,
+        category: svc.category,
+        latency: svc.latency,
+        status: isDown ? "down" : (st === "warning" ? "warning" : "active"),
+        displayName: formatServiceText(displayName),
+        isDown
+      };
+    });
+  }
+
+  if (srv.activeServices && srv.activeServices.length > 0) {
+    return srv.activeServices.map(svcStr => {
+      const portMatch = svcStr.match(/Port\s*(\d+)/i);
+      const port = portMatch ? parseInt(portMatch[1], 10) : 0;
+      const lower = svcStr.toLowerCase();
+      const isDown = isHostOffline || lower.includes("down") || lower.includes("offline") || lower.includes("mati") || lower.includes("putus");
+      return {
+        port,
+        name: svcStr,
+        status: isDown ? "down" : "active",
+        displayName: formatServiceText(svcStr),
+        isDown
+      };
+    });
+  }
+
+  return [];
 };
 
 // Helper function to check if a server node or any of its monitored services has an issue or is down
@@ -294,7 +332,12 @@ export const getServerWarningDetails = (s: Server, isId: boolean = false): Serve
   if (s.detectedServices && s.detectedServices.length > 0) {
     s.detectedServices.forEach(svc => {
       const st = (svc.status || "").toLowerCase();
-      if (st === "warning" || st === "error" || st === "offline") {
+      if (st === "down" || st === "offline" || st === "failed") {
+        reasons.push(isId 
+          ? `Layanan Port ${svc.port} (${svc.name}): Port Down / Tidak Aktif` 
+          : `Service Port ${svc.port} (${svc.name}): Port Down / Closed`
+        );
+      } else if (st === "warning" || st === "error") {
         reasons.push(isId 
           ? `Layanan Port ${svc.port} (${svc.name}): Status ${svc.status}` 
           : `Service Port ${svc.port} (${svc.name}): Status ${svc.status}`
@@ -307,7 +350,9 @@ export const getServerWarningDetails = (s: Server, isId: boolean = false): Serve
   if (s.activeServices && s.activeServices.length > 0) {
     s.activeServices.forEach(svcStr => {
       const lower = svcStr.toLowerCase();
-      if (lower.includes("warning") || lower.includes("error") || lower.includes("bermasalah") || lower.includes("kendala") || lower.includes("timeout") || lower.includes("gagal")) {
+      if (lower.includes("down") || lower.includes("offline")) {
+        reasons.push(isId ? `Layanan Tidak Aktif: ${svcStr}` : `Inactive Service: ${svcStr}`);
+      } else if (lower.includes("warning") || lower.includes("error") || lower.includes("bermasalah") || lower.includes("kendala") || lower.includes("timeout") || lower.includes("gagal")) {
         reasons.push(isId ? `Peringatan Layanan: ${svcStr}` : `Service Alert: ${svcStr}`);
       }
     });
@@ -332,9 +377,15 @@ export const getServerWarningDetails = (s: Server, isId: boolean = false): Serve
 
   // Summary for inline subtext (short & punchy)
   let summary = "";
+  const downSvc = s.detectedServices?.find(svc => {
+    const st = (svc.status || "").toLowerCase();
+    return st === "down" || st === "offline" || st === "failed";
+  });
+
   if (s.disk && s.disk > 75) summary = `Disk ${s.disk}%`;
   else if (s.cpu && s.cpu > 80) summary = `CPU ${s.cpu}%`;
   else if (s.ram && s.ram > 85) summary = `RAM ${s.ram}%`;
+  else if (downSvc) summary = `Port ${downSvc.port || downSvc.name} Down`;
   else if (s.sslIsExpired || (s.sslDaysRemaining !== undefined && s.sslDaysRemaining <= 0)) summary = `SSL Expired`;
   else if (s.latency && s.latency > 500) summary = `Ping ${Math.round(s.latency)}ms`;
   else if (s.temperature && s.temperature > 32) summary = isId ? `Suhu ${s.temperature}°C` : `Temp ${s.temperature}°C`;

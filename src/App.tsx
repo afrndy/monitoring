@@ -144,7 +144,8 @@ import {
   checkServerOrServiceIssue, 
   matchServerSearch, 
   getServerStatusPriorityScore, 
-  formatServiceText 
+  formatServiceText,
+  getServerServiceBadges
 } from "./components/common/ServerHelpers";
 import { LatencySparkline } from "./components/common/LatencySparkline";
 
@@ -159,7 +160,8 @@ export {
   checkServerOrServiceIssue, 
   matchServerSearch, 
   getServerStatusPriorityScore, 
-  formatServiceText 
+  formatServiceText,
+  getServerServiceBadges
 };
 
 import { Server, ServerLog, CronJob, SLAData, MonitoringType, ServerStatus, ExclusionRequest, AuditLog, AppUser, CustomGroup, OperatingSystem, SystemNotification, DowntimeHistory, BandwidthTestResult, InterfaceStat, SystemSettings } from "./types";
@@ -6072,17 +6074,29 @@ remoteapplicationmode:i:0
                                              </span>
                                            )}</>
                                         )}
-                                        {srv.activeServices && srv.activeServices.length > 0 && (
-                                          <div className="flex flex-wrap gap-1 mt-1 pt-1 border-t border-slate-800/40">
-                                            <span className="text-[9px] text-slate-500 self-center font-sans mr-0.5">Service:</span>
-                                            {srv.activeServices.map((svc, sIdx) => (
-                                              <span key={sIdx} className="inline-flex items-center gap-1 text-[9px] bg-cyan-500/10 text-cyan-300 px-1.5 py-0.5 rounded border border-cyan-500/20 font-mono font-medium">
-                                                <span className="w-1 h-1 rounded-full bg-cyan-400 animate-pulse"></span>
-                                                {formatServiceText(svc)}
-                                              </span>
-                                            ))}
-                                          </div>
-                                        )}
+                                        {(() => {
+                                          const badges = getServerServiceBadges(srv);
+                                          if (badges.length === 0) return null;
+                                          return (
+                                            <div className="flex flex-wrap gap-1 mt-1 pt-1 border-t border-slate-800/40">
+                                              <span className="text-[9px] text-slate-500 self-center font-sans mr-0.5">Service:</span>
+                                              {badges.map((badge, sIdx) => (
+                                                <span 
+                                                  key={sIdx} 
+                                                  className={`inline-flex items-center gap-1 text-[9px] px-1.5 py-0.5 rounded border font-mono font-medium transition-colors ${
+                                                    badge.isDown 
+                                                      ? "bg-rose-500/15 text-rose-300 border-rose-500/30" 
+                                                      : "bg-cyan-500/10 text-cyan-300 border-cyan-500/20"
+                                                  }`}
+                                                  title={badge.isDown ? `${badge.displayName} - DOWN / Inactive` : `${badge.displayName} - Active`}
+                                                >
+                                                  <span className={`w-1 h-1 rounded-full ${badge.isDown ? "bg-rose-500 animate-pulse" : "bg-cyan-400 animate-pulse"}`}></span>
+                                                  {badge.displayName}
+                                                </span>
+                                              ))}
+                                            </div>
+                                          );
+                                        })()}
                                       </span>
                                     </div>
                                     <div className="text-right">
@@ -6722,21 +6736,35 @@ remoteapplicationmode:i:0
                                 {/* Active Services Chips */}
                                 <div className="space-y-1">
                                   <span className="text-[9px] text-slate-500 uppercase font-mono block">Active Services & Ports</span>
-                                  {srv.detectedServices && srv.detectedServices.length > 0 ? (
-                                    <div className="flex flex-wrap gap-1 max-h-16 overflow-y-auto custom-scrollbar">
-                                      {srv.detectedServices.filter(s => s.status === "active").map((svc, sIdx) => (
-                                        <span key={sIdx} className="inline-flex items-center gap-1 text-[9px] bg-cyan-500/10 text-cyan-300 px-1.5 py-0.5 rounded border border-cyan-500/20 font-mono font-medium">
-                                          <span className="w-1.5 h-1.5 rounded-full bg-cyan-400 animate-pulse"></span>
-                                          {svc.name} ({svc.port === 0 ? "Ping" : `Port ${svc.port}`})
+                                  {(() => {
+                                    const badges = getServerServiceBadges(srv);
+                                    if (badges.length === 0) {
+                                      return (
+                                        <span className="inline-flex items-center gap-1 text-[9px] bg-slate-900/80 text-amber-400/90 px-2 py-0.5 rounded border border-amber-500/20 font-mono">
+                                          <span className="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse"></span>
+                                          Not scanned yet (Run Port Scan)
                                         </span>
-                                      ))}
-                                    </div>
-                                  ) : (
-                                    <span className="inline-flex items-center gap-1 text-[9px] bg-slate-900/80 text-amber-400/90 px-2 py-0.5 rounded border border-amber-500/20 font-mono">
-                                      <span className="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse"></span>
-                                      Not scanned yet (Run Port Scan)
-                                    </span>
-                                  )}
+                                      );
+                                    }
+                                    return (
+                                      <div className="flex flex-wrap gap-1 max-h-16 overflow-y-auto custom-scrollbar">
+                                        {badges.map((badge, sIdx) => (
+                                          <span 
+                                            key={sIdx} 
+                                            className={`inline-flex items-center gap-1 text-[9px] px-1.5 py-0.5 rounded border font-mono font-medium transition-colors ${
+                                              badge.isDown 
+                                                ? "bg-rose-500/15 text-rose-300 border-rose-500/30" 
+                                                : "bg-cyan-500/10 text-cyan-300 border-cyan-500/20"
+                                            }`}
+                                            title={badge.isDown ? `${badge.displayName} - DOWN / Inactive` : `${badge.displayName} - Active`}
+                                          >
+                                            <span className={`w-1.5 h-1.5 rounded-full ${badge.isDown ? "bg-rose-500 animate-pulse" : "bg-cyan-400 animate-pulse"}`}></span>
+                                            {badge.displayName}
+                                          </span>
+                                        ))}
+                                      </div>
+                                    );
+                                  })()}
                                 </div>
                               </div>
 
@@ -6943,12 +6971,20 @@ remoteapplicationmode:i:0
                               </td>
                               <td className="py-2.5 px-4 font-mono text-slate-400">
                                 <div>{srv.ip}</div>
-                                {hasBeenScanned && srv.activeServices && srv.activeServices.length > 0 && (
+                                {hasBeenScanned && (
                                   <div className="flex flex-wrap gap-1 mt-1 max-w-xs" title="Detected Active Services & Ports">
-                                    {srv.activeServices.map((svc, sIdx) => (
-                                      <span key={sIdx} className="inline-flex items-center gap-1 text-[9px] bg-cyan-500/10 text-cyan-300 px-1.5 py-0.5 rounded border border-cyan-500/20 font-mono font-medium">
-                                        <span className="w-1.5 h-1.5 rounded-full bg-cyan-400 animate-pulse"></span>
-                                        {formatServiceText(svc)}
+                                    {getServerServiceBadges(srv).map((badge, sIdx) => (
+                                      <span 
+                                        key={sIdx} 
+                                        className={`inline-flex items-center gap-1 text-[9px] px-1.5 py-0.5 rounded border font-mono font-medium transition-colors ${
+                                          badge.isDown 
+                                            ? "bg-rose-500/15 text-rose-300 border-rose-500/30" 
+                                            : "bg-cyan-500/10 text-cyan-300 border-cyan-500/20"
+                                        }`}
+                                        title={badge.isDown ? `${badge.displayName} - DOWN / Inactive` : `${badge.displayName} - Active`}
+                                      >
+                                        <span className={`w-1.5 h-1.5 rounded-full ${badge.isDown ? "bg-rose-500 animate-pulse" : "bg-cyan-400 animate-pulse"}`}></span>
+                                        {badge.displayName}
                                       </span>
                                     ))}
                                   </div>
@@ -8957,30 +8993,41 @@ remoteapplicationmode:i:0
                   Detected Service & Port Details
                 </h4>
                 {(() => {
-                  const activePorts = (serviceDiscoveryServer.detectedServices || []).filter(svc => svc.status === 'active');
-                  if (activePorts.length === 0) {
+                  const services = serviceDiscoveryServer.detectedServices || [];
+                  if (services.length === 0) {
                     return (
                       <div className="bg-slate-50 dark:bg-slate-900/40 border border-slate-200 dark:border-slate-800 p-4 rounded-xl text-center text-xs text-slate-500 dark:text-slate-400">
-                        No active service ports detected on this server.
+                        No service ports scanned on this server yet.
                       </div>
                     );
                   }
                   return (
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                      {activePorts.map((svc, sIdx) => (
-                        <div key={sIdx} className="p-3 rounded-xl border flex items-center justify-between font-mono text-xs bg-emerald-50/60 dark:bg-emerald-500/5 border-emerald-200/80 dark:border-emerald-500/20 text-slate-900 dark:text-slate-200">
-                          <div>
-                            <div className="font-bold flex items-center gap-1.5 text-slate-900 dark:text-white">
-                              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
-                              {svc.name}
+                      {services.map((svc, sIdx) => {
+                        const isDown = svc.status === 'down' || svc.status === 'inactive';
+                        return (
+                          <div key={sIdx} className={`p-3 rounded-xl border flex items-center justify-between font-mono text-xs ${
+                            isDown
+                              ? "bg-rose-50/60 dark:bg-rose-500/10 border-rose-200/80 dark:border-rose-500/30 text-rose-900 dark:text-rose-200"
+                              : "bg-emerald-50/60 dark:bg-emerald-500/5 border-emerald-200/80 dark:border-emerald-500/20 text-slate-900 dark:text-slate-200"
+                          }`}>
+                            <div>
+                              <div className={`font-bold flex items-center gap-1.5 ${isDown ? "text-rose-700 dark:text-rose-300" : "text-slate-900 dark:text-white"}`}>
+                                <span className={`w-1.5 h-1.5 rounded-full ${isDown ? "bg-rose-500 animate-pulse" : "bg-emerald-500 animate-pulse"}`}></span>
+                                {svc.name}
+                              </div>
+                              <span className="text-[10px] text-slate-500 dark:text-slate-400 block">Port {svc.port} • {svc.category || 'TCP'}</span>
                             </div>
-                            <span className="text-[10px] text-slate-500 dark:text-slate-400 block">Port {svc.port} • {svc.category}</span>
+                            <span className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase ${
+                              isDown
+                                ? "bg-rose-100 dark:bg-rose-500/20 text-rose-800 dark:text-rose-300"
+                                : "bg-emerald-100 dark:bg-emerald-500/20 text-emerald-800 dark:text-emerald-300"
+                            }`}>
+                              {isDown ? "DOWN" : `${svc.latency || 1}ms`}
+                            </span>
                           </div>
-                          <span className="px-2 py-0.5 rounded text-[10px] font-bold uppercase bg-emerald-100 dark:bg-emerald-500/20 text-emerald-800 dark:text-emerald-300">
-                            {svc.latency}ms
-                          </span>
-                        </div>
-                      ))}
+                        );
+                      })}
                     </div>
                   );
                 })()}

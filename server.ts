@@ -1230,6 +1230,73 @@ async function sendWebhookAlert(webhookUrl: string, payload: any): Promise<boole
   }
 }
 
+async function checkServerServicesHealth(srv: Server, isHostOnline: boolean, hostLatency: number): Promise<void> {
+  const cleanHost = String(srv.ip || "").split(":")[0].trim();
+  if (!cleanHost) return;
+
+  // Initialize detectedServices from activeServices if needed
+  if ((!srv.detectedServices || srv.detectedServices.length === 0) && srv.activeServices && srv.activeServices.length > 0) {
+    const list: any[] = [];
+    for (const svc of srv.activeServices) {
+      const portMatch = svc.match(/Port\s*(\d+)/i);
+      const port = portMatch ? parseInt(portMatch[1], 10) : 0;
+      const isPing = svc.toLowerCase().includes("ping") || port === 0;
+      list.push({
+        port: isPing ? 0 : port,
+        name: isPing ? "ICMP Echo Protocol" : svc.replace(/\s*\(Port\s*\d+\)/i, "").trim(),
+        category: isPing ? "Network Echo" : "Service",
+        latency: 1,
+        status: isHostOnline ? "active" : "down"
+      });
+    }
+    srv.detectedServices = list;
+  }
+
+  if (!srv.detectedServices || srv.detectedServices.length === 0) return;
+
+  if (!isHostOnline) {
+    // If the host is down, all detected ports/services are down
+    for (const svc of srv.detectedServices) {
+      svc.status = "down";
+    }
+    srv.is_ssh_active = false;
+    srv.is_rdp_active = false;
+    return;
+  }
+
+  // If host is online, probe each non-ICMP port with a quick 500ms TCP connection probe
+  const probePromises = srv.detectedServices.map(async (svc) => {
+    if (svc.port === 0 || svc.name?.toLowerCase().includes("icmp") || svc.name?.toLowerCase().includes("ping")) {
+      svc.status = isHostOnline ? "active" : "down";
+      svc.latency = Math.max(1, Math.round(hostLatency));
+      return;
+    }
+
+    if (svc.port > 0 && svc.port <= 65535) {
+      const isPortOpen = await new Promise<boolean>((resolve) => {
+        const start = Date.now();
+        const socket = net.createConnection({ host: cleanHost, port: svc.port, timeout: 600 }, () => {
+          svc.latency = Math.max(1, Date.now() - start);
+          socket.destroy();
+          resolve(true);
+        });
+        socket.on("error", () => { socket.destroy(); resolve(false); });
+        socket.on("timeout", () => { socket.destroy(); resolve(false); });
+      });
+
+      svc.status = isPortOpen ? "active" : "down";
+      if (svc.port === 22 || svc.port === Number(srv.details?.sshPort) || svc.name.toLowerCase().includes("ssh")) {
+        srv.is_ssh_active = isPortOpen;
+      }
+      if (svc.port === 3389 || svc.port === Number(srv.details?.rdpPort) || svc.name.toLowerCase().includes("rdp")) {
+        srv.is_rdp_active = isPortOpen;
+      }
+    }
+  });
+
+  await Promise.all(probePromises);
+}
+
 async function updateSystemMetrics() {
   if (isUpdatingMetrics) return;
   isUpdatingMetrics = true;
@@ -1391,6 +1458,9 @@ async function updateSystemMetrics() {
                 }
               }
             }
+
+            // Live Dynamic Service & Port Status Probe
+            await checkServerServicesHealth(srv, !isOffline, srv.latency || 1);
           } catch (_) {}
         })
       );

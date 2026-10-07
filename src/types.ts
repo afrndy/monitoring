@@ -88,7 +88,7 @@ export interface Server {
     name: string;
     category: string;
     latency: number;
-    status: 'active' | 'inactive';
+    status: 'active' | 'inactive' | 'down' | 'warning';
   }[];
   details?: {
     zabbixPort?: number;
