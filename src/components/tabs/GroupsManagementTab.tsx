@@ -20,6 +20,8 @@ export interface GroupsManagementTabProps {
   editingOs: any | null;
   groupNameInput: string;
   setGroupNameInput: (val: string) => void;
+  groupLocationInput: string;
+  setGroupLocationInput: (val: string) => void;
   groupDescInput: string;
   setGroupDescInput: (val: string) => void;
   osNameInput: string;
@@ -47,6 +49,8 @@ export const GroupsManagementTab: React.FC<GroupsManagementTabProps> = ({
   editingOs,
   groupNameInput,
   setGroupNameInput,
+  groupLocationInput,
+  setGroupLocationInput,
   groupDescInput,
   setGroupDescInput,
   osNameInput,
@@ -91,14 +95,14 @@ export const GroupsManagementTab: React.FC<GroupsManagementTabProps> = ({
       {/* Group Form & Group List bento grid */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-stretch">
         {/* Form Card */}
-        <div className="bg-[#141416] p-6 rounded-3xl border border-slate-800 flex flex-col justify-between h-[390px]">
+        <div className="bg-[#141416] p-6 rounded-3xl border border-slate-800 flex flex-col justify-between min-h-[420px]">
           <div className="space-y-2">
             <h3 className="text-base font-bold text-white flex items-center gap-2">
               <span>{editingGroup ? (isId ? "Ubah Grup Kluster" : "Edit Cluster Group") : (isId ? "Tambah Grup Kluster Baru" : "Add New Cluster Group")}</span>
             </h3>
             <p className="text-xs text-slate-400">
               {editingGroup 
-                ? (isId ? "Perbarui nama atau deskripsi grup kluster server." : "Modify name or description of the server cluster group.") 
+                ? (isId ? "Perbarui nama, lokasi, atau deskripsi grup kluster server." : "Modify name, location, or description of the server cluster group.") 
                 : (isId ? "Buat kategori grup baru untuk pengelompokan server terstruktur." : "Create a new group category for structured server organization.")}
             </p>
           </div>
@@ -106,7 +110,7 @@ export const GroupsManagementTab: React.FC<GroupsManagementTabProps> = ({
           <form onSubmit={onAddOrEditGroup} className="space-y-4 pt-2 font-sans flex-1 flex flex-col justify-between">
             <div className="space-y-3">
               <div>
-                <label className="block text-[11px] font-bold uppercase text-slate-400 mb-1.5">{isId ? "Nama Grup" : "Group Name"}</label>
+                <label className="block text-[11px] font-bold uppercase text-slate-400 mb-1.5 font-sans">{isId ? "Nama Grup" : "Group Name"}</label>
                 <input
                   type="text"
                   required
@@ -118,13 +122,24 @@ export const GroupsManagementTab: React.FC<GroupsManagementTabProps> = ({
               </div>
 
               <div>
-                <label className="block text-[11px] font-bold uppercase text-slate-400 mb-1.5">{isId ? "Deskripsi Singkat" : "Short Description"}</label>
+                <label className="block text-[11px] font-bold uppercase text-slate-400 mb-1.5 font-sans">{isId ? "Lokasi Kluster" : "Location"}</label>
+                <input
+                  type="text"
+                  value={groupLocationInput}
+                  onChange={(e) => setGroupLocationInput(e.target.value)}
+                  placeholder={isId ? "Masukkan lokasi kluster / data center" : "Enter cluster / data center location"}
+                  className="w-full bg-[#1e1e21] text-slate-200 py-2 px-3 rounded-xl text-xs border border-slate-800 focus:outline-none focus:border-blue-500 font-medium font-sans"
+                />
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-bold uppercase text-slate-400 mb-1.5 font-sans">{isId ? "Deskripsi Singkat" : "Short Description"}</label>
                 <textarea
                   value={groupDescInput}
                   onChange={(e) => setGroupDescInput(e.target.value)}
                   placeholder={isId ? "Masukkan deskripsi grup" : "Enter group description"}
-                  rows={3}
-                  className="w-full bg-[#1e1e21] text-slate-200 py-2 px-3 rounded-xl text-xs border border-slate-800 focus:outline-none focus:border-blue-500 font-medium font-sans resize-none font-sans"
+                  rows={2}
+                  className="w-full bg-[#1e1e21] text-slate-200 py-2 px-3 rounded-xl text-xs border border-slate-800 focus:outline-none focus:border-blue-500 font-medium font-sans resize-none"
                 />
               </div>
             </div>
@@ -151,7 +166,7 @@ export const GroupsManagementTab: React.FC<GroupsManagementTabProps> = ({
         </div>
 
         {/* List Card */}
-        <div className="bg-[#141416] p-6 rounded-3xl border border-slate-800 flex flex-col h-[390px] lg:col-span-2">
+        <div className="bg-[#141416] p-6 rounded-3xl border border-slate-800 flex flex-col min-h-[420px] lg:col-span-2">
           <div className="flex justify-between items-center pb-3 border-b border-slate-800 shrink-0 mb-2">
             <h3 className="text-sm font-bold text-white flex items-center gap-2">
               <span>{isId ? "Daftar Grup Kluster Terdaftar" : "Registered Cluster Groups"}</span>
@@ -164,6 +179,7 @@ export const GroupsManagementTab: React.FC<GroupsManagementTabProps> = ({
               <thead className="sticky top-0 bg-[#1e1e21] text-slate-300 font-bold border-b border-slate-800 z-10">
                 <tr>
                   <th className="py-2.5 px-3">{isId ? "Nama Grup" : "Group Name"}</th>
+                  <th className="py-2.5 px-3">{isId ? "Lokasi" : "Location"}</th>
                   <th className="py-2.5 px-3">{isId ? "Deskripsi" : "Description"}</th>
                   <th className="py-2.5 px-3 text-right">{isId ? "Aksi" : "Actions"}</th>
                 </tr>
@@ -173,6 +189,15 @@ export const GroupsManagementTab: React.FC<GroupsManagementTabProps> = ({
                   <tr key={g.id} className="hover:bg-slate-900/40 transition-all">
                     <td className="py-3 px-3 font-semibold text-white whitespace-nowrap">
                       {g.name}
+                    </td>
+                    <td className="py-3 px-3 text-slate-300 whitespace-nowrap">
+                      {g.location ? (
+                        <span className="inline-flex items-center gap-1 text-[11px] bg-slate-900/80 text-cyan-300 px-2.5 py-0.5 rounded-lg border border-slate-800 font-medium">
+                          {g.location}
+                        </span>
+                      ) : (
+                        <span className="text-slate-500">-</span>
+                      )}
                     </td>
                     <td className="py-3 px-3 text-slate-400 max-w-xs truncate">
                       {g.description || "-"}
@@ -200,7 +225,7 @@ export const GroupsManagementTab: React.FC<GroupsManagementTabProps> = ({
 
                 {groups.length === 0 && (
                   <tr>
-                    <td colSpan={3} className="text-center py-8 text-slate-500 italic">
+                    <td colSpan={4} className="text-center py-8 text-slate-500 italic">
                       {isId ? "Belum ada grup kluster yang didaftarkan." : "No cluster groups registered."}
                     </td>
                   </tr>

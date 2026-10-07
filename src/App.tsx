@@ -792,6 +792,7 @@ export default function App() {
 
   // Group Form States
   const [groupNameInput, setGroupNameInput] = useState("");
+  const [groupLocationInput, setGroupLocationInput] = useState("");
   const [groupDescInput, setGroupDescInput] = useState("");
   const [editingGroup, setEditingGroup] = useState<CustomGroup | null>(null);
 
@@ -2481,6 +2482,7 @@ export default function App() {
       if (editingGroup) {
         const updated = await updateGroup(editingGroup.id, {
           name: groupNameInput,
+          location: groupLocationInput,
           description: groupDescInput
         });
         triggerNotification("success", `Group '${updated.name}' was updated successfully.`);
@@ -2488,6 +2490,7 @@ export default function App() {
       } else {
         const added = await addGroup({
           name: groupNameInput,
+          location: groupLocationInput,
           description: groupDescInput
         });
         triggerNotification("success", `New group '${added.name}' was added successfully.`);
@@ -2495,6 +2498,7 @@ export default function App() {
       
       // Reset form
       setGroupNameInput("");
+      setGroupLocationInput("");
       setGroupDescInput("");
 
       // Reload
@@ -2509,12 +2513,14 @@ export default function App() {
   const handleStartEditGroup = (group: CustomGroup) => {
     setEditingGroup(group);
     setGroupNameInput(group.name);
+    setGroupLocationInput(group.location || "");
     setGroupDescInput(group.description || "");
   };
 
   const handleCancelEditGroup = () => {
     setEditingGroup(null);
     setGroupNameInput("");
+    setGroupLocationInput("");
     setGroupDescInput("");
   };
 
@@ -7504,6 +7510,8 @@ remoteapplicationmode:i:0
                 editingOs={editingOs}
                 groupNameInput={groupNameInput}
                 setGroupNameInput={setGroupNameInput}
+                groupLocationInput={groupLocationInput}
+                setGroupLocationInput={setGroupLocationInput}
                 groupDescInput={groupDescInput}
                 setGroupDescInput={setGroupDescInput}
                 osNameInput={osNameInput}

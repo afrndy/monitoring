@@ -3070,10 +3070,11 @@ app.post("/api/auth/change-password", requireAuth, (req, res) => {
 app.get("/api/groups", (req, res) => res.json(getDB().groups));
 app.post("/api/groups", (req, res) => {
   const data = getDB();
-  const { name, description } = req.body;
+  const { name, description, location } = req.body;
   const newGroup: CustomGroup = {
     id: "grp-" + Date.now(),
     name,
+    location,
     description,
     createdAt: new Date().toISOString()
   };

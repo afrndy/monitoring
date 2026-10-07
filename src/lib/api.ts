@@ -389,6 +389,7 @@ export async function getGroups(): Promise<CustomGroup[]> {
 
 export async function addGroup(groupData: {
   name: string;
+  location?: string;
   description?: string;
 }): Promise<CustomGroup> {
   const res = await fetch("/api/groups", {
@@ -405,6 +406,7 @@ export async function addGroup(groupData: {
 
 export async function updateGroup(id: string, groupData: {
   name: string;
+  location?: string;
   description?: string;
 }): Promise<CustomGroup> {
   const res = await fetch(`/api/groups/${id}`, {

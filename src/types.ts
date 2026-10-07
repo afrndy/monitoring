@@ -257,6 +257,7 @@ export interface BannedIpRecord {
 export interface CustomGroup {
   id: string;
   name: string;
+  location?: string;
   description?: string;
   createdAt: string;
 }
