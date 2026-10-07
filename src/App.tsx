@@ -6489,9 +6489,9 @@ remoteapplicationmode:i:0
                           if (nodeGroupFilter !== "all" && s.group !== nodeGroupFilter) return false;
                           
                           if (nodeProtocolFilter === "peringatan") {
-                            if (isServerInactive(s) || s.status === "offline" || (!isServerWarning(s) && s.status !== "warning")) return false;
+                            if (isServerInactive(s) || isServerDown(s) || !isServerWarning(s)) return false;
                           } else if (nodeProtocolFilter === "bermasalah") {
-                            if (isServerInactive(s) || (s.status !== "offline" && (s.status as string) !== "down")) return false;
+                            if (isServerInactive(s) || !isServerDown(s)) return false;
                           } else if (nodeProtocolFilter === "inactive") {
                             if (!isServerInactive(s)) return false;
                           } else {
@@ -6531,9 +6531,9 @@ remoteapplicationmode:i:0
                           
                           // Check protocol/status filter first
                           if (nodeProtocolFilter === "peringatan") {
-                            if (isServerInactive(s) || s.status === "offline" || (!isServerWarning(s) && s.status !== "warning")) return false;
+                            if (isServerInactive(s) || isServerDown(s) || !isServerWarning(s)) return false;
                           } else if (nodeProtocolFilter === "bermasalah") {
-                            if (isServerInactive(s) || (s.status !== "offline" && (s.status as string) !== "down")) return false;
+                            if (isServerInactive(s) || !isServerDown(s)) return false;
                           } else if (nodeProtocolFilter === "inactive") {
                             if (!isServerInactive(s)) return false;
                           } else {
@@ -6906,8 +6906,8 @@ remoteapplicationmode:i:0
                             }
 
                             // Otherwise, filter by selected protocol tab
-                            if (nodeProtocolFilter === "peringatan") return !isServerInactive(s) && (s.status === "warning" || (checkServerOrServiceIssue(s) && s.status !== "offline"));
-                            if (nodeProtocolFilter === "bermasalah") return !isServerInactive(s) && (s.status === "offline" || checkServerOrServiceIssue(s));
+                            if (nodeProtocolFilter === "peringatan") return !isServerInactive(s) && !isServerDown(s) && isServerWarning(s);
+                            if (nodeProtocolFilter === "bermasalah") return !isServerInactive(s) && isServerDown(s);
                             if (nodeProtocolFilter === "inactive") return Boolean(s.isInactive);
                             if (isServerInactive(s)) return false;
                             if (nodeProtocolFilter === "ping") return s.monitoringType === "ping" || (s.monitoringType as any) === "icmp_ping";
