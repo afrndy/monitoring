@@ -3949,11 +3949,65 @@ remoteapplicationmode:i:0
     return servers.filter(s => !isServerInactive(s) && !isUpsServer(s) && !isNtiServer(s));
   }, [servers, overviewProtocolFilter, isUpsServer, isNtiServer]);
 
+  // Helper to calculate Weekly (Last 7 Days) SLA % for a server based on recorded downtime
+  const getWeeklyServerSla = useCallback((server: Server) => {
+    const WEEK_MINUTES = 7 * 24 * 60; // 10,080 minutes
+    const now = Date.now();
+    const startRange = now - 7 * 24 * 60 * 60 * 1000;
+    const endRange = now;
+
+    // 1. Sum duration from recorded downtimeHistories within the last 7 days
+    let historyMins = 0;
+    (downtimeHistories || []).forEach(dh => {
+      if (dh.serverId === server.id || dh.ip === server.ip) {
+        const dhStart = new Date(dh.startTime).getTime();
+        const dhEnd = dh.endTime ? new Date(dh.endTime).getTime() : now;
+        if (!isNaN(dhStart) && !isNaN(dhEnd) && dhStart <= endRange && dhEnd >= startRange) {
+          const overlapStart = Math.max(startRange, dhStart);
+          const overlapEnd = Math.min(endRange, dhEnd);
+          const overlapMs = Math.max(0, overlapEnd - overlapStart);
+          historyMins += Math.round(overlapMs / 60000);
+        }
+      }
+    });
+
+    // 2. Add ongoing downtime if currently offline/warning
+    let ongoingMins = 0;
+    if (server.downSince && (server.status === 'offline' || server.status === 'warning')) {
+      const hasOngoingHistory = (downtimeHistories || []).some(
+        dh => (dh.serverId === server.id || dh.ip === server.ip) && dh.status === 'ongoing'
+      );
+      if (!hasOngoingHistory) {
+        const downStart = new Date(server.downSince).getTime();
+        if (!isNaN(downStart) && downStart <= endRange && now >= startRange) {
+          const overlapStart = Math.max(startRange, downStart);
+          const overlapEnd = Math.min(endRange, now);
+          ongoingMins = Math.max(0, Math.round((overlapEnd - overlapStart) / 60000));
+        }
+      }
+    }
+
+    const totalCalculatedMins = historyMins + ongoingMins;
+
+    // Fallback: if downtime found, calculate weekly SLA %
+    if (totalCalculatedMins > 0) {
+      const weeklySla = Math.max(0, Math.min(100, ((WEEK_MINUTES - totalCalculatedMins) / WEEK_MINUTES) * 100));
+      return parseFloat(weeklySla.toFixed(2));
+    }
+
+    // Fallback if server.sla is defined and less than 100 while server has issues
+    if (server.sla !== undefined && server.sla < 100 && (server.status === 'offline' || server.status === 'warning')) {
+      return server.sla;
+    }
+
+    return 100.00;
+  }, [downtimeHistories]);
+
   const overviewAverageSla = useMemo(() => {
     if (overviewServers.length === 0) return "100.00";
-    const sum = overviewServers.reduce((acc, s) => acc + s.sla, 0);
+    const sum = overviewServers.reduce((acc, s) => acc + getWeeklyServerSla(s), 0);
     return (sum / overviewServers.length).toFixed(2);
-  }, [overviewServers]);
+  }, [overviewServers, getWeeklyServerSla]);
 
   const overviewPingServers = useMemo(() => {
     return [...overviewServers.filter(s => (s.monitoringType === "ping" || (s.monitoringType as string) === "icmp_ping") && !s.isInactive)]
@@ -5670,12 +5724,12 @@ remoteapplicationmode:i:0
                             <div>
                               <h2 className="text-lg font-bold text-white flex items-center gap-2">
                                 <Activity className="w-5 h-5" style={{ color: "#10b981" }} />
-                                Global SLA & Cluster Groups
+                                {t("ov_sla_title", "Weekly SLA & Cluster Groups")}
                               </h2>
-                              <p className="text-xs text-slate-400 mt-0.5">Network availability aggregated from grouped monitoring responses.</p>
+                              <p className="text-xs text-slate-400 mt-0.5">{t("ov_sla_desc", "Network availability aggregated for the last 7 days (Weekly).")}</p>
                             </div>
 
-                            {/* Global SLA Highlight Card */}
+                            {/* Weekly SLA Highlight Card */}
                             <div 
                               className="flex items-center gap-4 px-5 py-2 rounded-2xl shrink-0"
                               style={{ 
@@ -5684,7 +5738,7 @@ remoteapplicationmode:i:0
                               }}
                             >
                               <div className="text-right">
-                                <span className="text-[9px] font-bold uppercase tracking-wider text-slate-400 block">GLOBAL SLA AVERAGE</span>
+                                <span className="text-[9px] font-bold uppercase tracking-wider text-slate-400 block">{t("ov_global_sla_avg", "WEEKLY SLA AVERAGE (7 DAYS)")}</span>
                                 <span className="text-2xl font-extrabold font-mono" style={{ color: "#10b981" }}>{overviewAverageSla}%</span>
                               </div>
                               <div 
@@ -5708,7 +5762,7 @@ remoteapplicationmode:i:0
                                   <th className="py-2.5 px-4">Cluster Group Name</th>
                                   <th className="py-2.5 px-4">Server Count</th>
                                   <th className="py-2.5 px-4">SLA Status</th>
-                                  <th className="py-2.5 px-4 text-right">SLA Availability</th>
+                                  <th className="py-2.5 px-4 text-right">Weekly SLA (7D)</th>
                                 </tr>
                               </thead>
                               <tbody className="divide-y divide-slate-800/50 text-xs font-medium">
@@ -5716,8 +5770,8 @@ remoteapplicationmode:i:0
                                   const countInGroup = overviewServers.filter(s => s.group === grp.groupName).length;
                                   const groupSlaServers = overviewServers.filter(s => s.group === grp.groupName);
                                   const grpAverageSla = groupSlaServers.length > 0
-                                    ? (groupSlaServers.reduce((acc, s) => acc + s.sla, 0) / groupSlaServers.length).toFixed(2)
-                                    : "0.00";
+                                    ? (groupSlaServers.reduce((acc, s) => acc + getWeeklyServerSla(s), 0) / groupSlaServers.length).toFixed(2)
+                                    : "100.00";
                                   if (countInGroup === 0) return null;
                                   return (
                                     <tr key={grp.groupName} className="hover:bg-slate-900/40 transition-colors">
