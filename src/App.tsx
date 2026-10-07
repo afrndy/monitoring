@@ -1062,6 +1062,7 @@ export default function App() {
   const [pingPackets, setPingPackets] = useState(4);
   const [newServerCrons, setNewServerCrons] = useState<{ name: string; schedule: string }[]>([]);
   const [newServerOs, setNewServerOs] = useState("");
+  const [newServerLocation, setNewServerLocation] = useState("");
   const [newServerHasSsl, setNewServerHasSsl] = useState(false);
   const [newServerSslExpiry, setNewServerSslExpiry] = useState("");
 
@@ -1077,6 +1078,7 @@ export default function App() {
   const [editSnmpVersion, setEditSnmpVersion] = useState("v2c");
   const [editPingPackets, setEditPingPackets] = useState(4);
   const [editServerOs, setEditServerOs] = useState("");
+  const [editServerLocation, setEditServerLocation] = useState("");
   const [editServerIsInactive, setEditServerIsInactive] = useState<boolean>(false);
   const [newServerIsInactive, setNewServerIsInactive] = useState<boolean>(false);
 
@@ -1106,6 +1108,16 @@ export default function App() {
       ...combined.map(osName => ({ label: osName, value: osName }))
     ];
   }, [osList, editingServer, isId]);
+
+  const allLocationOptions = useMemo(() => {
+    const fromDb = (locations || []).map(l => l.name).filter(Boolean);
+    const currentEdit = (editingServer?.location ? [editingServer.location] : []);
+    const combined = Array.from(new Set([...fromDb, ...currentEdit])).filter(Boolean);
+    return [
+      { label: isId ? "-- Pilih Lokasi / Data Center --" : "-- Select Location / Data Center --", value: "" },
+      ...combined.map(locName => ({ label: locName, value: locName }))
+    ];
+  }, [locations, editingServer, isId]);
 
   const fallbackCopyText = (text: string) => {
     try {
@@ -2247,6 +2259,7 @@ export default function App() {
         details,
         crons: [],
         operatingSystem: resolvedOs,
+        location: newServerLocation.trim() || undefined,
         hasSsl: newServerHasSsl,
         sslExpiryDate: newServerSslExpiry || undefined,
         isInactive: newServerIsInactive
@@ -2273,6 +2286,7 @@ export default function App() {
       setNewServerIp("");
       setNewServerCrons([]);
       setNewServerOs("");
+      setNewServerLocation("");
       setNewServerHasSsl(false);
       setNewServerSslExpiry("");
       setTestResult(null);
@@ -2923,6 +2937,7 @@ export default function App() {
     setEditSnmpVersion(srv.details?.snmpVersion || "v2c");
     setEditPingPackets(srv.details?.pingPackets || 4);
     setEditServerOs(srv.operatingSystem || "");
+    setEditServerLocation(srv.location || "");
     setEditServerIsInactive(!!srv.isInactive);
     setEditTestStatus("idle");
     setEditTestMessage("");
@@ -2981,17 +2996,19 @@ export default function App() {
         monitoringType: editServerType,
         details,
         operatingSystem: resolvedOs,
+        location: editServerLocation.trim() || undefined,
         isInactive: editServerIsInactive
       });
 
       setServers((prev) =>
-        prev.map((s) => (s.id === editingServer.id ? { ...s, isInactive: editServerIsInactive, name: editServerName.trim(), ip: editServerIp.trim(), group: resolvedGroup, monitoringType: editServerType, operatingSystem: resolvedOs } : s))
+        prev.map((s) => (s.id === editingServer.id ? { ...s, isInactive: editServerIsInactive, name: editServerName.trim(), ip: editServerIp.trim(), group: resolvedGroup, monitoringType: editServerType, operatingSystem: resolvedOs, location: editServerLocation.trim() || undefined } : s))
       );
 
       triggerNotification("success", `Server '${editServerName.trim()}' was updated successfully.`);
       setIsEditServerOpen(false);
       setEditingServer(null);
       setEditServerOs("");
+      setEditServerLocation("");
       if (editServerIsInactive) {
         navigateTab("overview");
         setOverviewProtocolFilter("inactive");
@@ -7848,14 +7865,26 @@ remoteapplicationmode:i:0
                     </div>
                   </div>
 
-                  <div className="space-y-1.5">
-                    <label className="text-xs text-slate-400 font-semibold block">Operating System</label>
-                    <CustomSelectDropdown
-                      value={newServerOs}
-                      onChange={(val) => setNewServerOs(val)}
-                      options={allOsOptions}
-                      placeholder="Select Operating System..."
-                    />
+                  <div className="grid grid-cols-2 gap-4">
+                    <div className="space-y-1.5">
+                      <label className="text-xs text-slate-400 font-semibold block">Operating System</label>
+                      <CustomSelectDropdown
+                        value={newServerOs}
+                        onChange={(val) => setNewServerOs(val)}
+                        options={allOsOptions}
+                        placeholder="Select Operating System..."
+                      />
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <label className="text-xs text-slate-400 font-semibold block">{isId ? "Lokasi / Data Center" : "Location / Data Center"}</label>
+                      <CustomSelectDropdown
+                        value={newServerLocation}
+                        onChange={(val) => setNewServerLocation(val)}
+                        options={allLocationOptions}
+                        placeholder={isId ? "Pilih Lokasi..." : "Select Location..."}
+                      />
+                    </div>
                   </div>
 
                   <div className="space-y-2">
@@ -8211,14 +8240,26 @@ remoteapplicationmode:i:0
                     </div>
                   </div>
 
-                  <div className="space-y-1.5">
-                    <label className="text-xs text-slate-400 font-semibold block">Operating System</label>
-                    <CustomSelectDropdown
-                      value={editServerOs}
-                      onChange={(val) => setEditServerOs(val)}
-                      options={allOsOptions}
-                      placeholder="Select Operating System..."
-                    />
+                  <div className="grid grid-cols-2 gap-4">
+                    <div className="space-y-1.5">
+                      <label className="text-xs text-slate-400 font-semibold block">Operating System</label>
+                      <CustomSelectDropdown
+                        value={editServerOs}
+                        onChange={(val) => setEditServerOs(val)}
+                        options={allOsOptions}
+                        placeholder="Select Operating System..."
+                      />
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <label className="text-xs text-slate-400 font-semibold block">{isId ? "Lokasi / Data Center" : "Location / Data Center"}</label>
+                      <CustomSelectDropdown
+                        value={editServerLocation}
+                        onChange={(val) => setEditServerLocation(val)}
+                        options={allLocationOptions}
+                        placeholder={isId ? "Pilih Lokasi..." : "Select Location..."}
+                      />
+                    </div>
                   </div>
 
                   <div className="space-y-2">
