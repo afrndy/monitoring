@@ -25,36 +25,36 @@ export const CustomAngleCircleChart: React.FC<CustomAngleCircleChartProps> = ({
   // Take Top 5 OS
   const top5 = data.slice(0, 5);
 
-  // Palette matching ApexCharts Custom Angle & modern themes
+  // Vivid, high-contrast palette matching ApexCharts & modern dashboards
   const defaultColors = [
-    "#4338ca", // Indigo
-    "#0ea5e9", // Sky Blue
-    "#f59e0b", // Amber
-    "#10b981", // Emerald
-    "#ec4899"  // Pink
+    "#4f46e5", // Deep Indigo
+    "#0284c7", // Electric Sky
+    "#ea580c", // Bright Amber/Orange
+    "#16a34a", // Emerald Green
+    "#db2777"  // Vibrant Magenta/Pink
   ];
 
-  // Concentric ring configurations (Outer to Inner)
+  // 5 Concentric ring configurations (Outer to Inner) with thick bold strokes
   const ringConfigs = [
-    { radius: 88, strokeWidth: 9 },
-    { radius: 74, strokeWidth: 9 },
-    { radius: 60, strokeWidth: 9 },
-    { radius: 46, strokeWidth: 9 },
-    { radius: 32, strokeWidth: 9 }
+    { radius: 98, strokeWidth: 11 },
+    { radius: 82, strokeWidth: 11 },
+    { radius: 66, strokeWidth: 11 },
+    { radius: 50, strokeWidth: 11 },
+    { radius: 34, strokeWidth: 11 }
   ];
 
   const isLight = theme === "light";
-  const trackColor = isLight ? "#e2e8f0" : "rgba(255, 255, 255, 0.07)";
-  const size = 210;
+  const trackColor = isLight ? "#e2e8f0" : "rgba(255, 255, 255, 0.12)";
+  const size = 240;
   const center = size / 2;
 
   // 270 degree sweep (starts at 12 o'clock, sweeps clockwise to 9 o'clock)
-  const sweepRatio = 0.75; // 270 / 360
+  const sweepRatio = 0.75;
 
   return (
-    <div className="relative w-full h-[220px] flex items-center justify-center select-none overflow-hidden">
-      {/* Left side: Legend Labels aligned like Image 2 */}
-      <div className="absolute left-4 sm:left-8 top-1/2 -translate-y-1/2 flex flex-col gap-1.5 z-10 max-w-[160px]">
+    <div className="relative w-full min-h-[240px] flex flex-col sm:flex-row items-center justify-around gap-4 px-2 py-1 select-none">
+      {/* Left side: Prominent Legend Labels (as shown in reference Image 2) */}
+      <div className="flex flex-col gap-2 z-10 w-full sm:w-auto sm:min-w-[180px]">
         {top5.map((item, idx) => {
           const color = item.fill || defaultColors[idx % defaultColors.length];
           const isHovered = hoveredIndex === idx;
@@ -65,38 +65,48 @@ export const CustomAngleCircleChart: React.FC<CustomAngleCircleChartProps> = ({
               onMouseEnter={() => setHoveredIndex(idx)}
               onMouseLeave={() => setHoveredIndex(null)}
               onClick={() => onItemClick && onItemClick(item)}
-              className={`flex items-center gap-2 cursor-pointer transition-all duration-200 px-2 py-0.5 rounded-lg ${
+              className={`flex items-center justify-between gap-3 cursor-pointer transition-all duration-200 px-3 py-1.5 rounded-xl border ${
                 isHovered
-                  ? "bg-slate-800/80 scale-105 shadow-md"
-                  : "hover:bg-slate-800/40 opacity-90"
+                  ? isLight
+                    ? "bg-slate-100 border-slate-300 shadow-md scale-102"
+                    : "bg-slate-800 border-slate-700 shadow-lg scale-102"
+                  : isLight
+                  ? "bg-slate-50/80 border-slate-200/80 hover:bg-slate-100/80"
+                  : "bg-slate-900/40 border-slate-800/80 hover:bg-slate-800/60"
               }`}
               style={{
                 opacity: hoveredIndex !== null && !isHovered ? 0.45 : 1
               }}
             >
-              <div
-                className="w-2.5 h-2.5 rounded-full shrink-0 shadow-sm transition-transform"
-                style={{
-                  backgroundColor: color,
-                  transform: isHovered ? "scale(1.3)" : "scale(1)"
-                }}
-              />
-              <span
-                className="text-xs font-semibold truncate transition-colors"
-                style={{
-                  color: isHovered ? "#ffffff" : isLight ? "#334155" : "#cbd5e1"
-                }}
-                title={`${item.osName}: ${item.count} Servers (${item.pct}%)`}
-              >
-                {item.osName}: <span className="font-mono font-bold" style={{ color }}>{item.count}</span>
-              </span>
+              <div className="flex items-center gap-2.5 min-w-0">
+                <span
+                  className="w-3 h-3 rounded-full shrink-0 shadow-sm transition-transform"
+                  style={{
+                    backgroundColor: color,
+                    transform: isHovered ? "scale(1.25)" : "scale(1)"
+                  }}
+                />
+                <span
+                  className={`text-xs font-bold truncate transition-colors ${
+                    isLight ? "text-slate-800" : "text-slate-200"
+                  }`}
+                >
+                  {item.osName}
+                </span>
+              </div>
+              <div className="flex items-center gap-1.5 shrink-0 font-mono text-xs">
+                <span className="font-extrabold" style={{ color }}>{item.count}</span>
+                <span className={`text-[10px] font-semibold ${isLight ? "text-slate-500" : "text-slate-400"}`}>
+                  ({item.pct}%)
+                </span>
+              </div>
             </div>
           );
         })}
       </div>
 
-      {/* Right side: Concentric Radial SVG Arc (270 Custom Angle) */}
-      <div className="ml-auto mr-4 sm:mr-10 flex items-center justify-center">
+      {/* Right side: Large Concentric Radial SVG Arc (270° Custom Angle) */}
+      <div className="relative flex items-center justify-center shrink-0">
         <svg
           width={size}
           height={size}
@@ -104,13 +114,13 @@ export const CustomAngleCircleChart: React.FC<CustomAngleCircleChartProps> = ({
           className="transform -rotate-90 overflow-visible"
         >
           {top5.map((item, idx) => {
-            const config = ringConfigs[idx] || { radius: 24, strokeWidth: 8 };
+            const config = ringConfigs[idx] || { radius: 24, strokeWidth: 10 };
             const radius = config.radius;
             const strokeWidth = config.strokeWidth;
             const circumference = 2 * Math.PI * radius;
             const maxTrackLength = circumference * sweepRatio;
             const safePct = Math.min(100, Math.max(0, item.pct || 0));
-            // Arc length proportional to pct within the 270 degree arc
+            // Arc length proportional to percentage within the 270 degree arc
             const activeArcLength = (safePct / 100) * maxTrackLength;
             const color = item.fill || defaultColors[idx % defaultColors.length];
             const isHovered = hoveredIndex === idx;
@@ -139,13 +149,13 @@ export const CustomAngleCircleChart: React.FC<CustomAngleCircleChartProps> = ({
                     r={radius}
                     fill="none"
                     stroke={color}
-                    strokeWidth={isHovered ? strokeWidth + 2.5 : strokeWidth}
+                    strokeWidth={isHovered ? strokeWidth + 3 : strokeWidth}
                     strokeDasharray={`${activeArcLength} ${circumference}`}
                     strokeDashoffset={0}
                     strokeLinecap="round"
                     className="transition-all duration-500 ease-out cursor-pointer"
                     style={{
-                      filter: isHovered ? `drop-shadow(0 0 6px ${color}90)` : undefined,
+                      filter: isHovered ? `drop-shadow(0 0 8px ${color}A0)` : undefined,
                       opacity: hoveredIndex !== null && !isHovered ? 0.35 : 1
                     }}
                     onMouseEnter={() => setHoveredIndex(idx)}
@@ -161,7 +171,7 @@ export const CustomAngleCircleChart: React.FC<CustomAngleCircleChartProps> = ({
                   r={radius}
                   fill="none"
                   stroke="transparent"
-                  strokeWidth={strokeWidth + 6}
+                  strokeWidth={strokeWidth + 8}
                   strokeDasharray={`${maxTrackLength} ${circumference}`}
                   strokeDashoffset={0}
                   className="cursor-pointer"
@@ -173,22 +183,33 @@ export const CustomAngleCircleChart: React.FC<CustomAngleCircleChartProps> = ({
             );
           })}
         </svg>
-      </div>
 
-      {/* Hover tooltip overlay */}
-      {hoveredIndex !== null && top5[hoveredIndex] && (
-        <div
-          className="absolute bottom-2 right-4 bg-slate-900/95 border border-slate-700/80 px-3 py-1.5 rounded-xl shadow-2xl pointer-events-none z-20 text-xs font-mono flex items-center gap-2.5 animate-fadeIn"
-        >
-          <span
-            className="w-2 h-2 rounded-full"
-            style={{ backgroundColor: top5[hoveredIndex].fill || defaultColors[hoveredIndex % defaultColors.length] }}
-          />
-          <span className="text-white font-bold">{top5[hoveredIndex].osName}:</span>
-          <span className="text-emerald-400 font-extrabold">{top5[hoveredIndex].count} Servers</span>
-          <span className="text-slate-400">({top5[hoveredIndex].pct}%)</span>
+        {/* Center icon / total highlight */}
+        <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none text-center select-none pl-2">
+          {hoveredIndex !== null && top5[hoveredIndex] ? (
+            <>
+              <span
+                className="text-xl font-black font-mono tracking-tight animate-fadeIn"
+                style={{ color: top5[hoveredIndex].fill || defaultColors[hoveredIndex % defaultColors.length] }}
+              >
+                {top5[hoveredIndex].count}
+              </span>
+              <span className={`text-[9px] font-bold uppercase tracking-wider ${isLight ? "text-slate-600" : "text-slate-400"}`}>
+                {top5[hoveredIndex].pct}%
+              </span>
+            </>
+          ) : (
+            <>
+              <span className={`text-xl font-black font-mono tracking-tight ${isLight ? "text-slate-900" : "text-white"}`}>
+                {totalServers || top5.reduce((acc, c) => acc + c.count, 0)}
+              </span>
+              <span className={`text-[9px] font-bold uppercase tracking-wider ${isLight ? "text-slate-500" : "text-slate-400"}`}>
+                SERVERS
+              </span>
+            </>
+          )}
         </div>
-      )}
+      </div>
     </div>
   );
 };
