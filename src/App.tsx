@@ -588,8 +588,11 @@ export default function App() {
   }, [activeTab]);
 
   // Immediate smooth menu tab navigation
-  const navigateTab = (tab: any) => {
+  const navigateTab = (tab: any, protocolFilter?: "all" | "ping" | "snmp" | "zabbix" | "peringatan" | "bermasalah" | "inactive") => {
     setActiveTab(tab);
+    if (tab === "servers") {
+      setNodeProtocolFilter(protocolFilter || "all");
+    }
   };
 
   // Enterprise Enhancements States
@@ -1001,7 +1004,7 @@ export default function App() {
   const [listServerProtocolFilter, setListServerProtocolFilter] = useState<"all" | "ping" | "snmp" | "zabbix">("all");
   const [listServerSortField, setListServerSortField] = useState<"name" | "group" | "os" | "status">("group");
   const [listServerSortOrder, setListServerSortOrder] = useState<"asc" | "desc">("asc");
-  const [nodeProtocolFilter, setNodeProtocolFilter] = useState<"all" | "ping" | "snmp" | "zabbix" | "peringatan" | "bermasalah" | "inactive">("ping");
+  const [nodeProtocolFilter, setNodeProtocolFilter] = useState<"all" | "ping" | "snmp" | "zabbix" | "peringatan" | "bermasalah" | "inactive">("all");
   const [nodeDisplayMode, setNodeDisplayMode] = useState<"cards" | "table">("table");
   const [nodeTableSearchQuery, setNodeTableSearchQuery] = useState<string>("");
   const [nodeGroupFilter, setNodeGroupFilter] = useState<string>("all");
@@ -4457,7 +4460,10 @@ remoteapplicationmode:i:0
           {/* CATEGORY 2: SERVER NODES & PROTOCOLS */}
           <button 
             id="nav-btn-servers"
-            onClick={() => navigateTab("servers")}
+            onClick={() => {
+              navigateTab("servers", "all");
+              setNodeProtocolFilter("all");
+            }}
             title={t("nav_servers", "Servers Management")}
             className={`w-full flex items-center ${isSidebarCollapsed ? "justify-center p-3" : "gap-3 p-3"} rounded-xl transition-all font-semibold text-sm text-left ${
               activeTab === "servers" 
