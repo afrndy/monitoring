@@ -148,6 +148,7 @@ import {
   getServerServiceBadges
 } from "./components/common/ServerHelpers";
 import { LatencySparkline } from "./components/common/LatencySparkline";
+import { MultipleRadialBarChart } from "./components/common/MultipleRadialBarChart";
 
 export { 
   LiveDowntimeTimer, 
@@ -5372,9 +5373,7 @@ remoteapplicationmode:i:0
                               { name: t("status_healthy", "Healthy"), value: normalNodes, pct: normalPct, color: "#10b981" },
                               { name: t("status_warning", "Warning"), value: warningNodes, pct: warningPct, color: "#f59e0b" },
                               { name: t("status_down", "Down"), value: downNodes, pct: downPct, color: "#f43f5e" }
-                            ].filter(item => item.value > 0 || totalNodes === 0);
-
-                            const chartData = pieData.length > 0 ? pieData : [{ name: t("status_healthy", "Healthy"), value: 1, pct: 100, color: "#10b981" }];
+                            ];
 
                             return (
                               <>
@@ -5475,78 +5474,25 @@ remoteapplicationmode:i:0
                                     </div>
                                   </div>
 
-                                  {/* Right: Donut / Pie Chart Display */}
-                                  <div className="relative h-[170px] w-full sm:w-[200px] shrink-0 flex items-center justify-center select-none">
-                                    <ResponsiveContainer width="100%" height="100%">
-                                      <PieChart>
-                                        <Pie
-                                          data={chartData}
-                                          cx="50%"
-                                          cy="50%"
-                                          innerRadius={52}
-                                          outerRadius={76}
-                                          paddingAngle={4}
-                                          dataKey="value"
-                                          isAnimationActive={false}
-                                        >
-                                          {chartData.map((entry, index) => (
-                                            <Cell 
-                                              key={`cell-${index}`} 
-                                              fill={entry.color} 
-                                              stroke={theme === "light" ? "#ffffff" : "#141416"} 
-                                              strokeWidth={2.5}
-                                              className="hover:opacity-80 transition-opacity cursor-pointer"
-                                            />
-                                          ))}
-                                        </Pie>
-                                        <Tooltip
-                                           position={{ x: 10, y: 10 }}
-                                           wrapperStyle={{ outline: "none", zIndex: 100, pointerEvents: "none" }}
-                                           content={({ active, payload }) => {
-                                             if (active && payload && payload.length) {
-                                               const data = payload[0];
-                                               const color = data.payload.color;
-                                               const isLight = theme === "light";
-
-                                               return (
-                                                 <div 
-                                                   className="chart-custom-tooltip p-2.5 rounded-xl text-xs font-mono select-none pointer-events-none transition-all shadow-xl"
-                                                   style={{
-                                                     backgroundColor: isLight ? "#ffffff" : "#0f172a",
-                                                     border: isLight ? "1.5px solid #cbd5e1" : "1px solid #334155",
-                                                   }}
-                                                 >
-                                                   <div className="flex items-center gap-2 font-bold" style={{ color }}>
-                                                     <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: color }}></span>
-                                                     <span>{data.name}</span>
-                                                   </div>
-                                                   <div className="mt-1 font-extrabold flex items-center justify-between gap-4">
-                                                     <span 
-                                                       className="tooltip-value font-bold"
-                                                       style={{ color: isLight ? "#0f172a" : "#f8fafc" }}
-                                                     >
-                                                       {data.value} Servers
-                                                     </span>
-                                                     <span className="font-bold" style={{ color }}>{data.payload.pct}%</span>
-                                                   </div>
-                                                 </div>
-                                               );
-                                             }
-                                             return null;
-                                           }}
-                                         />
-                                      </PieChart>
-                                    </ResponsiveContainer>
-
-                                    {/* Fixed Center Text inside Donut */}
-                                    <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none text-center select-none">
-                                      <span className="text-2xl font-black text-white font-mono tracking-tight">
-                                        {normalPct}%
-                                      </span>
-                                      <span className="text-[10px] font-extrabold uppercase tracking-widest block mt-0.5" style={{ color: "#10b981" }}>
-                                        HEALTH
-                                      </span>
-                                    </div>
+                                  {/* Right: Multiple Radialbar Chart Display */}
+                                  <div className="h-[175px] w-full sm:w-[200px] shrink-0 flex items-center justify-center select-none">
+                                    <MultipleRadialBarChart
+                                      data={pieData}
+                                      totalNodes={totalNodes}
+                                      overallHealthPct={normalPct}
+                                      theme={theme}
+                                      size={185}
+                                      onSliceClick={(entry) => {
+                                        navigateTab("servers");
+                                        if (entry.name.toLowerCase().includes("down")) {
+                                          setNodeProtocolFilter("bermasalah");
+                                        } else if (entry.name.toLowerCase().includes("warn")) {
+                                          setNodeProtocolFilter("peringatan");
+                                        } else {
+                                          setNodeProtocolFilter("ping");
+                                        }
+                                      }}
+                                    />
                                   </div>
                                 </div>
                               </>
