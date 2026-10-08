@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { Server, ServerLog } from "../../types";
 import { useLanguage } from "../../i18n";
-import { Search, Server as ServerIcon, Activity } from "lucide-react";
+import { Search, Server as ServerIcon } from "lucide-react";
 
 export interface SystemLogsTabProps {
   servers: Server[];
@@ -203,10 +203,7 @@ export const SystemLogsTab: React.FC<SystemLogsTabProps> = ({
       {/* VIEW MODE 1: UNIFIED LIVE SYSTEM LOG STREAM TABLE */}
       {logViewMode === "grouped" ? (
         <div className="bg-[#141416] p-6 rounded-3xl border border-slate-800 shadow-xl space-y-5">
-          <div className="pb-4 border-b border-slate-800 flex items-center gap-3">
-            <div className="p-3 bg-blue-500/10 rounded-2xl text-blue-400 border border-blue-500/20 shadow-inner">
-              <Activity className="w-6 h-6" />
-            </div>
+          <div className="pb-4 border-b border-slate-800">
             <h3 className="text-base font-extrabold text-white tracking-tight">{isId ? "Tabel Stream Log Sistem Langsung" : "Live System Log Stream Table"}</h3>
           </div>
 
