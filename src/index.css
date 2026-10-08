@@ -905,7 +905,7 @@ html.light .ping-trend-box .text-slate-400 {
 html.light .ping-trend-avg,
 html.light .ping-trend-box .text-indigo-400,
 html.light .ping-trend-box .text-blue-400 {
-  color: var(--accent-600) !important;
+  color: #0f172a !important;
   font-weight: 800 !important;
 }
 

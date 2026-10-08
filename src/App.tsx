@@ -6032,52 +6032,32 @@ remoteapplicationmode:i:0
                       {
                         key: "inactive",
                         title: "Inactive Server List (INACTIVE NODES)",
-                        badgeStyle: {
-                          backgroundColor: "rgba(148, 163, 184, 0.15)",
-                          color: "#94a3b8",
-                          border: "1px solid rgba(148, 163, 184, 0.35)",
-                        },
+                        badgeClass: "text-slate-900 dark:text-white bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700",
                         servers: servers.filter(s => Boolean(s.isInactive))
                       }
                     ] : [
                       {
                         key: "ping",
                         title: "Node Protocol: ICMP Ping",
-                        badgeStyle: {
-                          backgroundColor: "rgba(2, 132, 199, 0.15)",
-                          color: "#0284c7",
-                          border: "1px solid rgba(2, 132, 199, 0.35)",
-                        },
+                        badgeClass: "text-slate-900 dark:text-white bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700",
                         servers: overviewPingServers
                       },
                       {
                         key: "snmp",
                         title: "Node Protocol: SNMP Traps / v2c",
-                        badgeStyle: {
-                          backgroundColor: "rgba(245, 158, 11, 0.15)",
-                          color: "#f59e0b",
-                          border: "1px solid rgba(245, 158, 11, 0.35)",
-                        },
+                        badgeClass: "text-slate-900 dark:text-white bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700",
                         servers: overviewSnmpServers
                       },
                       {
                         key: "zabbix",
                         title: "Node Protocol: Zabbix Agent",
-                        badgeStyle: {
-                          backgroundColor: "rgba(16, 185, 129, 0.15)",
-                          color: "#10b981",
-                          border: "1px solid rgba(16, 185, 129, 0.35)",
-                        },
+                        badgeClass: "text-slate-900 dark:text-white bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700",
                         servers: overviewZabbixServers
                       },
                       ...(overviewProtocolFilter === "all" && servers.some(s => Boolean(s.isInactive)) ? [{
                         key: "inactive",
                         title: "Inactive Server List (INACTIVE NODES)",
-                        badgeStyle: {
-                          backgroundColor: "rgba(148, 163, 184, 0.15)",
-                          color: "#94a3b8",
-                          border: "1px solid rgba(148, 163, 184, 0.35)",
-                        },
+                        badgeClass: "text-slate-900 dark:text-white bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700",
                         servers: servers.filter(s => Boolean(s.isInactive))
                       }] : [])
                     ])
@@ -6088,8 +6068,7 @@ remoteapplicationmode:i:0
                           <h3 className="text-sm font-bold text-white flex items-center gap-2">
                             <span>{group.title}</span>
                             <span 
-                              className="text-[10px] px-2.5 py-0.5 rounded-full font-mono font-bold"
-                              style={group.badgeStyle}
+                              className={`text-[10px] px-2.5 py-0.5 rounded-full font-mono font-bold ${group.badgeClass || "text-slate-900 dark:text-white bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700"}`}
                             >
                               {group.servers.length} Nodes
                             </span>
@@ -6097,7 +6076,7 @@ remoteapplicationmode:i:0
                           {gIdx === 0 && (
                             <button 
                               onClick={() => navigateTab("servers")}
-                              className="text-xs text-indigo-400 hover:text-indigo-300 font-medium flex items-center gap-1 cursor-pointer"
+                              className="text-xs text-slate-900 dark:text-white hover:text-slate-700 dark:hover:text-slate-300 font-semibold flex items-center gap-1 cursor-pointer"
                             >
                               Manage All
                             </button>
@@ -6208,11 +6187,11 @@ remoteapplicationmode:i:0
                                             <AlertTriangle className="w-3 h-3 text-amber-400" /> WARNING
                                           </span>
                                         ) : null}
-                                      </div>
+                                          </div>
                                       <span className="text-xs text-slate-500 font-mono block mt-0.5">
-                                        {srv.ip} • <span className="uppercase text-[10px] bg-slate-800 px-1.5 py-0.5 rounded text-indigo-400">{srv.monitoringType}</span>
+                                        {srv.ip} • <span className="uppercase text-[10px] bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 px-1.5 py-0.5 rounded text-slate-900 dark:text-white font-bold">{srv.monitoringType}</span>
                                         {srv.operatingSystem && (
-                                          <> • <span className="text-[10px] bg-indigo-500/10 text-indigo-400 border border-indigo-500/10 px-1.5 py-0.5 rounded font-semibold">{srv.operatingSystem}</span></>
+                                          <> • <span className="text-[10px] bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-white border border-slate-300 dark:border-slate-700 px-1.5 py-0.5 rounded font-semibold">{srv.operatingSystem}</span></>
                                         )}
                                         {(srv.hasSsl || srv.details?.hasSsl || srv.sslExpiryDate || (/[a-zA-Z]/i.test(srv.ip || srv.name) && !(srv.ip || "").startsWith("192.") && !(srv.ip || "").startsWith("10.") && !(srv.ip || "").startsWith("172.") && !(srv.ip || "").includes("localhost"))) && (
                                            <> • {srv.sslIsExpired || (srv.sslDaysRemaining !== undefined && srv.sslDaysRemaining <= 0) ? (
@@ -6237,11 +6216,11 @@ remoteapplicationmode:i:0
                                                   className={`inline-flex items-center gap-1 text-[9px] px-1.5 py-0.5 rounded border font-mono font-medium transition-colors ${
                                                     badge.isDown 
                                                       ? "bg-rose-500/15 text-rose-300 border-rose-500/30" 
-                                                      : "bg-cyan-500/10 text-cyan-300 border-cyan-500/20"
+                                                      : "bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-white border-slate-300 dark:border-slate-700"
                                                   }`}
                                                   title={badge.isDown ? `${badge.displayName} - DOWN / Inactive` : `${badge.displayName} - Active`}
                                                 >
-                                                  <span className={`w-1 h-1 rounded-full ${badge.isDown ? "bg-rose-500 animate-pulse" : "bg-cyan-400 animate-pulse"}`}></span>
+                                                  <span className={`w-1 h-1 rounded-full ${badge.isDown ? "bg-rose-500 animate-pulse" : "bg-slate-700 dark:bg-slate-300"}`}></span>
                                                   {badge.displayName}
                                                 </span>
                                               ))}
@@ -6301,7 +6280,7 @@ remoteapplicationmode:i:0
                                             setEditingServerCommentId(srv.id);
                                             setServerCommentText(srv.incidentComment || "");
                                           }}
-                                          className="text-indigo-400 hover:text-indigo-300 font-semibold cursor-pointer"
+                                          className="text-slate-900 dark:text-white hover:text-slate-700 dark:hover:text-slate-300 font-semibold cursor-pointer"
                                         >
                                           {srv.incidentComment ? "Edit" : "+ Incident Note"}
                                         </button>
@@ -7107,11 +7086,11 @@ remoteapplicationmode:i:0
                                             className={`inline-flex items-center gap-1 text-[9px] px-1.5 py-0.5 rounded border font-mono font-medium transition-colors ${
                                               badge.isDown 
                                                 ? "bg-rose-500/15 text-rose-300 border-rose-500/30" 
-                                                : "bg-cyan-500/10 text-cyan-300 border-cyan-500/20"
+                                                : "bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-white border-slate-300 dark:border-slate-700"
                                             }`}
                                             title={badge.isDown ? `${badge.displayName} - DOWN / Inactive` : `${badge.displayName} - Active`}
                                           >
-                                            <span className={`w-1.5 h-1.5 rounded-full ${badge.isDown ? "bg-rose-500 animate-pulse" : "bg-cyan-400 animate-pulse"}`}></span>
+                                            <span className={`w-1.5 h-1.5 rounded-full ${badge.isDown ? "bg-rose-500 animate-pulse" : "bg-slate-700 dark:bg-slate-300"}`}></span>
                                             {badge.displayName}
                                           </span>
                                         ))}
@@ -7332,11 +7311,11 @@ remoteapplicationmode:i:0
                                         className={`inline-flex items-center gap-1 text-[9px] px-1.5 py-0.5 rounded border font-mono font-medium transition-colors ${
                                           badge.isDown 
                                             ? "bg-rose-500/15 text-rose-300 border-rose-500/30" 
-                                            : "bg-cyan-500/10 text-cyan-300 border-cyan-500/20"
+                                            : "bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-white border-slate-300 dark:border-slate-700"
                                         }`}
                                         title={badge.isDown ? `${badge.displayName} - DOWN / Inactive` : `${badge.displayName} - Active`}
                                       >
-                                        <span className={`w-1.5 h-1.5 rounded-full ${badge.isDown ? "bg-rose-500 animate-pulse" : "bg-cyan-400 animate-pulse"}`}></span>
+                                        <span className={`w-1.5 h-1.5 rounded-full ${badge.isDown ? "bg-rose-500 animate-pulse" : "bg-slate-700 dark:bg-slate-300"}`}></span>
                                         {badge.displayName}
                                       </span>
                                     ))}

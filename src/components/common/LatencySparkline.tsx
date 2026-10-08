@@ -105,7 +105,7 @@ export const LatencySparkline: React.FC<LatencySparklineProps> = React.memo(({
         <span className="ping-trend-title text-slate-400 font-bold uppercase tracking-wider">
           Ping Trend (Latency)
         </span>
-        <span className="ping-trend-avg text-sky-400 font-bold">
+        <span className="ping-trend-avg text-slate-900 dark:text-white font-bold">
           {status === 'offline' 
             ? 'Offline' 
             : currentHover 
