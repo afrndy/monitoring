@@ -5261,7 +5261,7 @@ remoteapplicationmode:i:0
             {currentUser && (
               <div className="user-profile-header-pill flex items-center gap-2 bg-slate-900/60 border border-slate-800 rounded-xl px-3 py-1.5 text-xs text-slate-300 font-medium no-print">
                 <span className="font-semibold text-white">{currentUser.name}</span>
-                <span className="text-[9px] px-1.5 py-0.5 rounded font-mono uppercase font-bold bg-blue-500/10 text-blue-400 border border-blue-500/20">
+                <span className="text-[10px] font-mono uppercase font-bold text-blue-500 dark:text-blue-400">
                   {currentUser.role === "super_admin" ? "SUPER ADMIN" : currentUser.role}
                 </span>
                 <button
@@ -5381,9 +5381,7 @@ remoteapplicationmode:i:0
                                 </p>
                                 <p className="text-[10px] text-slate-500 mt-1">Connected to the network</p>
                               </div>
-                              <div className="w-11 h-11 rounded-xl flex items-center justify-center shadow-lg shadow-blue-500/25 shrink-0" style={{ backgroundColor: "#2563eb", color: "#ffffff" }}>
-                                <ServerIcon className="w-5.5 h-5.5 text-white" />
-                              </div>
+                              <ServerIcon className="w-8 h-8 text-blue-500 shrink-0" />
                             </div>
 
                             <div 
@@ -5402,9 +5400,7 @@ remoteapplicationmode:i:0
                                 </div>
                                 <p className="text-[10px] text-slate-500">Experiencing network loss or service outages</p>
                               </div>
-                              <div className="w-11 h-11 rounded-xl flex items-center justify-center shadow-lg shadow-rose-500/25 shrink-0 group-hover:scale-105 transition-transform" style={{ backgroundColor: "#ef4444", color: "#ffffff" }}>
-                                <XCircle className="w-5.5 h-5.5 text-white" />
-                              </div>
+                              <XCircle className="w-8 h-8 text-rose-500 shrink-0 group-hover:scale-110 transition-transform" />
                             </div>
 
                             <div 
@@ -5421,9 +5417,7 @@ remoteapplicationmode:i:0
                                 </p>
                                 <p className="text-[10px] text-slate-500 mt-1">High latency or heavy resource utilization</p>
                               </div>
-                              <div className="w-11 h-11 rounded-xl flex items-center justify-center shadow-lg shadow-amber-500/25 shrink-0 group-hover:scale-105 transition-transform" style={{ backgroundColor: "#f59e0b", color: "#ffffff" }}>
-                                <AlertTriangle className="w-5.5 h-5.5 text-white" />
-                              </div>
+                              <AlertTriangle className="w-8 h-8 text-amber-500 shrink-0 group-hover:scale-110 transition-transform" />
                             </div>
 
                             <div className="bg-[#141416] p-5 rounded-2xl border border-slate-800/80 flex items-center justify-between shadow-xl shadow-black/40">
@@ -5434,9 +5428,7 @@ remoteapplicationmode:i:0
                                 </p>
                                 <p className="text-[10px] text-slate-500 mt-1">Operating nominally without issues</p>
                               </div>
-                              <div className="w-11 h-11 rounded-xl flex items-center justify-center shadow-lg shadow-emerald-500/25 shrink-0" style={{ backgroundColor: "#10b981", color: "#ffffff" }}>
-                                <CheckCircle className="w-5.5 h-5.5 text-white" />
-                              </div>
+                              <CheckCircle className="w-8 h-8 text-emerald-500 shrink-0" />
                             </div>
                           </>
                         ) : (
@@ -5698,15 +5690,8 @@ remoteapplicationmode:i:0
                                       {t("ov_health_status", "Node Health Status")}
                                     </h2>
                                   </div>
-                                  <span 
-                                    className="text-xs font-mono font-bold px-2.5 py-1 rounded-xl flex items-center gap-1.5"
-                                    style={{ 
-                                      backgroundColor: "rgba(16, 185, 129, 0.15)", 
-                                      color: "#10b981", 
-                                      border: "1px solid rgba(16, 185, 129, 0.35)" 
-                                    }}
-                                  >
-                                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+                                  <span className="text-xs font-mono font-bold text-emerald-500 flex items-center gap-1.5">
+                                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
                                     {totalNodes} {t("active_nodes", "Active Nodes")}
                                   </span>
                                 </div>
@@ -5742,20 +5727,19 @@ remoteapplicationmode:i:0
                                         navigateTab("servers");
                                         setNodeProtocolFilter("ping");
                                       }}
-                                      className="p-2 rounded-xl flex flex-col justify-between transition-all cursor-pointer group shadow-sm hover:shadow-emerald-500/20"
-                                      style={{ backgroundColor: "rgba(16, 185, 129, 0.12)", border: "1px solid rgba(16, 185, 129, 0.3)" }}
+                                      className="p-2 rounded-xl flex flex-col justify-between transition-all cursor-pointer group hover:bg-slate-800/30"
                                       title="Filter normal status nodes"
                                     >
                                       <div className="flex items-center justify-between gap-1">
-                                        <div className="flex items-center gap-1 min-w-0">
+                                        <div className="flex items-center gap-1.5 min-w-0">
                                           <div className="w-2 h-2 rounded-full shrink-0 shadow-sm shadow-emerald-500/50 group-hover:scale-125 transition-transform" style={{ backgroundColor: "#10b981" }}></div>
-                                          <p className="text-[9px] text-slate-400 font-bold uppercase truncate">Healthy</p>
+                                          <p className="text-[10px] text-emerald-500 font-bold uppercase truncate">Healthy</p>
                                         </div>
-                                        <span className="text-[10px] font-mono font-black px-1 py-0.2 rounded" style={{ color: "#10b981", backgroundColor: "rgba(16, 185, 129, 0.25)" }}>
+                                        <span className="text-[10px] font-mono font-bold text-emerald-500">
                                           {normalPct}%
                                         </span>
                                       </div>
-                                      <p className="text-xs font-mono font-bold mt-1 text-center" style={{ color: "#10b981" }}>
+                                      <p className="text-xs font-mono font-extrabold mt-1 text-center text-emerald-500">
                                         {normalNodes} Nodes
                                       </p>
                                     </div>
@@ -5766,20 +5750,19 @@ remoteapplicationmode:i:0
                                         navigateTab("servers");
                                         setNodeProtocolFilter("peringatan");
                                       }}
-                                      className="p-2 rounded-xl flex flex-col justify-between transition-all cursor-pointer group shadow-sm hover:shadow-amber-500/20"
-                                      style={{ backgroundColor: "rgba(245, 158, 11, 0.12)", border: "1px solid rgba(245, 158, 11, 0.3)" }}
+                                      className="p-2 rounded-xl flex flex-col justify-between transition-all cursor-pointer group hover:bg-slate-800/30"
                                       title="Filter warning status nodes"
                                     >
                                       <div className="flex items-center justify-between gap-1">
-                                        <div className="flex items-center gap-1 min-w-0">
+                                        <div className="flex items-center gap-1.5 min-w-0">
                                           <div className="w-2 h-2 rounded-full shrink-0 shadow-sm shadow-amber-500/50 group-hover:scale-125 transition-transform" style={{ backgroundColor: "#f59e0b" }}></div>
-                                          <p className="text-[9px] text-slate-400 font-bold uppercase truncate">Warning</p>
+                                          <p className="text-[10px] text-amber-500 font-bold uppercase truncate">Warning</p>
                                         </div>
-                                        <span className="text-[10px] font-mono font-black px-1 py-0.2 rounded" style={{ color: "#f59e0b", backgroundColor: "rgba(245, 158, 11, 0.25)" }}>
+                                        <span className="text-[10px] font-mono font-bold text-amber-500">
                                           {warningPct}%
                                         </span>
                                       </div>
-                                      <p className="text-xs font-mono font-bold mt-1 text-center" style={{ color: "#f59e0b" }}>
+                                      <p className="text-xs font-mono font-extrabold mt-1 text-center text-amber-500">
                                         {warningNodes} Nodes
                                       </p>
                                     </div>
@@ -5790,20 +5773,19 @@ remoteapplicationmode:i:0
                                         navigateTab("servers");
                                         setNodeProtocolFilter("bermasalah");
                                       }}
-                                      className="p-2 rounded-xl flex flex-col justify-between transition-all cursor-pointer group shadow-sm hover:shadow-rose-500/20"
-                                      style={{ backgroundColor: "rgba(239, 68, 68, 0.12)", border: "1px solid rgba(239, 68, 68, 0.3)" }}
+                                      className="p-2 rounded-xl flex flex-col justify-between transition-all cursor-pointer group hover:bg-slate-800/30"
                                       title="Filter down status nodes"
                                     >
                                       <div className="flex items-center justify-between gap-1">
-                                        <div className="flex items-center gap-1 min-w-0">
+                                        <div className="flex items-center gap-1.5 min-w-0">
                                           <div className="w-2 h-2 rounded-full shrink-0 shadow-sm shadow-rose-500/50 group-hover:scale-125 transition-transform" style={{ backgroundColor: "#ef4444" }}></div>
-                                          <p className="text-[9px] text-slate-400 font-bold uppercase truncate">Down</p>
+                                          <p className="text-[10px] text-rose-500 font-bold uppercase truncate">Down</p>
                                         </div>
-                                        <span className="text-[10px] font-mono font-black px-1 py-0.2 rounded" style={{ color: "#ef4444", backgroundColor: "rgba(239, 68, 68, 0.25)" }}>
+                                        <span className="text-[10px] font-mono font-bold text-rose-500">
                                           {downPct}%
                                         </span>
                                       </div>
-                                      <p className="text-xs font-mono font-bold mt-1 text-center" style={{ color: "#ef4444" }}>
+                                      <p className="text-xs font-mono font-extrabold mt-1 text-center text-rose-500">
                                         {downNodes} Nodes
                                       </p>
                                     </div>
@@ -5834,14 +5816,9 @@ remoteapplicationmode:i:0
                                   </div>
                                   <button 
                                     onClick={() => navigateTab("nti")}
-                                    className="text-xs font-mono font-bold px-3 py-1.5 rounded-xl transition-all flex items-center gap-1.5 cursor-pointer shadow-xs hover:brightness-105"
-                                    style={{ 
-                                      backgroundColor: "rgba(59, 130, 246, 0.15)", 
-                                      color: "#3b82f6", 
-                                      border: "1px solid rgba(59, 130, 246, 0.35)" 
-                                    }}
+                                    className="text-xs font-mono font-bold text-blue-500 hover:text-blue-600 dark:text-blue-400 dark:hover:text-blue-300 transition-all flex items-center gap-1.5 cursor-pointer hover:underline"
                                   >
-                                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+                                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
                                     Sensor Details &rarr;
                                   </button>
                                 </div>
@@ -5993,26 +5970,13 @@ remoteapplicationmode:i:0
                             </div>
 
                             {/* Weekly SLA Highlight Card */}
-                            <div 
-                              className="flex items-center gap-4 px-5 py-2 rounded-2xl shrink-0"
-                              style={{ 
-                                backgroundColor: "rgba(16, 185, 129, 0.12)", 
-                                border: "1px solid rgba(16, 185, 129, 0.35)" 
-                              }}
-                            >
+                            <div className="flex items-center gap-3 px-2 py-1 shrink-0">
                               <div className="text-right">
                                 <span className="text-[9px] font-bold uppercase tracking-wider text-slate-400 block">{t("ov_global_sla_avg", "WEEKLY SLA AVERAGE (7 DAYS)")}</span>
                                 <span className="text-2xl font-extrabold font-mono" style={{ color: "#10b981" }}>{overviewAverageSla}%</span>
                               </div>
-                              <div 
-                                className="w-9 h-9 rounded-xl flex items-center justify-center"
-                                style={{ 
-                                  backgroundColor: "rgba(16, 185, 129, 0.2)", 
-                                  border: "1px solid rgba(16, 185, 129, 0.4)",
-                                  color: "#10b981"
-                                }}
-                              >
-                                <Activity className="w-5 h-5" />
+                              <div className="flex items-center justify-center text-emerald-500">
+                                <Activity className="w-6 h-6" />
                               </div>
                             </div>
                           </div>

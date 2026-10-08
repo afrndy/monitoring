@@ -58,56 +58,27 @@ export const SpeedometerGauge = React.memo(function SpeedometerGauge({
   const needleRad = (currentAngle * Math.PI) / 180;
 
   let statusText = customStatusText || "NORMAL";
-  let statusStyle: React.CSSProperties = {
-    backgroundColor: "rgba(16, 185, 129, 0.15)",
-    color: "#10b981",
-    border: "1px solid rgba(16, 185, 129, 0.35)",
-  };
-  const iconBoxStyle: React.CSSProperties = {
-    backgroundColor: "rgba(148, 163, 184, 0.12)",
-    border: "1px solid rgba(148, 163, 184, 0.25)",
-  };
-  const iconColor = "#94a3b8";
+  let statusColor = "#10b981";
   let activeColor = "#10b981";
 
   if (customStatusText === "NOT CONNECTED" || customStatusText === "OFFLINE" || customStatusText === "-") {
-    statusStyle = {
-      backgroundColor: "rgba(100, 116, 139, 0.15)",
-      color: "#94a3b8",
-      border: "1px solid rgba(100, 116, 139, 0.3)",
-    };
+    statusColor = "#94a3b8";
     activeColor = "#64748b";
   } else if (!customStatusText && thresholds?.critMax !== undefined && clampedVal >= thresholds.critMax) {
     statusText = `BAHAYA (≥${thresholds.critMax}${unit})`;
-    statusStyle = {
-      backgroundColor: "rgba(239, 68, 68, 0.2)",
-      color: "#ef4444",
-      border: "1px solid rgba(239, 68, 68, 0.4)",
-    };
+    statusColor = "#ef4444";
     activeColor = "#ef4444";
   } else if (thresholds?.critMin !== undefined && clampedVal <= thresholds.critMin) {
     statusText = `BAHAYA (≤${thresholds.critMin}${unit})`;
-    statusStyle = {
-      backgroundColor: "rgba(239, 68, 68, 0.2)",
-      color: "#ef4444",
-      border: "1px solid rgba(239, 68, 68, 0.4)",
-    };
+    statusColor = "#ef4444";
     activeColor = "#ef4444";
   } else if (thresholds?.warnMax !== undefined && clampedVal >= thresholds.warnMax) {
     statusText = `PERINGATAN (${thresholds.warnMax}-${thresholds.critMax || max}${unit})`;
-    statusStyle = {
-      backgroundColor: "rgba(245, 158, 11, 0.2)",
-      color: "#f59e0b",
-      border: "1px solid rgba(245, 158, 11, 0.4)",
-    };
+    statusColor = "#f59e0b";
     activeColor = "#f59e0b";
   } else if (thresholds?.warnMin !== undefined && clampedVal <= thresholds.warnMin) {
     statusText = `PERINGATAN (≤${thresholds.warnMin}${unit})`;
-    statusStyle = {
-      backgroundColor: "rgba(245, 158, 11, 0.2)",
-      color: "#f59e0b",
-      border: "1px solid rgba(245, 158, 11, 0.4)",
-    };
+    statusColor = "#f59e0b";
     activeColor = "#f59e0b";
   }
 
@@ -143,16 +114,14 @@ export const SpeedometerGauge = React.memo(function SpeedometerGauge({
   return (
     <div className="bg-[#141416] p-5 rounded-3xl border border-slate-800/80 flex flex-col justify-between items-center shadow-xl shadow-black/40 relative overflow-hidden group hover:border-slate-700/80 transition-all">
       <div className="w-full flex items-center justify-between border-b border-slate-800/60 pb-3">
-        <div className="flex items-center gap-2.5">
-          <div className="p-2 rounded-xl" style={iconBoxStyle}>
-            <Icon className="w-4 h-4" style={{ color: iconColor }} />
-          </div>
+        <div className="flex items-center gap-2">
+          <Icon className="w-4 h-4 text-slate-400" />
           <div>
             <h4 className="text-xs font-bold text-white uppercase tracking-wider">{title}</h4>
             {subtitle && <p className="text-[10px] text-slate-400 mt-0.5">{subtitle}</p>}
           </div>
         </div>
-        <span className="text-[10px] font-mono font-bold px-2.5 py-0.5 rounded-full uppercase tracking-wide" style={statusStyle}>
+        <span className="text-[10px] font-mono font-extrabold uppercase tracking-wide" style={{ color: statusColor }}>
           {statusText}
         </span>
       </div>

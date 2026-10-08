@@ -373,8 +373,8 @@ export const GuestDashboardView: React.FC<GuestDashboardViewProps> = ({
               <p className="text-2xl font-black text-white mt-1">{totalNodes} <span className="text-xs font-normal text-slate-400">Servers</span></p>
               <p className="text-[10px] text-slate-500 mt-1">{isId ? "Terhubung ke jaringan monitoring" : "Connected to the network"}</p>
             </div>
-            <div className="w-11 h-11 rounded-xl flex items-center justify-center shadow-lg shadow-blue-500/25 shrink-0" style={{ backgroundColor: "#2563eb", color: "#ffffff" }}>
-              <Layers className="w-5.5 h-5.5 text-white" />
+            <div className="flex items-center justify-center shrink-0 text-blue-500">
+              <Layers className="w-8 h-8" />
             </div>
           </div>
 
@@ -391,8 +391,8 @@ export const GuestDashboardView: React.FC<GuestDashboardViewProps> = ({
               </div>
               <p className="text-[10px] text-slate-500">{isId ? "Mengalami kehilangan jaringan atau layanan mati" : "Experiencing network loss or service outages"}</p>
             </div>
-            <div className="w-11 h-11 rounded-xl flex items-center justify-center shadow-lg shadow-rose-500/25 shrink-0 group-hover:scale-105 transition-transform" style={{ backgroundColor: "#ef4444", color: "#ffffff" }}>
-              <XCircle className="w-5.5 h-5.5 text-white" />
+            <div className="flex items-center justify-center shrink-0 text-rose-500 group-hover:scale-110 transition-transform">
+              <XCircle className="w-8 h-8" />
             </div>
           </div>
 
@@ -407,8 +407,8 @@ export const GuestDashboardView: React.FC<GuestDashboardViewProps> = ({
               </p>
               <p className="text-[10px] text-slate-500 mt-1">{isId ? "Latensi tinggi atau utilisasi beban tinggi" : "High latency or heavy resource utilization"}</p>
             </div>
-            <div className="w-11 h-11 rounded-xl flex items-center justify-center shadow-lg shadow-amber-500/25 shrink-0 group-hover:scale-105 transition-transform" style={{ backgroundColor: "#f59e0b", color: "#ffffff" }}>
-              <AlertTriangle className="w-5.5 h-5.5 text-white" />
+            <div className="flex items-center justify-center shrink-0 text-amber-500 group-hover:scale-110 transition-transform">
+              <AlertTriangle className="w-8 h-8" />
             </div>
           </div>
 
@@ -423,8 +423,8 @@ export const GuestDashboardView: React.FC<GuestDashboardViewProps> = ({
               </p>
               <p className="text-[10px] text-slate-500 mt-1">{isId ? "Beroperasi normal tanpa masalah" : "Operating nominally without issues"}</p>
             </div>
-            <div className="w-11 h-11 rounded-xl flex items-center justify-center shadow-lg shadow-emerald-500/25 shrink-0" style={{ backgroundColor: "#10b981", color: "#ffffff" }}>
-              <CheckCircle className="w-5.5 h-5.5 text-white" />
+            <div className="flex items-center justify-center shrink-0 text-emerald-500 group-hover:scale-110 transition-transform">
+              <CheckCircle className="w-8 h-8" />
             </div>
           </div>
         </div>
@@ -639,14 +639,7 @@ export const GuestDashboardView: React.FC<GuestDashboardViewProps> = ({
                   {isId ? "Status Kesehatan Node" : "Node Health Status"}
                 </h2>
               </div>
-              <span 
-                className="text-xs font-mono font-bold px-2.5 py-1 rounded-xl flex items-center gap-1.5"
-                style={{ 
-                  backgroundColor: "rgba(16, 185, 129, 0.15)", 
-                  color: "#10b981", 
-                  border: "1px solid rgba(16, 185, 129, 0.35)" 
-                }}
-              >
+              <span className="text-xs font-mono font-bold flex items-center gap-1.5 text-emerald-400">
                 <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
                 {totalNodes} {isId ? "Node Aktif" : "Active Nodes"}
               </span>
@@ -679,20 +672,19 @@ export const GuestDashboardView: React.FC<GuestDashboardViewProps> = ({
                 {/* Legend 1: Normal */}
                 <div 
                   onClick={() => setSelectedStatus("online")}
-                  className="p-2 rounded-xl flex flex-col justify-between transition-all cursor-pointer group shadow-sm hover:shadow-emerald-500/20"
-                  style={{ backgroundColor: "rgba(16, 185, 129, 0.12)", border: "1px solid rgba(16, 185, 129, 0.3)" }}
+                  className="py-1 px-2 rounded-lg flex flex-col justify-between transition-all cursor-pointer group hover:opacity-80"
                   title={isId ? "Filter node normal" : "Filter normal status nodes"}
                 >
                   <div className="flex items-center justify-between gap-1">
-                    <div className="flex items-center gap-1 min-w-0">
+                    <div className="flex items-center gap-1.5 min-w-0">
                       <div className="w-2 h-2 rounded-full shrink-0 shadow-sm shadow-emerald-500/50 group-hover:scale-125 transition-transform" style={{ backgroundColor: "#10b981" }}></div>
-                      <p className="text-[9px] text-slate-400 font-bold uppercase truncate">Healthy</p>
+                      <p className="text-[10px] text-slate-400 font-bold uppercase truncate">Healthy</p>
                     </div>
-                    <span className="text-[10px] font-mono font-black px-1 py-0.2 rounded" style={{ color: "#10b981", backgroundColor: "rgba(16, 185, 129, 0.25)" }}>
+                    <span className="text-[11px] font-mono font-black" style={{ color: "#10b981" }}>
                       {normalPct}%
                     </span>
                   </div>
-                  <p className="text-xs font-mono font-bold mt-1 text-center" style={{ color: "#10b981" }}>
+                  <p className="text-xs font-mono font-bold mt-0.5 text-center" style={{ color: "#10b981" }}>
                     {normalNodes} Nodes
                   </p>
                 </div>
@@ -700,20 +692,19 @@ export const GuestDashboardView: React.FC<GuestDashboardViewProps> = ({
                 {/* Legend 2: Peringatan */}
                 <div 
                   onClick={() => setSelectedStatus("peringatan")}
-                  className="p-2 rounded-xl flex flex-col justify-between transition-all cursor-pointer group shadow-sm hover:shadow-amber-500/20"
-                  style={{ backgroundColor: "rgba(245, 158, 11, 0.12)", border: "1px solid rgba(245, 158, 11, 0.3)" }}
+                  className="py-1 px-2 rounded-lg flex flex-col justify-between transition-all cursor-pointer group hover:opacity-80"
                   title={isId ? "Filter node peringatan" : "Filter warning status nodes"}
                 >
                   <div className="flex items-center justify-between gap-1">
-                    <div className="flex items-center gap-1 min-w-0">
+                    <div className="flex items-center gap-1.5 min-w-0">
                       <div className="w-2 h-2 rounded-full shrink-0 shadow-sm shadow-amber-500/50 group-hover:scale-125 transition-transform" style={{ backgroundColor: "#f59e0b" }}></div>
-                      <p className="text-[9px] text-slate-400 font-bold uppercase truncate">Warning</p>
+                      <p className="text-[10px] text-slate-400 font-bold uppercase truncate">Warning</p>
                     </div>
-                    <span className="text-[10px] font-mono font-black px-1 py-0.2 rounded" style={{ color: "#f59e0b", backgroundColor: "rgba(245, 158, 11, 0.25)" }}>
+                    <span className="text-[11px] font-mono font-black" style={{ color: "#f59e0b" }}>
                       {warningPct}%
                     </span>
                   </div>
-                  <p className="text-xs font-mono font-bold mt-1 text-center" style={{ color: "#f59e0b" }}>
+                  <p className="text-xs font-mono font-bold mt-0.5 text-center" style={{ color: "#f59e0b" }}>
                     {warningNodes} Nodes
                   </p>
                 </div>
@@ -721,20 +712,19 @@ export const GuestDashboardView: React.FC<GuestDashboardViewProps> = ({
                 {/* Legend 3: Down */}
                 <div 
                   onClick={() => setSelectedStatus("bermasalah")}
-                  className="p-2 rounded-xl flex flex-col justify-between transition-all cursor-pointer group shadow-sm hover:shadow-rose-500/20"
-                  style={{ backgroundColor: "rgba(239, 68, 68, 0.12)", border: "1px solid rgba(239, 68, 68, 0.3)" }}
+                  className="py-1 px-2 rounded-lg flex flex-col justify-between transition-all cursor-pointer group hover:opacity-80"
                   title={isId ? "Filter node down" : "Filter down status nodes"}
                 >
                   <div className="flex items-center justify-between gap-1">
-                    <div className="flex items-center gap-1 min-w-0">
+                    <div className="flex items-center gap-1.5 min-w-0">
                       <div className="w-2 h-2 rounded-full shrink-0 shadow-sm shadow-rose-500/50 group-hover:scale-125 transition-transform" style={{ backgroundColor: "#ef4444" }}></div>
-                      <p className="text-[9px] text-slate-400 font-bold uppercase truncate">Down</p>
+                      <p className="text-[10px] text-slate-400 font-bold uppercase truncate">Down</p>
                     </div>
-                    <span className="text-[10px] font-mono font-black px-1 py-0.2 rounded" style={{ color: "#ef4444", backgroundColor: "rgba(239, 68, 68, 0.25)" }}>
+                    <span className="text-[11px] font-mono font-black" style={{ color: "#ef4444" }}>
                       {downPct}%
                     </span>
                   </div>
-                  <p className="text-xs font-mono font-bold mt-1 text-center" style={{ color: "#ef4444" }}>
+                  <p className="text-xs font-mono font-bold mt-0.5 text-center" style={{ color: "#ef4444" }}>
                     {downNodes} Nodes
                   </p>
                 </div>
@@ -761,15 +751,9 @@ export const GuestDashboardView: React.FC<GuestDashboardViewProps> = ({
                     </div>
                     <button 
                       onClick={() => setSelectedStatus("all")}
-                      className="text-xs font-mono font-bold px-3 py-1.5 rounded-xl transition-all flex items-center gap-1.5 cursor-pointer shadow-xs hover:brightness-105"
-                      style={{ 
-                        backgroundColor: "rgba(59, 130, 246, 0.15)", 
-                        color: "#3b82f6", 
-                        border: "1px solid rgba(59, 130, 246, 0.35)" 
-                      }}
+                      className="text-xs font-semibold text-blue-400 hover:text-blue-300 hover:underline flex items-center gap-1 cursor-pointer transition-colors"
                     >
-                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
-                      {isId ? "Detail Sensor →" : "Sensor Details →"}
+                      <span>{isId ? "Detail Sensor →" : "Sensor Details →"}</span>
                     </button>
                   </div>
 
@@ -862,26 +846,13 @@ export const GuestDashboardView: React.FC<GuestDashboardViewProps> = ({
               </div>
 
               {/* Weekly SLA Highlight Card */}
-              <div 
-                className="flex items-center gap-4 px-5 py-2 rounded-2xl shrink-0"
-                style={{ 
-                  backgroundColor: "rgba(16, 185, 129, 0.12)", 
-                  border: "1px solid rgba(16, 185, 129, 0.35)" 
-                }}
-              >
+              <div className="flex items-center gap-3 px-2 py-1 shrink-0">
                 <div className="text-right">
                   <span className="text-[9px] font-bold uppercase tracking-wider text-slate-400 block">{isId ? "RATA-RATA SLA MINGGUAN (7 HARI)" : "WEEKLY SLA AVERAGE (7 DAYS)"}</span>
                   <span className="text-2xl font-extrabold font-mono" style={{ color: "#10b981" }}>{overviewAverageSla}%</span>
                 </div>
-                <div 
-                  className="w-9 h-9 rounded-xl flex items-center justify-center"
-                  style={{ 
-                    backgroundColor: "rgba(16, 185, 129, 0.2)", 
-                    border: "1px solid rgba(16, 185, 129, 0.4)",
-                    color: "#10b981"
-                  }}
-                >
-                  <Activity className="w-5 h-5" />
+                <div className="flex items-center justify-center text-emerald-500">
+                  <Activity className="w-6 h-6" />
                 </div>
               </div>
             </div>
