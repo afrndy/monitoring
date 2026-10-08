@@ -5135,7 +5135,7 @@ remoteapplicationmode:i:0
               id="lang-toggle-btn"
               onClick={handleToggleLanguage}
               className="px-2 py-1.5 text-slate-400 hover:text-white text-xs font-semibold transition-colors flex items-center gap-1.5 cursor-pointer"
-              title={currentLanguage === "id" ? "Ganti ke Bahasa Inggris (Switch to English)" : "Ganti ke Bahasa Indonesia"}
+              title={currentLanguage === "id" ? "Ganti ke Bahasa Inggris" : "Switch to Indonesian"}
             >
               <Globe className="w-3.5 h-3.5 text-indigo-400" />
               <span className="font-bold uppercase tracking-wider">{currentLanguage === "id" ? "ID" : "EN"}</span>
