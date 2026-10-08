@@ -212,5 +212,25 @@
       "autoPruneLogsDays": 90,
       "autoPruneBackupsMax": 20
     }
-  }
+  },
+  "locations": [
+    {
+      "id": "loc-dc-utama",
+      "name": "Data Center Utama",
+      "description": "Ruang Server Utama Gedung LPDB Lt. 2",
+      "createdAt": "2026-01-01T00:00:00.000Z"
+    },
+    {
+      "id": "loc-drc",
+      "name": "Disaster Recovery Center (DRC)",
+      "description": "Site DRC Backup Eksternal",
+      "createdAt": "2026-01-01T00:00:00.000Z"
+    },
+    {
+      "id": "loc-cloud",
+      "name": "Cloud Infrastructure",
+      "description": "AWS / Google Cloud / Cloud VPS Provider",
+      "createdAt": "2026-01-01T00:00:00.000Z"
+    }
+  ]
 }

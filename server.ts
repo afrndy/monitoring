@@ -492,6 +492,12 @@ function persistSettingsImmediate(settings: SystemSettings) {
   } catch (_) {}
 }
 
+const DEFAULT_LOCATIONS: ServerLocation[] = [
+  { id: "loc-dc-utama", name: "Data Center Utama", description: "Ruang Server Utama Gedung LPDB Lt. 2", createdAt: "2026-01-01T00:00:00.000Z" },
+  { id: "loc-drc", name: "Disaster Recovery Center (DRC)", description: "Site DRC Backup Eksternal", createdAt: "2026-01-01T00:00:00.000Z" },
+  { id: "loc-cloud", name: "Cloud Infrastructure", description: "AWS / Google Cloud / Cloud VPS Provider", createdAt: "2026-01-01T00:00:00.000Z" }
+];
+
 interface DBState {
   servers: Server[];
   crons: CronJob[];
@@ -543,6 +549,7 @@ function tryRecoverDataFromAnySource(parsed: DBState): boolean {
       if (sqliteData.downtimeHistory && Array.isArray(sqliteData.downtimeHistory) && sqliteData.downtimeHistory.length > 0) parsed.downtimeHistories = sqliteData.downtimeHistory as any;
       if (sqliteData.operatingSystems && Array.isArray(sqliteData.operatingSystems) && sqliteData.operatingSystems.length > 0) parsed.operatingSystems = sqliteData.operatingSystems as any;
       else if (sqliteData.osList && Array.isArray(sqliteData.osList) && sqliteData.osList.length > 0) parsed.operatingSystems = sqliteData.osList as any;
+      if (sqliteData.locations && Array.isArray(sqliteData.locations) && sqliteData.locations.length > 0) parsed.locations = sqliteData.locations as any;
       if (sqliteData.settings || (sqliteData as any).systemSettings) {
         parsed.settings = sqliteData.settings || (sqliteData as any).systemSettings;
       }
@@ -617,6 +624,9 @@ function tryRecoverDataFromAnySource(parsed: DBState): boolean {
         } else if (backupData.osList && Array.isArray(backupData.osList) && backupData.osList.length > 0) {
           parsed.operatingSystems = backupData.osList;
         }
+        if (backupData.locations && Array.isArray(backupData.locations) && backupData.locations.length > 0) {
+          parsed.locations = backupData.locations;
+        }
         if (backupData.settings || backupData.systemSettings) {
           parsed.settings = backupData.settings || backupData.systemSettings;
         }
@@ -659,6 +669,9 @@ function getDB(): DBState {
       if (!parsed.users) parsed.users = [];
       if (!parsed.operatingSystems) parsed.operatingSystems = [];
       if (!parsed.servers) parsed.servers = [];
+      if (!parsed.locations || !Array.isArray(parsed.locations)) {
+        parsed.locations = [...DEFAULT_LOCATIONS];
+      }
       
       let needsSave = false;
 
@@ -814,6 +827,8 @@ function getDB(): DBState {
       { id: "grp-1", name: "Database Cluster", description: "Cluster database PostgreSQL / MySQL", createdAt: new Date().toISOString() },
       { id: "grp-2", name: "Development", description: "Development sandbox server cluster", createdAt: new Date().toISOString() }
     ],
+    operatingSystems: [...DEFAULT_OPERATING_SYSTEMS],
+    locations: [...DEFAULT_LOCATIONS],
     downtimeHistories: [],
     settings: DEFAULT_SETTINGS
   };
@@ -3180,12 +3195,6 @@ app.delete("/api/os/:id", (req, res) => {
   saveDB(data, true);
   res.json({ success: true, deletedId: id });
 });
-
-const DEFAULT_LOCATIONS: ServerLocation[] = [
-  { id: "loc-dc-utama", name: "Data Center Utama", description: "Ruang Server Utama Gedung LPDB Lt. 2", createdAt: "2026-01-01T00:00:00.000Z" },
-  { id: "loc-drc", name: "Disaster Recovery Center (DRC)", description: "Site DRC Backup Eksternal", createdAt: "2026-01-01T00:00:00.000Z" },
-  { id: "loc-cloud", name: "Cloud Infrastructure", description: "AWS / Google Cloud / Cloud VPS Provider", createdAt: "2026-01-01T00:00:00.000Z" }
-];
 
 app.get("/api/locations", (req, res) => {
   const data = getDB();

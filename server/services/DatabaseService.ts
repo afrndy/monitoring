@@ -14,6 +14,8 @@ export interface DatabaseSchema {
   downtimeHistory: any[];
   customGroups: any[];
   osList: any[];
+  operatingSystems?: any[];
+  locations?: any[];
   systemSettings: any;
   [key: string]: any;
 }
@@ -116,6 +118,7 @@ export class DatabaseService {
         downtimeHistory: [],
         customGroups: [],
         osList: [],
+        locations: [],
         systemSettings: {}
       };
       fs.writeFileSync(this.dbPath, JSON.stringify(initial, null, 2), "utf8");
@@ -133,6 +136,7 @@ export class DatabaseService {
       customGroups: [],
       osList: [],
       operatingSystems: [],
+      locations: [],
       systemSettings: {}
     };
 
@@ -165,6 +169,10 @@ export class DatabaseService {
       result.osList = result.operatingSystems;
     } else if (result.osList && Array.isArray(result.osList) && (!result.operatingSystems || result.operatingSystems.length === 0)) {
       result.operatingSystems = result.osList;
+    }
+
+    if (!result.locations || !Array.isArray(result.locations)) {
+      result.locations = [];
     }
 
     if (result.settings && (!result.systemSettings || Object.keys(result.systemSettings).length === 0)) {
