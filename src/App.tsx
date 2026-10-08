@@ -5919,12 +5919,12 @@ remoteapplicationmode:i:0
                                 <div className="pb-3 border-b border-slate-800/80 flex items-center justify-between">
                                   <div>
                                     <h2 className="text-lg font-bold text-white flex items-center gap-2">
-                                      <Monitor className="w-5 h-5" style={{ color: "#3b82f6" }} />
+                                      <Monitor className="w-5 h-5 text-slate-900 dark:text-white" />
                                       Operating System (OS) Distribution
                                     </h2>
                                     <p className="text-xs text-slate-400 mt-0.5">Top 5 server distribution breakdown by operating system platform</p>
                                   </div>
-                                  <span className="text-xs font-mono font-bold text-blue-500">
+                                  <span className="text-xs font-mono font-bold text-slate-900 dark:text-white">
                                     Top {chartData.length} OS Types
                                   </span>
                                 </div>
@@ -5950,7 +5950,7 @@ remoteapplicationmode:i:0
                           <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 pb-4 border-b border-slate-800/80">
                             <div>
                               <h2 className="text-lg font-bold text-white flex items-center gap-2">
-                                <Activity className="w-5 h-5" style={{ color: "#10b981" }} />
+                                <Activity className="w-5 h-5 text-slate-900 dark:text-white" />
                                 {t("ov_sla_title", "Weekly SLA & Cluster Groups")}
                               </h2>
                               <p className="text-xs text-slate-400 mt-0.5">{t("ov_sla_desc", "Network availability aggregated for the last 7 days (Weekly).")}</p>
@@ -5960,9 +5960,9 @@ remoteapplicationmode:i:0
                             <div className="flex items-center gap-3 px-2 py-1 shrink-0">
                               <div className="text-right">
                                 <span className="text-[9px] font-bold uppercase tracking-wider text-slate-400 block">{t("ov_global_sla_avg", "WEEKLY SLA AVERAGE (7 DAYS)")}</span>
-                                <span className="text-2xl font-extrabold font-mono" style={{ color: "#10b981" }}>{overviewAverageSla}%</span>
+                                <span className="text-2xl font-extrabold font-mono text-slate-900 dark:text-white">{overviewAverageSla}%</span>
                               </div>
-                              <div className="flex items-center justify-center text-emerald-500">
+                              <div className="flex items-center justify-center text-slate-900 dark:text-white">
                                 <Activity className="w-6 h-6" />
                               </div>
                             </div>
