@@ -4716,21 +4716,14 @@ remoteapplicationmode:i:0
             id="nav-btn-bandwidth"
             onClick={() => navigateTab("bandwidth")}
             title={t("nav_bandwidth", "Bandwidth Speedtest")}
-            className={`w-full flex items-center ${isSidebarCollapsed ? "justify-center p-3" : "justify-between p-3"} rounded-xl transition-all font-semibold text-sm text-left ${
+            className={`w-full flex items-center ${isSidebarCollapsed ? "justify-center p-3" : "gap-3 p-3"} rounded-xl transition-all font-semibold text-sm text-left ${
               activeTab === "bandwidth" 
                 ? "bg-slate-200 dark:bg-slate-800 text-slate-900 dark:text-white font-bold" 
                 : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800/40"
             }`}
           >
-            <div className="flex items-center gap-3">
-              <Activity className={`w-4 h-4 shrink-0 ${activeTab === "bandwidth" ? "text-slate-900 dark:text-white" : "text-slate-500 dark:text-slate-400"}`} />
-              {!isSidebarCollapsed && <span>{t("nav_bandwidth", "Bandwidth Speedtest")}</span>}
-            </div>
-            {!isSidebarCollapsed && (
-              <span className="text-[9px] text-emerald-500 font-mono font-bold">
-                LIVE
-              </span>
-            )}
+            <Activity className={`w-4 h-4 shrink-0 ${activeTab === "bandwidth" ? "text-slate-900 dark:text-white" : "text-slate-500 dark:text-slate-400"}`} />
+            {!isSidebarCollapsed && <span>{t("nav_bandwidth", "Bandwidth Speedtest")}</span>}
           </button>
 
           {/* CATEGORY 5: INFRASTRUCTURE & LOGS */}
@@ -6107,7 +6100,6 @@ remoteapplicationmode:i:0
                               className="text-xs text-indigo-400 hover:text-indigo-300 font-medium flex items-center gap-1 cursor-pointer"
                             >
                               Manage All
-                              <ArrowRight className="w-3 h-3" />
                             </button>
                           )}
                         </div>
