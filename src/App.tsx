@@ -6175,16 +6175,16 @@ remoteapplicationmode:i:0
                                         }`}></span>
                                         <span className="font-bold text-white text-sm group-hover:text-indigo-300 transition-colors">{srv.name}</span>
                                         {srv.isInactive ? (
-                                          <span className="inline-flex items-center gap-1 text-[11px] font-mono font-bold text-slate-300 bg-slate-800 border border-slate-700 px-2 py-0.5 rounded-md" title="Inactive Node (Excluded from SLA)">
+                                          <span className="inline-flex items-center gap-1 text-[11px] font-mono font-bold text-slate-500 dark:text-slate-400" title="Inactive Node (Excluded from SLA)">
                                             <Power className="w-3 h-3 text-slate-400" /> INACTIVE
                                           </span>
                                         ) : srv.status === 'offline' ? (
-                                          <span className="inline-flex items-center gap-1 text-[11px] font-mono font-bold text-rose-400 bg-rose-500/15 border border-rose-500/30 px-2 py-0.5 rounded-md animate-pulse shadow-sm" title="Elapsed time since server outage">
-                                            <Clock className="w-3 h-3 text-rose-400" /> Down: <LiveDowntimeTimer startTime={srv.downSince} fallbackTime={srv.lastChecked} />
+                                          <span className="inline-flex items-center gap-1 text-[11px] font-mono font-bold text-rose-500 dark:text-rose-400 animate-pulse" title="Elapsed time since server outage">
+                                            <Clock className="w-3 h-3 text-rose-500 dark:text-rose-400" /> Down: <LiveDowntimeTimer startTime={srv.downSince} fallbackTime={srv.lastChecked} />
                                           </span>
                                         ) : srv.status === 'warning' ? (
-                                          <span className="inline-flex items-center gap-1 text-[11px] font-mono font-bold text-amber-400 bg-amber-500/15 border border-amber-500/30 px-2 py-0.5 rounded-md shadow-sm" title="Server online with active warnings">
-                                            <AlertTriangle className="w-3 h-3 text-amber-400" /> WARNING
+                                          <span className="inline-flex items-center gap-1 text-[11px] font-mono font-bold text-amber-500 dark:text-amber-400" title="Server online with active warnings">
+                                            <AlertTriangle className="w-3 h-3 text-amber-500 dark:text-amber-400" /> WARNING
                                           </span>
                                         ) : null}
                                           </div>
