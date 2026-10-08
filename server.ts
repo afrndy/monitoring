@@ -1300,7 +1300,7 @@ async function checkServerServicesHealth(srv: Server, isHostOnline: boolean, hos
     return;
   }
 
-  // If host is online, probe each non-ICMP port with a quick 500ms TCP connection probe
+  // If host is online, probe each non-ICMP port with a robust 2000ms TCP connection probe & retry to prevent false alarms
   const probePromises = srv.detectedServices.map(async (svc) => {
     if (svc.port === 0 || svc.name?.toLowerCase().includes("icmp") || svc.name?.toLowerCase().includes("ping")) {
       svc.status = isHostOnline ? "active" : "down";
@@ -1309,18 +1309,15 @@ async function checkServerServicesHealth(srv: Server, isHostOnline: boolean, hos
     }
 
     if (svc.port > 0 && svc.port <= 65535) {
-      const isPortOpen = await new Promise<boolean>((resolve) => {
-        const start = Date.now();
-        const socket = net.createConnection({ host: cleanHost, port: svc.port, timeout: 600 }, () => {
-          svc.latency = Math.max(1, Date.now() - start);
-          socket.destroy();
-          resolve(true);
-        });
-        socket.on("error", () => { socket.destroy(); resolve(false); });
-        socket.on("timeout", () => { socket.destroy(); resolve(false); });
-      });
+      // Use 2000ms timeout with automatic 1-retry on glitch
+      const lat = await checkPort(svc.port, cleanHost, 2000);
+      const isPortOpen = lat >= 0;
 
       svc.status = isPortOpen ? "active" : "down";
+      if (isPortOpen) {
+        svc.latency = Math.max(1, Math.round(lat));
+      }
+
       if (svc.port === 22 || svc.port === Number(srv.details?.sshPort) || svc.name.toLowerCase().includes("ssh")) {
         srv.is_ssh_active = isPortOpen;
       }
@@ -1981,7 +1978,7 @@ async function scanServerPorts(server: Server): Promise<Server> {
   const probePort = (portNum: number): Promise<{ port: number; name: string; category: string; latency: number; status: "active" } | null> => {
     return new Promise((resolve) => {
       const start = Date.now();
-      const socket = net.createConnection({ host: cleanHost, port: portNum, timeout: 800 }, () => {
+      const socket = net.createConnection({ host: cleanHost, port: portNum, timeout: 1500 }, () => {
         const latency = Date.now() - start;
         socket.destroy();
         const procHint = sshListeningMap.get(portNum);
