@@ -270,28 +270,25 @@ export const NtiEnviromuxDashboard: React.FC<NtiEnviromuxDashboardProps> = ({
               <button
                 type="button"
                 onClick={() => setIsCredsModalOpen(true)}
-                className="bg-slate-800 hover:bg-slate-700 text-slate-200 px-3 py-1.5 rounded-xl transition-all border border-slate-700 flex items-center gap-1.5 font-bold text-xs cursor-pointer"
+                className="text-slate-900 dark:text-white hover:text-slate-700 dark:hover:text-slate-300 transition-colors font-bold text-xs cursor-pointer"
                 title={isId ? "Atur Username & Password SSH untuk NTI (192.168.6.4)" : "Configure NTI SSH Username & Password (192.168.6.4)"}
               >
-                <Key className="w-3.5 h-3.5 text-amber-400" />
                 <span>{isId ? "Kredensial SSH" : "SSH Credentials"}</span>
               </button>
               <button
                 type="button"
                 onClick={() => handleSyncLiveNti()}
                 disabled={isSyncingLiveNti}
-                className="bg-blue-600/15 hover:bg-blue-600/25 text-blue-400 px-3.5 py-1.5 rounded-xl transition-all border border-blue-500/30 flex items-center gap-1.5 font-bold text-xs cursor-pointer active:scale-95 disabled:opacity-50"
+                className="text-slate-900 dark:text-white hover:text-slate-700 dark:hover:text-slate-300 transition-colors font-bold text-xs cursor-pointer disabled:opacity-50"
                 title={isId ? "Ambil Telemetri Sensor Real-Time Sekarang dari SSH NTI (192.168.6.4)" : "Fetch Real-Time Sensor Telemetry Now from NTI SSH (192.168.6.4)"}
               >
-                <RefreshCw className={`w-3.5 h-3.5 ${isSyncingLiveNti ? "animate-spin text-blue-400" : ""}`} />
                 <span>{isSyncingLiveNti ? (isId ? "Membaca SSH..." : "Reading SSH...") : (isId ? "Sinkron SSH Langsung" : "Sync Live SSH")}</span>
               </button>
               <button
                 onClick={() => onDeleteServer(ntiServer.id, ntiServer.name)}
-                className="bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 px-3.5 py-1.5 rounded-xl transition-all border border-rose-500/25 flex items-center gap-1.5 font-bold text-xs cursor-pointer hover:scale-105 active:scale-95"
+                className="text-rose-500 hover:text-rose-600 dark:hover:text-rose-400 transition-colors font-bold text-xs cursor-pointer"
                 title={isId ? "Hapus / Logout Server NTI" : "Remove / Logout NTI Server"}
               >
-                <LogOut className="w-3.5 h-3.5" />
                 {isId ? "Keluar" : "Logout"}
               </button>
             </div>
