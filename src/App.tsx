@@ -1934,7 +1934,7 @@ export default function App() {
     const targetName = targetSrv ? targetSrv.name : selectedLocalTargetIp;
 
     try {
-      const res = await runLocalSpeedtest(selectedLocalSourceIp, sourceName, selectedLocalTargetIp, targetName);
+      const res = await runLocalSpeedtest(selectedLocalSourceIp, sourceName, selectedLocalTargetIp, targetName, targetSrv?.id);
       setBandwidthHistory(prev => [res.result, ...prev]);
       triggerNotification("success", `LAN throughput test: ${sourceName} ➔ ${targetName} completed successfully.`);
     } catch (e: any) {

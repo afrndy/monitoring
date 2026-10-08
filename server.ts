@@ -31,6 +31,7 @@ import { HttpSyntheticService } from "./server/services/HttpSyntheticService";
 import { SecurityShieldService } from "./server/services/SecurityShieldService";
 import { SnmpService } from "./server/services/SnmpService";
 import { ZabbixService } from "./server/services/ZabbixService";
+import { BandwidthSpeedtestService } from "./server/services/BandwidthSpeedtestService";
 import helmet from "helmet";
 import { requireAuth, requireRole, optionalAuth } from "./server/middlewares/authMiddleware";
 import { terminalRateLimiter, dbQueryRateLimiter, authRateLimiter, apiGeneralRateLimiter } from "./server/middlewares/rateLimiter";
@@ -3285,44 +3286,44 @@ app.get("/api/bandwidth/interfaces", (req, res) => {
 });
 
 app.get("/api/bandwidth/history", (req, res) => res.json(getDB().bandwidthHistory || []));
-app.post("/api/bandwidth/speedtest/internet", (req, res) => {
-  const data = getDB();
-  const result = {
-    id: "bw-" + Date.now(),
-    type: "internet" as const,
-    timestamp: new Date().toISOString(),
-    downloadMbps: 95.4,
-    uploadMbps: 48.2,
-    pingMs: 12,
-    jitterMs: 1.2,
-    status: "completed" as const
-  };
-  if (!data.bandwidthHistory) data.bandwidthHistory = [];
-  data.bandwidthHistory.unshift(result);
-  saveDB(data);
-  res.json({ success: true, result });
+
+app.post("/api/bandwidth/speedtest/internet", async (req, res) => {
+  try {
+    const result = await BandwidthSpeedtestService.runInternetSpeedtest();
+    const data = getDB();
+    if (!data.bandwidthHistory) data.bandwidthHistory = [];
+    data.bandwidthHistory.unshift(result);
+    if (data.bandwidthHistory.length > 50) data.bandwidthHistory = data.bandwidthHistory.slice(0, 50);
+    saveDB(data);
+    res.json({ success: true, result });
+  } catch (err: any) {
+    res.status(500).json({ success: false, error: err.message || "Failed to run internet speedtest" });
+  }
 });
 
-app.post("/api/bandwidth/speedtest/local", (req, res) => {
-  const data = getDB();
-  const { sourceIp, sourceName, targetIp, targetName } = req.body;
-  const result = {
-    id: "bw-" + Date.now(),
-    type: "local" as const,
-    timestamp: new Date().toISOString(),
-    downloadMbps: 850.0,
-    uploadMbps: 820.0,
-    pingMs: 0.8,
-    clientIp: sourceIp || "127.0.0.1",
-    clientName: sourceName || "Localhost",
-    targetIp: targetIp || "127.0.0.1",
-    targetName: targetName || "Target Node",
-    status: "completed" as const
-  };
-  if (!data.bandwidthHistory) data.bandwidthHistory = [];
-  data.bandwidthHistory.unshift(result);
-  saveDB(data);
-  res.json({ success: true, result });
+app.post("/api/bandwidth/speedtest/local", async (req, res) => {
+  try {
+    const { sourceIp, sourceName, targetIp, targetName, serverId } = req.body;
+    let sshConfig: any = undefined;
+    if (targetIp || serverId) {
+      sshConfig = getSshConfigForTarget(serverId, undefined, undefined, targetIp);
+    }
+    const result = await BandwidthSpeedtestService.runLocalSpeedtest({
+      sourceIp,
+      sourceName,
+      targetIp,
+      targetName,
+      sshConfig
+    });
+    const data = getDB();
+    if (!data.bandwidthHistory) data.bandwidthHistory = [];
+    data.bandwidthHistory.unshift(result);
+    if (data.bandwidthHistory.length > 50) data.bandwidthHistory = data.bandwidthHistory.slice(0, 50);
+    saveDB(data);
+    res.json({ success: true, result });
+  } catch (err: any) {
+    res.status(500).json({ success: false, error: err.message || "Failed to run local speedtest" });
+  }
 });
 
 function getSshConfigForTarget(serverId?: string, username?: string, password?: string, ip?: string, port?: number) {

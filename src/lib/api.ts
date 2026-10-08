@@ -656,12 +656,13 @@ export async function runLocalSpeedtest(
   sourceIp: string,
   sourceName: string,
   targetIp: string,
-  targetName?: string
+  targetName?: string,
+  serverId?: string
 ): Promise<{ success: boolean; result: BandwidthTestResult }> {
   const res = await fetch("/api/bandwidth/speedtest/local", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ sourceIp, sourceName, targetIp, targetName })
+    body: JSON.stringify({ sourceIp, sourceName, targetIp, targetName, serverId })
   });
   if (!res.ok) {
     const err = await res.json();
