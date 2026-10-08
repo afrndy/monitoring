@@ -250,7 +250,7 @@ export const NtiEnviromuxDashboard: React.FC<NtiEnviromuxDashboardProps> = ({
                 </span>
               )}
             </div>
-            <p className="text-xs text-slate-400 mt-1 font-mono">Uptime: {isAdded && realNtiServer?.createdAt && ntiServer.status !== "offline" ? (() => { const diffMs = Math.max(0, Date.now() - new Date(realNtiServer.createdAt).getTime()); const totalMins = Math.floor(diffMs / (1000 * 60)); const days = Math.floor(totalMins / (60 * 24)); const hours = Math.floor((totalMins % (60 * 24)) / 60); const mins = totalMins % 60; return isId ? `${days} hari, ${hours} jam, ${mins} menit` : `${days} days, ${hours} hours, ${mins} mins`; })() : (isId ? "0 menit" : "0 mins")} • Protocol: SSH • NTI ENVIROMUX E-16D</p>
+            <p className="text-xs text-slate-400 mt-1 font-mono">Protocol: SSH • NTI ENVIROMUX E-16D</p>
           </div>
         </div>
 
