@@ -63,11 +63,11 @@ export const SpeedometerGauge = React.memo(function SpeedometerGauge({
     color: "#10b981",
     border: "1px solid rgba(16, 185, 129, 0.35)",
   };
-  let iconBoxStyle: React.CSSProperties = {
-    backgroundColor: "rgba(16, 185, 129, 0.15)",
-    border: "1px solid rgba(16, 185, 129, 0.3)",
+  const iconBoxStyle: React.CSSProperties = {
+    backgroundColor: "rgba(148, 163, 184, 0.12)",
+    border: "1px solid rgba(148, 163, 184, 0.25)",
   };
-  let iconColor = "#10b981";
+  const iconColor = "#94a3b8";
   let activeColor = "#10b981";
 
   if (customStatusText === "NOT CONNECTED" || customStatusText === "OFFLINE" || customStatusText === "-") {
@@ -76,11 +76,6 @@ export const SpeedometerGauge = React.memo(function SpeedometerGauge({
       color: "#94a3b8",
       border: "1px solid rgba(100, 116, 139, 0.3)",
     };
-    iconBoxStyle = {
-      backgroundColor: "rgba(100, 116, 139, 0.15)",
-      border: "1px solid rgba(100, 116, 139, 0.25)",
-    };
-    iconColor = "#94a3b8";
     activeColor = "#64748b";
   } else if (!customStatusText && thresholds?.critMax !== undefined && clampedVal >= thresholds.critMax) {
     statusText = `BAHAYA (≥${thresholds.critMax}${unit})`;
@@ -89,11 +84,6 @@ export const SpeedometerGauge = React.memo(function SpeedometerGauge({
       color: "#ef4444",
       border: "1px solid rgba(239, 68, 68, 0.4)",
     };
-    iconBoxStyle = {
-      backgroundColor: "rgba(239, 68, 68, 0.15)",
-      border: "1px solid rgba(239, 68, 68, 0.3)",
-    };
-    iconColor = "#ef4444";
     activeColor = "#ef4444";
   } else if (thresholds?.critMin !== undefined && clampedVal <= thresholds.critMin) {
     statusText = `BAHAYA (≤${thresholds.critMin}${unit})`;
@@ -102,11 +92,6 @@ export const SpeedometerGauge = React.memo(function SpeedometerGauge({
       color: "#ef4444",
       border: "1px solid rgba(239, 68, 68, 0.4)",
     };
-    iconBoxStyle = {
-      backgroundColor: "rgba(239, 68, 68, 0.15)",
-      border: "1px solid rgba(239, 68, 68, 0.3)",
-    };
-    iconColor = "#ef4444";
     activeColor = "#ef4444";
   } else if (thresholds?.warnMax !== undefined && clampedVal >= thresholds.warnMax) {
     statusText = `PERINGATAN (${thresholds.warnMax}-${thresholds.critMax || max}${unit})`;
@@ -115,11 +100,6 @@ export const SpeedometerGauge = React.memo(function SpeedometerGauge({
       color: "#f59e0b",
       border: "1px solid rgba(245, 158, 11, 0.4)",
     };
-    iconBoxStyle = {
-      backgroundColor: "rgba(245, 158, 11, 0.15)",
-      border: "1px solid rgba(245, 158, 11, 0.3)",
-    };
-    iconColor = "#f59e0b";
     activeColor = "#f59e0b";
   } else if (thresholds?.warnMin !== undefined && clampedVal <= thresholds.warnMin) {
     statusText = `PERINGATAN (≤${thresholds.warnMin}${unit})`;
@@ -128,11 +108,6 @@ export const SpeedometerGauge = React.memo(function SpeedometerGauge({
       color: "#f59e0b",
       border: "1px solid rgba(245, 158, 11, 0.4)",
     };
-    iconBoxStyle = {
-      backgroundColor: "rgba(245, 158, 11, 0.15)",
-      border: "1px solid rgba(245, 158, 11, 0.3)",
-    };
-    iconColor = "#f59e0b";
     activeColor = "#f59e0b";
   }
 

@@ -761,8 +761,12 @@ export const GuestDashboardView: React.FC<GuestDashboardViewProps> = ({
                     </div>
                     <button 
                       onClick={() => setSelectedStatus("all")}
-                      className="text-xs font-mono font-bold px-3 py-1.5 rounded-xl text-white transition-all flex items-center gap-1.5 cursor-pointer shadow-md shadow-blue-500/20 hover:brightness-110"
-                      style={{ backgroundColor: "#2563eb" }}
+                      className="text-xs font-mono font-bold px-3 py-1.5 rounded-xl transition-all flex items-center gap-1.5 cursor-pointer shadow-xs hover:brightness-105"
+                      style={{ 
+                        backgroundColor: "rgba(59, 130, 246, 0.15)", 
+                        color: "#3b82f6", 
+                        border: "1px solid rgba(59, 130, 246, 0.35)" 
+                      }}
                     >
                       <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
                       {isId ? "Detail Sensor →" : "Sensor Details →"}
