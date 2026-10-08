@@ -265,7 +265,7 @@ export const UpsPowerDashboard: React.FC<UpsPowerDashboardProps> = ({
       {/* Header Banner */}
       <div className="bg-[#141416] p-6 rounded-3xl border border-slate-800 flex flex-col md:flex-row justify-between items-start md:items-center gap-4 shadow-xl">
         <div className="flex items-center gap-3">
-          <div className="p-3.5 bg-blue-500/10 rounded-2xl text-blue-400 border border-blue-500/20">
+          <div className="p-1 text-slate-900 dark:text-white">
             <Zap className="w-7 h-7" />
           </div>
           <div>
@@ -273,13 +273,9 @@ export const UpsPowerDashboard: React.FC<UpsPowerDashboardProps> = ({
               <h2 className="text-xl font-bold text-white">
                 {activeUps?.name || (isId ? "UPS Utama & Sistem Daya Datacenter" : "Datacenter Main UPS & Power System")}
               </h2>
-              <span className={`text-xs px-2.5 py-0.5 rounded-full border font-mono font-bold flex items-center gap-1 ${
-                telemetry.upsStatus?.toLowerCase().includes("online") 
-                  ? "bg-blue-600/15 text-blue-400 border-blue-500/30" 
-                  : "bg-amber-500/20 text-amber-400 border-amber-500/30"
-              }`}>
-                <span className={`w-2 h-2 rounded-full animate-pulse ${
-                  telemetry.upsStatus?.toLowerCase().includes("online") ? "bg-blue-400" : "bg-amber-400"
+              <span className="text-xs font-mono font-bold flex items-center gap-1.5 text-slate-900 dark:text-white">
+                <span className={`w-2 h-2 rounded-full ${
+                  telemetry.upsStatus?.toLowerCase().includes("online") ? "bg-emerald-500" : "bg-amber-400 animate-pulse"
                 }`}></span>
                 {telemetry.upsStatus?.toLowerCase().includes("online") ? (isId ? "PLN AKTIF (UTILITAS NORMAL)" : "PLN ACTIVE (UTILITY NORMAL)") : (telemetry.upsStatus || "ON BATTERY").toUpperCase()}
               </span>
@@ -315,7 +311,7 @@ export const UpsPowerDashboard: React.FC<UpsPowerDashboardProps> = ({
         <div className="flex justify-between items-center pb-3 border-b border-slate-800">
           <div>
             <h3 className="text-sm font-bold text-white flex items-center gap-2">
-              <Zap className="w-4 h-4 text-blue-400" />
+              <Zap className="w-4 h-4 text-slate-900 dark:text-white" />
               {isId ? "Unit Daya UPS Terdaftar" : "Registered UPS Power Units"}
             </h3>
             <p className="text-xs text-slate-400">{isId ? "Klik baris unit UPS di bawah ini untuk memilih dan melihat telemetri SSH spesifik." : "Click a UPS unit row below to select and view specific SSH telemetry."}</p>

@@ -232,7 +232,7 @@ export const NtiEnviromuxDashboard: React.FC<NtiEnviromuxDashboardProps> = ({
       {/* Header Banner */}
       <div className="bg-[#141416] p-6 rounded-3xl border border-slate-800 flex flex-col md:flex-row justify-between items-start md:items-center gap-4 shadow-xl">
         <div className="flex items-center gap-3">
-          <div className="p-3.5 bg-blue-500/10 rounded-2xl text-blue-400 border border-blue-500/20">
+          <div className="p-1 text-slate-900 dark:text-white">
             <Thermometer className="w-7 h-7" />
           </div>
           <div>
@@ -241,24 +241,18 @@ export const NtiEnviromuxDashboard: React.FC<NtiEnviromuxDashboardProps> = ({
                 {isAdded ? ntiServer.name : (isId ? "Unit: LPDB-KUMKM Model: E-16D" : "Unit: LPDB-KUMKM Model: E-16D")}
               </h2>
               {isAdded ? (
-                <span className={`text-xs px-2.5 py-0.5 rounded-full border font-mono font-bold flex items-center gap-1 ${
-                  ntiServer.status === "online" 
-                    ? "bg-blue-600/15 text-blue-400 border-blue-500/30" 
-                    : ntiServer.status === "warning"
-                      ? "bg-amber-500/20 text-amber-400 border-amber-500/30"
-                      : "bg-rose-500/20 text-rose-400 border-rose-500/30"
-                }`}>
-                  <span className={`w-2 h-2 rounded-full animate-pulse ${
+                <span className="text-xs font-mono font-bold flex items-center gap-1.5 text-slate-900 dark:text-white">
+                  <span className={`w-2 h-2 rounded-full ${
                     ntiServer.status === "online" 
-                      ? "bg-blue-400" 
+                      ? "bg-emerald-500" 
                       : ntiServer.status === "warning"
-                        ? "bg-amber-500"
-                        : "bg-rose-500 animate-none"
+                        ? "bg-amber-500 animate-pulse"
+                        : "bg-rose-500"
                   }`}></span> 
                   {ntiServer.status.toUpperCase()} ({ntiServer.ip})
                 </span>
               ) : (
-                <span className="bg-slate-800/60 text-slate-400 text-xs px-2.5 py-0.5 rounded-full border border-slate-700 font-mono font-bold flex items-center gap-1">
+                <span className="text-xs font-mono font-bold flex items-center gap-1.5 text-slate-900 dark:text-white">
                   {isId ? "TIDAK TERHUBUNG" : "NOT CONNECTED"}
                 </span>
               )}
@@ -403,10 +397,10 @@ export const NtiEnviromuxDashboard: React.FC<NtiEnviromuxDashboardProps> = ({
       <div className="bg-[#141416] p-6 rounded-3xl border border-slate-800 flex flex-col gap-4 shadow-xl">
         <div className="flex justify-between items-center pb-3 border-b border-slate-800">
           <h3 className="text-sm font-bold text-white flex items-center gap-2">
-            <Cpu className="w-5 h-5 text-blue-400" />
+            <Cpu className="w-5 h-5 text-slate-900 dark:text-white" />
             {isId ? "Sensor Internal" : "Internal Sensors"}
           </h3>
-          <span className="text-xs font-mono text-blue-400 bg-blue-500/10 border border-blue-500/20 px-3 py-1 rounded-full font-bold">
+          <span className="text-xs font-mono text-slate-900 dark:text-white font-bold">
             {isId ? "3 Sensor Internal Aktif" : "3 Active Internal Sensors"}
           </span>
         </div>
@@ -469,10 +463,10 @@ export const NtiEnviromuxDashboard: React.FC<NtiEnviromuxDashboardProps> = ({
       <div className="bg-[#141416] p-6 rounded-3xl border border-slate-800 flex flex-col gap-4 shadow-xl">
         <div className="flex justify-between items-center pb-3 border-b border-slate-800">
           <h3 className="text-sm font-bold text-white flex items-center gap-2">
-            <Layers className="w-5 h-5 text-blue-400" />
+            <Layers className="w-5 h-5 text-slate-900 dark:text-white" />
             {isId ? "Sensor (Rak Eksternal & Deteksi Air)" : "Sensors (External Rack & Water Detection)"}
           </h3>
-          <span className="text-xs font-mono text-blue-400 bg-blue-500/10 border border-blue-500/20 px-3 py-1 rounded-full font-bold">
+          <span className="text-xs font-mono text-slate-900 dark:text-white font-bold">
             {isId ? "9 Sensor Terdaftar" : "9 Registered Sensors"}
           </span>
         </div>
@@ -613,10 +607,10 @@ export const NtiEnviromuxDashboard: React.FC<NtiEnviromuxDashboardProps> = ({
       <div className="bg-[#141416] p-6 rounded-3xl border border-slate-800 flex flex-col gap-4 shadow-xl">
         <div className="flex justify-between items-center pb-3 border-b border-slate-800">
           <h3 className="text-sm font-bold text-white flex items-center gap-2">
-            <ShieldCheck className="w-5 h-5 text-blue-400" />
+            <ShieldCheck className="w-5 h-5 text-slate-900 dark:text-white" />
             {isId ? "Input Digital (Alarm Kebakaran & PAC)" : "Digital Inputs (Fire & PAC Alarms)"}
           </h3>
-          <span className="text-xs font-mono text-blue-400 bg-blue-500/10 border border-blue-500/20 px-3 py-1 rounded-full font-bold">
+          <span className="text-xs font-mono text-slate-900 dark:text-white font-bold">
             {isId ? "3 Kanal Input" : "3 Input Channels"}
           </span>
         </div>
