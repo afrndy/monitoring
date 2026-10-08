@@ -4814,24 +4814,6 @@ remoteapplicationmode:i:0
                 </button>
 
                 <button
-                  id="nav-btn-synthetic-http"
-                  onClick={() => navigateTab("synthetic_http")}
-                  className={`w-full flex items-center justify-between px-2.5 py-2 rounded-lg text-xs font-semibold transition-all text-left cursor-pointer ${
-                    activeTab === "synthetic_http"
-                      ? "text-slate-900 dark:text-white bg-slate-200/80 dark:bg-slate-800/80 font-bold"
-                      : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800/30"
-                  }`}
-                >
-                  <div className="flex items-center gap-2">
-                    <div className={`w-1.5 h-1.5 rounded-full shrink-0 ${activeTab === "synthetic_http" ? "bg-slate-700 dark:bg-slate-300" : "bg-slate-400"}`}></div>
-                    <span>{t("nav_synthetic_http", "Synthetic HTTP Probe")}</span>
-                  </div>
-                  <span className="text-[9px] font-mono text-slate-400">
-                    API
-                  </span>
-                </button>
-
-                <button
                   id="nav-btn-db-queries"
                   onClick={() => navigateTab("db_queries")}
                   className={`w-full flex items-center justify-between px-2.5 py-2 rounded-lg text-xs font-semibold transition-all text-left cursor-pointer ${
