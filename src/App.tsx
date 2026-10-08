@@ -5686,8 +5686,7 @@ remoteapplicationmode:i:0
                                       {t("ov_health_status", "Node Health Status")}
                                     </h2>
                                   </div>
-                                  <span className="text-xs font-mono font-bold text-emerald-500 flex items-center gap-1.5">
-                                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
+                                  <span className="text-xs font-mono font-bold text-emerald-500">
                                     {totalNodes} {t("active_nodes", "Active Nodes")}
                                   </span>
                                 </div>
@@ -5812,10 +5811,9 @@ remoteapplicationmode:i:0
                                   </div>
                                   <button 
                                     onClick={() => navigateTab("nti")}
-                                    className="text-xs font-mono font-bold text-blue-500 hover:text-blue-600 dark:text-blue-400 dark:hover:text-blue-300 transition-all flex items-center gap-1.5 cursor-pointer hover:underline"
+                                    className="text-xs font-mono font-bold text-blue-500 hover:text-blue-600 dark:text-blue-400 dark:hover:text-blue-300 transition-all cursor-pointer hover:underline"
                                   >
-                                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
-                                    Sensor Details &rarr;
+                                    Sensor Details
                                   </button>
                                 </div>
 

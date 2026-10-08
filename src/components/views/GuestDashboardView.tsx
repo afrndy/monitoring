@@ -639,8 +639,7 @@ export const GuestDashboardView: React.FC<GuestDashboardViewProps> = ({
                   {isId ? "Status Kesehatan Node" : "Node Health Status"}
                 </h2>
               </div>
-              <span className="text-xs font-mono font-bold flex items-center gap-1.5 text-emerald-400">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+              <span className="text-xs font-mono font-bold text-emerald-400">
                 {totalNodes} {isId ? "Node Aktif" : "Active Nodes"}
               </span>
             </div>
@@ -753,7 +752,7 @@ export const GuestDashboardView: React.FC<GuestDashboardViewProps> = ({
                       onClick={() => setSelectedStatus("all")}
                       className="text-xs font-semibold text-blue-400 hover:text-blue-300 hover:underline flex items-center gap-1 cursor-pointer transition-colors"
                     >
-                      <span>{isId ? "Detail Sensor →" : "Sensor Details →"}</span>
+                      <span>{isId ? "Detail Sensor" : "Sensor Details"}</span>
                     </button>
                   </div>
 
