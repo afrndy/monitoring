@@ -4464,6 +4464,9 @@ remoteapplicationmode:i:0
         currentUser={currentUser}
         onLogout={handleLogout}
         currentLanguage={currentLanguage}
+        theme={theme}
+        downtimeHistories={downtimeHistories}
+        systemSettings={systemSettings}
       />
     );
   }
@@ -7872,6 +7875,9 @@ remoteapplicationmode:i:0
                 currentUser={currentUser || { id: "guest", name: "Public Guest", username: "guest", email: "guest@public", role: "guest", jabatan: "staf", createdAt: "" }}
                 onLogout={() => setActiveTab("overview")}
                 currentLanguage={currentLanguage}
+                theme={theme}
+                downtimeHistories={downtimeHistories}
+                systemSettings={systemSettings}
               />
             )}
 

@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from "react";
+import React, { useState, useMemo, useCallback } from "react";
 import { Server, AppUser } from "../../types";
 import { 
   isServerInactive, 
@@ -12,20 +12,9 @@ import {
   matchServerSearch 
 } from "../common/ServerHelpers";
 import { SpeedometerGauge } from "../common/SpeedometerGauge";
+import { MultipleRadialBarChart } from "../common/MultipleRadialBarChart";
+import { CustomAngleCircleChart } from "../common/CustomAngleCircleChart";
 import { ZabbixLogo } from "../common/ZabbixLogo";
-import {
-  ResponsiveContainer,
-  PieChart,
-  Pie,
-  Cell,
-  Tooltip,
-  BarChart,
-  Bar,
-  XAxis,
-  YAxis,
-  CartesianGrid,
-  LabelList
-} from "recharts";
 import {
   Moon,
   Sun,
@@ -46,7 +35,8 @@ import {
   Lock,
   Cpu,
   HardDrive,
-  Radio
+  Radio,
+  Layers
 } from "lucide-react";
 import { useLanguage } from "../../i18n";
 
@@ -55,12 +45,18 @@ export interface GuestDashboardViewProps {
   currentUser?: AppUser | null;
   onLogout: () => void;
   currentLanguage?: string;
+  theme?: "dark" | "light";
+  downtimeHistories?: any[];
+  systemSettings?: any;
 }
 
 export const GuestDashboardView: React.FC<GuestDashboardViewProps> = ({
   servers,
   onLogout,
-  currentLanguage
+  currentLanguage,
+  theme: propTheme,
+  downtimeHistories = [],
+  systemSettings
 }) => {
   const { language } = useLanguage();
   const activeLang = currentLanguage || language;
@@ -73,6 +69,7 @@ export const GuestDashboardView: React.FC<GuestDashboardViewProps> = ({
   const [heatmapHoverData, setHeatmapHoverData] = useState<{ server: Server; x: number; y: number } | null>(null);
 
   const [guestTheme, setGuestTheme] = useState<"dark" | "light">(() => {
+    if (propTheme) return propTheme;
     try {
       const saved = localStorage.getItem("app_theme");
       if (saved === "light" || saved === "dark") return saved;
@@ -81,6 +78,8 @@ export const GuestDashboardView: React.FC<GuestDashboardViewProps> = ({
       return "dark";
     }
   });
+
+  const activeTheme = propTheme || guestTheme;
 
   const toggleGuestTheme = () => {
     setGuestTheme(prev => {
@@ -99,9 +98,158 @@ export const GuestDashboardView: React.FC<GuestDashboardViewProps> = ({
     });
   };
 
-  // Statistics for Laypeople Summary (excluding NTI & UPS hardware)
-  const totalServers = servers.filter(s => !isServerInactive(s) && !isUpsServer(s) && !isNtiServer(s)).length;
-  const offlineCount = servers.filter(s => !isServerInactive(s) && checkServerOrServiceIssue(s) && !isUpsServer(s) && !isNtiServer(s)).length;
+  // Overview servers excluding inactive nodes, NTI hardware, and UPS hardware
+  const overviewServers = useMemo(() => {
+    return servers.filter(s => !isServerInactive(s) && !isUpsServer(s) && !isNtiServer(s));
+  }, [servers]);
+
+  // Weekly SLA calculation helper matching Overview
+  const getWeeklyServerSla = useCallback((server: Server) => {
+    const WEEK_MINUTES = 7 * 24 * 60; // 10,080 minutes
+    const now = Date.now();
+    const startRange = now - 7 * 24 * 60 * 60 * 1000;
+    const endRange = now;
+
+    let historyMins = 0;
+    (downtimeHistories || []).forEach(dh => {
+      if (dh.serverId === server.id || dh.ip === server.ip) {
+        const dhStart = new Date(dh.startTime).getTime();
+        const dhEnd = dh.endTime ? new Date(dh.endTime).getTime() : now;
+        if (!isNaN(dhStart) && !isNaN(dhEnd) && dhStart <= endRange && dhEnd >= startRange) {
+          const overlapStart = Math.max(startRange, dhStart);
+          const overlapEnd = Math.min(endRange, dhEnd);
+          const overlapMs = Math.max(0, overlapEnd - overlapStart);
+          historyMins += Math.round(overlapMs / 60000);
+        }
+      }
+    });
+
+    let ongoingMins = 0;
+    if (server.downSince && (server.status === 'offline' || server.status === 'warning')) {
+      const hasOngoingHistory = (downtimeHistories || []).some(
+        dh => (dh.serverId === server.id || dh.ip === server.ip) && dh.status === 'ongoing'
+      );
+      if (!hasOngoingHistory) {
+        const downStart = new Date(server.downSince).getTime();
+        if (!isNaN(downStart) && downStart <= endRange && now >= startRange) {
+          const overlapStart = Math.max(startRange, downStart);
+          const overlapEnd = Math.min(endRange, now);
+          ongoingMins = Math.max(0, Math.round((overlapEnd - overlapStart) / 60000));
+        }
+      }
+    }
+
+    const totalCalculatedMins = historyMins + ongoingMins;
+
+    if (totalCalculatedMins > 0) {
+      const weeklySla = Math.max(0, Math.min(100, ((WEEK_MINUTES - totalCalculatedMins) / WEEK_MINUTES) * 100));
+      return parseFloat(weeklySla.toFixed(2));
+    }
+
+    if (server.sla !== undefined && server.sla < 100 && (server.status === 'offline' || server.status === 'warning')) {
+      return server.sla;
+    }
+
+    return 100.00;
+  }, [downtimeHistories]);
+
+  const overviewAverageSla = useMemo(() => {
+    if (overviewServers.length === 0) return "100.00";
+    const sum = overviewServers.reduce((acc, s) => acc + getWeeklyServerSla(s), 0);
+    return (sum / overviewServers.length).toFixed(2);
+  }, [overviewServers, getWeeklyServerSla]);
+
+  // Statistics for Laypeople Summary
+  const totalNodes = overviewServers.length;
+  const normalNodes = overviewServers.filter(s => !isServerInactive(s) && !isServerDown(s) && !isServerWarning(s)).length;
+  const warningNodes = overviewServers.filter(s => !isServerInactive(s) && isServerWarning(s)).length;
+  const downNodes = overviewServers.filter(s => !isServerInactive(s) && isServerDown(s)).length;
+
+  const normalPct = totalNodes > 0 ? parseFloat(((normalNodes / totalNodes) * 100).toFixed(1)) : 100;
+  const warningPct = totalNodes > 0 ? parseFloat(((warningNodes / totalNodes) * 100).toFixed(1)) : 0;
+  const downPct = totalNodes > 0 ? parseFloat(((downNodes / totalNodes) * 100).toFixed(1)) : 0;
+
+  const pieData = [
+    { name: isId ? "Sehat" : "Healthy", value: normalNodes, pct: normalPct, color: "#10b981" },
+    { name: isId ? "Peringatan" : "Warning", value: warningNodes, pct: warningPct, color: "#f59e0b" },
+    { name: isId ? "Down" : "Down", value: downNodes, pct: downPct, color: "#f43f5e" }
+  ];
+
+  // Cluster Groups SLA Report
+  const clusterGroupsSla = useMemo(() => {
+    const groupMap: { [key: string]: Server[] } = {};
+    overviewServers.forEach(s => {
+      const g = s.group || (isId ? "Tanpa Grup" : "General");
+      if (!groupMap[g]) groupMap[g] = [];
+      groupMap[g].push(s);
+    });
+
+    return Object.entries(groupMap).map(([groupName, groupServers]) => {
+      const grpAverageSla = groupServers.length > 0
+        ? (groupServers.reduce((acc, s) => acc + getWeeklyServerSla(s), 0) / groupServers.length).toFixed(2)
+        : "100.00";
+      return {
+        groupName,
+        count: groupServers.length,
+        averageSla: grpAverageSla
+      };
+    }).sort((a, b) => b.count - a.count);
+  }, [overviewServers, getWeeklyServerSla, isId]);
+
+  // OS Distribution calculation (Top 5)
+  const osChartData = useMemo(() => {
+    const activeList = overviewServers.filter(s => !isServerInactive(s) && !isUpsServer(s) && !isNtiServer(s));
+    const counts: { [key: string]: number } = {};
+
+    activeList.forEach(s => {
+      const osRaw = (s.operatingSystem || "").trim();
+      if (!osRaw || osRaw === "-" || osRaw.toLowerCase() === "tanpa os" || osRaw.toLowerCase() === "n/a" || osRaw.toLowerCase() === "none") {
+        return;
+      }
+      const osLower = osRaw.toLowerCase();
+
+      let key = osRaw;
+      if (osLower.includes("ubuntu")) key = "Ubuntu Server";
+      else if (osLower.includes("windows")) key = "Windows Server";
+      else if (osLower.includes("esxi") || osLower.includes("vmware") || osLower.includes("vmwawre")) key = "VMware ESXi";
+      else if (osLower.includes("fedora")) key = "Fedora";
+      else if (osLower.includes("absen")) key = "Biometric Attendance";
+      else if (osLower.includes("nas")) key = "NAS";
+      else if (osLower.includes("nutanix")) key = "Nutanix AHV";
+      else if (osLower.includes("centos")) key = "CentOS";
+      else if (osLower.includes("debian")) key = "Debian";
+      else if (osLower.includes("redhat") || osLower.includes("rhel")) key = "RedHat Enterprise";
+      else if (osLower.includes("linux")) key = "Linux";
+
+      counts[key] = (counts[key] || 0) + 1;
+    });
+
+    const totalWithOs = Object.values(counts).reduce((a, b) => a + b, 0);
+    const total = totalWithOs || 1;
+    const osPalette = ["#4338ca", "#0ea5e9", "#f59e0b", "#10b981", "#ec4899"];
+
+    const getOsColor = (name: string, index: number) => {
+      const lower = name.toLowerCase();
+      if (lower.includes("ubuntu")) return "#4338ca";
+      if (lower.includes("esxi") || lower.includes("vmware") || lower.includes("vmwawre")) return "#0ea5e9";
+      if (lower.includes("windows")) return "#f59e0b";
+      if (lower.includes("linux") || lower.includes("debian")) return "#10b981";
+      if (lower.includes("centos") || lower.includes("redhat")) return "#ec4899";
+      return osPalette[index % osPalette.length];
+    };
+
+    const data = Object.entries(counts)
+      .map(([osName, count], idx) => ({
+        osName,
+        count,
+        pct: parseFloat(((count / total) * 100).toFixed(1)),
+        fill: getOsColor(osName, idx)
+      }))
+      .sort((a, b) => b.count - a.count)
+      .slice(0, 5);
+
+    return { data, totalWithOs };
+  }, [overviewServers]);
 
   // Filtered servers list
   const filteredServers = useMemo(() => {
@@ -217,16 +365,16 @@ export const GuestDashboardView: React.FC<GuestDashboardViewProps> = ({
 
       {/* MAIN CONTAINER */}
       <main className="flex-1 w-full px-4 md:px-8 py-4 space-y-6">
-        {/* SUMMARY STATS GRID */}
+        {/* SUMMARY STATS GRID (MATCHING OVERVIEW TAB) */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           <div className="bg-[#141416] p-5 rounded-2xl border border-slate-800 flex items-center justify-between shadow-xl shadow-black/40">
             <div>
-              <p className="text-xs font-semibold text-slate-400 uppercase tracking-wider">{isId ? "Node Aktif" : "Active Nodes"}</p>
-              <p className="text-2xl font-black text-white mt-1">{totalServers} <span className="text-xs font-normal text-slate-400">Node</span></p>
-              <p className="text-[10px] text-slate-500 mt-1">{isId ? "Terhubung dalam jaringan monitoring" : "Connected in monitoring network"}</p>
+              <p className="text-xs font-semibold text-slate-400 uppercase tracking-wider">{isId ? "TOTAL NODE AKTIF" : "TOTAL ACTIVE NODES"}</p>
+              <p className="text-2xl font-black text-white mt-1">{totalNodes} <span className="text-xs font-normal text-slate-400">Servers</span></p>
+              <p className="text-[10px] text-slate-500 mt-1">{isId ? "Terhubung ke jaringan monitoring" : "Connected to the network"}</p>
             </div>
-            <div className="w-11 h-11 bg-blue-500/10 rounded-xl flex items-center justify-center border border-blue-500/20 text-blue-400">
-              <ServerIcon className="w-5.5 h-5.5" />
+            <div className="w-11 h-11 rounded-xl flex items-center justify-center shadow-lg shadow-blue-500/25 shrink-0" style={{ backgroundColor: "#2563eb", color: "#ffffff" }}>
+              <Layers className="w-5.5 h-5.5 text-white" />
             </div>
           </div>
 
@@ -235,16 +383,16 @@ export const GuestDashboardView: React.FC<GuestDashboardViewProps> = ({
             className="bg-[#141416] p-5 rounded-2xl border border-slate-800/80 hover:border-rose-500/40 flex items-center justify-between shadow-xl shadow-black/40 transition-all cursor-pointer group"
           >
             <div className="space-y-1">
-              <p className="text-xs font-semibold text-slate-400 uppercase tracking-wider">{isId ? "STATUS OFFLINE" : "OFFLINE STATUS"}</p>
+              <p className="text-xs font-semibold text-slate-400 uppercase tracking-wider">{isId ? "STATUS DOWN" : "DOWN STATUS"}</p>
               <div className="flex items-center gap-3">
                 <p className="text-2xl font-black text-rose-400">
-                  {servers.filter(s => !isServerInactive(s) && isServerDown(s)).length} <span className="text-xs font-normal text-slate-400">Node</span>
+                  {downNodes} <span className="text-xs font-normal text-slate-400">Servers</span>
                 </p>
               </div>
-              <p className="text-[10px] text-slate-500">{isId ? "Mengalami kendala koneksi atau kegagalan daemon" : "Experiencing connection or daemon outages"}</p>
+              <p className="text-[10px] text-slate-500">{isId ? "Mengalami kehilangan jaringan atau layanan mati" : "Experiencing network loss or service outages"}</p>
             </div>
-            <div className="w-11 h-11 bg-rose-500/10 rounded-xl flex items-center justify-center border border-rose-500/20 text-rose-400 group-hover:scale-105 transition-transform">
-              <XCircle className="w-5.5 h-5.5" />
+            <div className="w-11 h-11 rounded-xl flex items-center justify-center shadow-lg shadow-rose-500/25 shrink-0 group-hover:scale-105 transition-transform" style={{ backgroundColor: "#ef4444", color: "#ffffff" }}>
+              <XCircle className="w-5.5 h-5.5 text-white" />
             </div>
           </div>
 
@@ -255,12 +403,12 @@ export const GuestDashboardView: React.FC<GuestDashboardViewProps> = ({
             <div>
               <p className="text-xs font-semibold text-slate-400 uppercase tracking-wider">{isId ? "STATUS PERINGATAN" : "WARNING STATUS"}</p>
               <p className="text-2xl font-black text-amber-400 mt-1">
-                {servers.filter(s => !isServerInactive(s) && isServerWarning(s)).length} <span className="text-xs font-normal text-slate-400">Node</span>
+                {warningNodes} <span className="text-xs font-normal text-slate-400">Servers</span>
               </p>
-              <p className="text-[10px] text-slate-500 mt-1">{isId ? "Peringatan latensi tinggi atau beban berat" : "High latency or heavy load warning"}</p>
+              <p className="text-[10px] text-slate-500 mt-1">{isId ? "Latensi tinggi atau utilisasi beban tinggi" : "High latency or heavy resource utilization"}</p>
             </div>
-            <div className="w-11 h-11 bg-amber-500/10 rounded-xl flex items-center justify-center border border-amber-500/20 text-amber-400 group-hover:scale-105 transition-transform">
-              <AlertTriangle className="w-5.5 h-5.5" />
+            <div className="w-11 h-11 rounded-xl flex items-center justify-center shadow-lg shadow-amber-500/25 shrink-0 group-hover:scale-105 transition-transform" style={{ backgroundColor: "#f59e0b", color: "#ffffff" }}>
+              <AlertTriangle className="w-5.5 h-5.5 text-white" />
             </div>
           </div>
 
@@ -269,31 +417,31 @@ export const GuestDashboardView: React.FC<GuestDashboardViewProps> = ({
             className="bg-[#141416] p-5 rounded-2xl border border-slate-800/80 hover:border-emerald-500/40 flex items-center justify-between shadow-xl shadow-black/40 transition-all cursor-pointer group"
           >
             <div>
-              <p className="text-xs font-semibold text-slate-400 uppercase tracking-wider">{isId ? "STATUS OPERASIONAL SEHAT" : "HEALTHY OPERATIONAL STATUS"}</p>
+              <p className="text-xs font-semibold text-slate-400 uppercase tracking-wider">{isId ? "STATUS SEHAT (NORMAL)" : "HEALTHY (NORMAL)"}</p>
               <p className="text-2xl font-black text-emerald-400 mt-1">
-                {servers.filter(s => !isServerInactive(s) && !isServerDown(s) && !isServerWarning(s)).length} <span className="text-xs font-normal text-slate-400">Node</span>
+                {normalNodes} <span className="text-xs font-normal text-slate-400">Servers</span>
               </p>
-              <p className="text-[10px] text-slate-500 mt-1">{isId ? "Beroperasi lancar dalam batas ambang" : "Operating smoothly within thresholds"}</p>
+              <p className="text-[10px] text-slate-500 mt-1">{isId ? "Beroperasi normal tanpa masalah" : "Operating nominally without issues"}</p>
             </div>
-            <div className="w-11 h-11 bg-emerald-500/10 rounded-xl flex items-center justify-center border border-emerald-500/20 text-emerald-400 group-hover:scale-105 transition-transform">
-              <CheckCircle className="w-5.5 h-5.5" />
+            <div className="w-11 h-11 rounded-xl flex items-center justify-center shadow-lg shadow-emerald-500/25 shrink-0" style={{ backgroundColor: "#10b981", color: "#ffffff" }}>
+              <CheckCircle className="w-5.5 h-5.5 text-white" />
             </div>
           </div>
         </div>
 
-        {/* COMBINED HEATMAP MATRIX & PIE CHART CARD STATUS COMPARISON */}
+        {/* COMBINED HEATMAP MATRIX, MULTIPLE RADIALBAR HEALTH STATUS & NTI TELEMETRY */}
         <div className="flex flex-col lg:flex-row gap-6 items-stretch w-full">
           {/* 1. SERVER STATUS HEATMAP MATRIX */}
           <section className="w-full lg:w-[370px] shrink-0 bg-[#141416] rounded-3xl border border-slate-800/80 p-5 flex flex-col gap-3 shadow-xl shadow-black/40 h-full">
             <div className="pb-3 border-b border-slate-800/80 flex items-center justify-between">
               <h2 className="text-lg font-bold text-white flex items-center gap-2">
-                <LayoutGrid className="w-5 h-5 text-blue-400" />
-                {isId ? "Heatmap Status Node Real-time" : "Real-time Node Status Heatmap"}
+                <LayoutGrid className="w-5 h-5 text-indigo-400" />
+                {isId ? "Heatmap Status Server Real-time" : "Real-time Server Status Heatmap"}
               </h2>
             </div>
 
             {(() => {
-              const activeHeatmapServers = servers
+              const activeHeatmapServers = overviewServers
                 .filter(s => !isServerInactive(s))
                 .slice()
                 .sort((a, b) => {
@@ -332,6 +480,16 @@ export const GuestDashboardView: React.FC<GuestDashboardViewProps> = ({
                           onMouseEnter={(e) => setHeatmapHoverData({ server: srv, x: e.clientX, y: e.clientY })}
                           onMouseMove={(e) => setHeatmapHoverData(prev => prev ? { ...prev, x: e.clientX, y: e.clientY } : { server: srv, x: e.clientX, y: e.clientY })}
                           onMouseLeave={() => setHeatmapHoverData(null)}
+                          onClick={() => {
+                            if (isDown) {
+                              setSelectedStatus("bermasalah");
+                            } else if (hasPortIssue || isWarn) {
+                              setSelectedStatus("peringatan");
+                            } else {
+                              setSelectedStatus("online");
+                            }
+                            setSearchQuery(srv.ip);
+                          }}
                           style={bgStyle}
                           className={`relative w-full h-full ${roundedClass} border cursor-pointer transition-all duration-150 hover:scale-110 hover:z-20 hover:brightness-125 shadow-xs flex items-center justify-center ${
                             isDown
@@ -356,16 +514,8 @@ export const GuestDashboardView: React.FC<GuestDashboardViewProps> = ({
               const isDown = isServerDown(srv);
               const isWarn = isServerWarning(srv);
               const warnInfo = getServerWarningDetails(srv, isId);
-              const isLight = guestTheme === 'light';
-              const protocolName = srv.monitoringType === "zabbix" || srv.monitoringType === "zabbix_agent" 
-                ? "Zabbix Agent"
-                : srv.monitoringType === "snmp"
-                ? "SNMP Traps"
-                : srv.monitoringType === "nti"
-                ? "NTI Sensor"
-                : srv.monitoringType === "ups"
-                ? "UPS Monitor"
-                : "ICMP Ping";
+              const isLight = activeTheme === 'light';
+              const weeklySla = getWeeklyServerSla(srv);
 
               return (
                 <div
@@ -406,7 +556,7 @@ export const GuestDashboardView: React.FC<GuestDashboardViewProps> = ({
                       </span>
                     </div>
 
-                    {/* Warning / Down / Healthy Reason Detail (Full Detailed Status Body) */}
+                    {/* Warning / Down / Healthy Reason Detail */}
                     {isDown ? (
                       <div className={`p-3 rounded-xl border text-xs flex flex-col gap-1.5 ${
                         isLight ? "bg-rose-50 border-rose-200 text-rose-800" : "bg-rose-500/10 border-rose-500/30 text-rose-300"
@@ -461,8 +611,8 @@ export const GuestDashboardView: React.FC<GuestDashboardViewProps> = ({
                         </span>
                         <p className="text-[11px] font-medium leading-relaxed pl-1">
                           {isId 
-                            ? `Semua koneksi dan layanan berjalan optimal tanpa kendala (Latensi: ${srv.latency || 0}ms, SLA: ${srv.sla !== undefined ? srv.sla : 100}%).` 
-                            : `All network connections and services are running nominally (Latency: ${srv.latency || 0}ms, SLA: ${srv.sla !== undefined ? srv.sla : 100}%).`}
+                            ? `Semua koneksi dan layanan berjalan optimal tanpa kendala (Latensi: ${srv.latency || 0}ms, SLA: ${weeklySla}%).` 
+                            : `All network connections and services are running nominally (Latency: ${srv.latency || 0}ms, SLA: ${weeklySla}%).`}
                         </p>
                       </div>
                     )}
@@ -472,7 +622,7 @@ export const GuestDashboardView: React.FC<GuestDashboardViewProps> = ({
                       isLight ? "border-slate-200/80 text-slate-500" : "border-slate-800/80 text-slate-400"
                     }`}>
                       <span className="w-1.5 h-1.5 rounded-full bg-blue-500 animate-pulse"></span>
-                      <span>{isId ? "Status terpantau real-time" : "Monitored in real-time"}</span>
+                      <span>{isId ? "Klik untuk melihat filter node" : "Click to filter server"}</span>
                     </div>
                   </div>
                 </div>
@@ -480,201 +630,142 @@ export const GuestDashboardView: React.FC<GuestDashboardViewProps> = ({
             })()}
           </section>
 
-          {/* 2. PIE CHART CARD STATUS COMPARISON */}
+          {/* 2. MULTIPLE RADIALBAR CHART CARD STATUS COMPARISON (MATCHING OVERVIEW TAB) */}
           <section className="w-full lg:w-[390px] shrink-0 bg-[#141416] rounded-3xl border border-slate-800/80 p-6 flex flex-col justify-between gap-4 shadow-xl shadow-black/40">
-            {(() => {
-              const totalNodes = servers.length;
-              const normalNodes = servers.filter(s => !isServerInactive(s) && !isServerDown(s) && !isServerWarning(s)).length;
-              const warningNodes = servers.filter(s => !isServerInactive(s) && isServerWarning(s)).length;
-              const downNodes = servers.filter(s => !isServerInactive(s) && isServerDown(s)).length;
-              
-              const normalPct = totalNodes > 0 ? parseFloat(((normalNodes / totalNodes) * 100).toFixed(1)) : 100;
-              const warningPct = totalNodes > 0 ? parseFloat(((warningNodes / totalNodes) * 100).toFixed(1)) : 0;
-              const downPct = totalNodes > 0 ? parseFloat(((downNodes / totalNodes) * 100).toFixed(1)) : 0;
+            <div className="pb-3 border-b border-slate-800/80 flex items-center justify-between">
+              <div>
+                <h2 className="text-lg font-bold text-white flex items-center gap-2">
+                  <PieChartIcon className="w-5 h-5 text-emerald-400" />
+                  {isId ? "Status Kesehatan Node" : "Node Health Status"}
+                </h2>
+              </div>
+              <span 
+                className="text-xs font-mono font-bold px-2.5 py-1 rounded-xl flex items-center gap-1.5"
+                style={{ 
+                  backgroundColor: "rgba(16, 185, 129, 0.15)", 
+                  color: "#10b981", 
+                  border: "1px solid rgba(16, 185, 129, 0.35)" 
+                }}
+              >
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+                {totalNodes} {isId ? "Node Aktif" : "Active Nodes"}
+              </span>
+            </div>
 
-              const pieData = [
-                { name: isId ? "Node Sehat" : "Healthy Nodes", value: normalNodes, pct: normalPct, color: "#10b981" },
-                { name: isId ? "Node Peringatan" : "Warning Nodes", value: warningNodes, pct: warningPct, color: "#f59e0b" },
-                { name: isId ? "Node Mati" : "Offline Nodes", value: downNodes, pct: downPct, color: "#f43f5e" }
-              ].filter(item => item.value > 0 || totalNodes === 0);
+            {/* Body: Top Multiple Radialbar Chart, Bottom Horizontal Legends */}
+            <div className="flex flex-col items-center justify-between gap-3 flex-1 my-auto pt-1 w-full">
+              {/* Center: Multiple Radialbar Chart Display */}
+              <div className="h-[175px] w-full flex items-center justify-center select-none my-auto">
+                <MultipleRadialBarChart
+                  data={pieData}
+                  totalNodes={totalNodes}
+                  overallHealthPct={normalPct}
+                  theme={activeTheme}
+                  size={185}
+                  onSliceClick={(entry) => {
+                    if (entry.name.toLowerCase().includes("down")) {
+                      setSelectedStatus("bermasalah");
+                    } else if (entry.name.toLowerCase().includes("warn") || entry.name.toLowerCase().includes("peringatan")) {
+                      setSelectedStatus("peringatan");
+                    } else {
+                      setSelectedStatus("online");
+                    }
+                  }}
+                />
+              </div>
 
-              const chartData = pieData.length > 0 ? pieData : [{ name: isId ? "Node Sehat" : "Healthy Nodes", value: 1, pct: 100, color: "#10b981" }];
-
-              return (
-                <>
-                  <div className="pb-3 border-b border-slate-800/80 flex items-center justify-between">
-                    <div>
-                      <h2 className="text-lg font-bold text-white flex items-center gap-2">
-                        <PieChartIcon className="w-5 h-5 text-blue-400" />
-                        {isId ? "Status Kesehatan Node" : "Node Health Status"}
-                      </h2>
+              {/* Bottom: Horizontal Row Legends (Healthy, Warning, Down) */}
+              <div className="grid grid-cols-3 gap-2 w-full pt-1">
+                {/* Legend 1: Normal */}
+                <div 
+                  onClick={() => setSelectedStatus("online")}
+                  className="p-2 rounded-xl flex flex-col justify-between transition-all cursor-pointer group shadow-sm hover:shadow-emerald-500/20"
+                  style={{ backgroundColor: "rgba(16, 185, 129, 0.12)", border: "1px solid rgba(16, 185, 129, 0.3)" }}
+                  title={isId ? "Filter node normal" : "Filter normal status nodes"}
+                >
+                  <div className="flex items-center justify-between gap-1">
+                    <div className="flex items-center gap-1 min-w-0">
+                      <div className="w-2 h-2 rounded-full shrink-0 shadow-sm shadow-emerald-500/50 group-hover:scale-125 transition-transform" style={{ backgroundColor: "#10b981" }}></div>
+                      <p className="text-[9px] text-slate-400 font-bold uppercase truncate">Healthy</p>
                     </div>
-                    <span className="text-xs font-mono font-bold px-2.5 py-1 rounded-xl bg-blue-500/10 text-blue-300 border border-blue-500/20">
-                      {totalNodes} {isId ? "Node Aktif" : "Active Nodes"}
+                    <span className="text-[10px] font-mono font-black px-1 py-0.2 rounded" style={{ color: "#10b981", backgroundColor: "rgba(16, 185, 129, 0.25)" }}>
+                      {normalPct}%
                     </span>
                   </div>
+                  <p className="text-xs font-mono font-bold mt-1 text-center" style={{ color: "#10b981" }}>
+                    {normalNodes} Nodes
+                  </p>
+                </div>
 
-                  <div className="flex flex-col sm:flex-row items-center justify-between gap-3 flex-1 my-auto pt-2">
-                    <div className="flex flex-col gap-2 w-full sm:w-[160px] shrink-0">
-                      <div 
-                        onClick={() => setSelectedStatus("online")}
-                        className="p-2 rounded-xl flex items-center justify-between bg-emerald-500/10 border border-emerald-500/20 hover:bg-emerald-500/25 hover:border-emerald-500/40 transition-all cursor-pointer group shadow-sm hover:shadow-emerald-500/10"
-                        title={isId ? "Filter node sehat" : "Filter healthy nodes"}
-                      >
-                        <div className="flex items-center gap-1.5 min-w-0">
-                          <div className="w-2 h-2 rounded-full bg-emerald-500 shrink-0 shadow-sm shadow-emerald-500/50 group-hover:scale-125 transition-transform"></div>
-                          <div className="min-w-0">
-                            <p className="text-[9px] text-slate-400 font-bold uppercase truncate">Normal</p>
-                            <p className="text-xs font-mono font-bold text-emerald-300">
-                              {normalNodes} Nodes
-                            </p>
-                          </div>
-                        </div>
-                        <span className="text-[10px] font-mono font-black text-emerald-400 bg-emerald-500/20 px-1.5 py-0.5 rounded border border-emerald-500/30 group-hover:bg-emerald-500/30 transition-colors">
-                          {normalPct}%
-                        </span>
-                      </div>
-
-                      <div 
-                        onClick={() => setSelectedStatus("peringatan")}
-                        className="p-2 rounded-xl flex items-center justify-between bg-amber-500/10 border border-amber-500/20 hover:bg-amber-500/25 hover:border-amber-500/40 transition-all cursor-pointer group shadow-sm hover:shadow-amber-500/10"
-                        title={isId ? "Filter node peringatan" : "Filter warning nodes"}
-                      >
-                        <div className="flex items-center gap-1.5 min-w-0">
-                          <div className="w-2 h-2 rounded-full bg-amber-500 shrink-0 shadow-sm shadow-amber-500/50 group-hover:scale-125 transition-transform"></div>
-                          <div className="min-w-0">
-                            <p className="text-[9px] text-slate-400 font-bold uppercase truncate">{isId ? "Peringatan" : "Warning"}</p>
-                            <p className="text-xs font-mono font-bold text-amber-300">
-                              {warningNodes} Nodes
-                            </p>
-                          </div>
-                        </div>
-                        <span className="text-[10px] font-mono font-black text-amber-400 bg-amber-500/20 px-1.5 py-0.5 rounded border border-amber-500/30 group-hover:bg-amber-500/30 transition-colors">
-                          {warningPct}%
-                        </span>
-                      </div>
-
-                      <div 
-                        onClick={() => setSelectedStatus("bermasalah")}
-                        className="p-2 rounded-xl flex items-center justify-between bg-rose-500/10 border border-rose-500/20 hover:bg-rose-500/25 hover:border-rose-500/40 transition-all cursor-pointer group shadow-sm hover:shadow-rose-500/10"
-                        title={isId ? "Filter node offline" : "Filter offline nodes"}
-                      >
-                        <div className="flex items-center gap-1.5 min-w-0">
-                          <div className="w-2 h-2 rounded-full bg-rose-500 shrink-0 shadow-sm shadow-rose-500/50 group-hover:scale-125 transition-transform"></div>
-                          <div className="min-w-0">
-                            <p className="text-[9px] text-slate-400 font-bold uppercase truncate">{isId ? "Mati" : "Down"}</p>
-                            <p className="text-xs font-mono font-bold text-rose-300">
-                              {downNodes} Nodes
-                            </p>
-                          </div>
-                        </div>
-                        <span className="text-[10px] font-mono font-black text-rose-400 bg-rose-500/20 px-1.5 py-0.5 rounded border border-rose-500/30 group-hover:bg-rose-500/30 transition-colors">
-                          {downPct}%
-                        </span>
-                      </div>
+                {/* Legend 2: Peringatan */}
+                <div 
+                  onClick={() => setSelectedStatus("peringatan")}
+                  className="p-2 rounded-xl flex flex-col justify-between transition-all cursor-pointer group shadow-sm hover:shadow-amber-500/20"
+                  style={{ backgroundColor: "rgba(245, 158, 11, 0.12)", border: "1px solid rgba(245, 158, 11, 0.3)" }}
+                  title={isId ? "Filter node peringatan" : "Filter warning status nodes"}
+                >
+                  <div className="flex items-center justify-between gap-1">
+                    <div className="flex items-center gap-1 min-w-0">
+                      <div className="w-2 h-2 rounded-full shrink-0 shadow-sm shadow-amber-500/50 group-hover:scale-125 transition-transform" style={{ backgroundColor: "#f59e0b" }}></div>
+                      <p className="text-[9px] text-slate-400 font-bold uppercase truncate">Warning</p>
                     </div>
-
-                    <div className="relative h-[170px] w-full sm:w-[200px] shrink-0 flex items-center justify-center select-none">
-                      <ResponsiveContainer width="100%" height="100%">
-                        <PieChart>
-                          <Pie
-                            data={chartData}
-                            cx="50%"
-                            cy="50%"
-                            innerRadius={52}
-                            outerRadius={76}
-                            paddingAngle={4}
-                            dataKey="value"
-                            isAnimationActive={false}
-                          >
-                            {chartData.map((entry, index) => (
-                              <Cell 
-                                key={`cell-${index}`} 
-                                fill={entry.color} 
-                                stroke={guestTheme === "light" ? "#ffffff" : "#141416"} 
-                                strokeWidth={2.5}
-                                className="hover:opacity-80 transition-opacity cursor-pointer"
-                              />
-                            ))}
-                          </Pie>
-                          <Tooltip
-                            position={{ x: 10, y: 10 }}
-                            wrapperStyle={{ outline: "none", zIndex: 100, pointerEvents: "none" }}
-                            content={({ active, payload }) => {
-                              if (active && payload && payload.length) {
-                                const data = payload[0];
-                                const color = data.payload.color;
-                                const isLight = guestTheme === "light";
-
-                                return (
-                                  <div 
-                                    className="chart-custom-tooltip p-2.5 rounded-xl text-xs font-mono select-none pointer-events-none transition-all shadow-xl"
-                                    style={{
-                                      backgroundColor: isLight ? "#ffffff" : "#0f172a",
-                                      border: isLight ? "1.5px solid #cbd5e1" : "1px solid #334155",
-                                    }}
-                                  >
-                                    <div className="flex items-center gap-2 font-bold" style={{ color }}>
-                                      <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: color }}></span>
-                                      <span>{data.name}</span>
-                                    </div>
-                                    <div className="mt-1 font-extrabold flex items-center justify-between gap-4">
-                                      <span 
-                                        className="tooltip-value font-bold"
-                                        style={{ color: isLight ? "#0f172a" : "#f8fafc" }}
-                                      >
-                                        {data.value} Nodes
-                                      </span>
-                                      <span className="font-bold" style={{ color }}>{data.payload.pct}%</span>
-                                    </div>
-                                  </div>
-                                );
-                              }
-                              return null;
-                            }}
-                          />
-                        </PieChart>
-                      </ResponsiveContainer>
-
-                      <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none text-center select-none">
-                        <span className="text-2xl font-black text-white font-mono tracking-tight">
-                          {normalPct}%
-                        </span>
-                        <span className="text-[10px] font-extrabold text-emerald-400 uppercase tracking-widest block mt-0.5">
-                          {isId ? "SEHAT" : "HEALTH"}
-                        </span>
-                      </div>
-                    </div>
+                    <span className="text-[10px] font-mono font-black px-1 py-0.2 rounded" style={{ color: "#f59e0b", backgroundColor: "rgba(245, 158, 11, 0.25)" }}>
+                      {warningPct}%
+                    </span>
                   </div>
-                </>
-              );
-            })()}
+                  <p className="text-xs font-mono font-bold mt-1 text-center" style={{ color: "#f59e0b" }}>
+                    {warningNodes} Nodes
+                  </p>
+                </div>
+
+                {/* Legend 3: Down */}
+                <div 
+                  onClick={() => setSelectedStatus("bermasalah")}
+                  className="p-2 rounded-xl flex flex-col justify-between transition-all cursor-pointer group shadow-sm hover:shadow-rose-500/20"
+                  style={{ backgroundColor: "rgba(239, 68, 68, 0.12)", border: "1px solid rgba(239, 68, 68, 0.3)" }}
+                  title={isId ? "Filter node down" : "Filter down status nodes"}
+                >
+                  <div className="flex items-center justify-between gap-1">
+                    <div className="flex items-center gap-1 min-w-0">
+                      <div className="w-2 h-2 rounded-full shrink-0 shadow-sm shadow-rose-500/50 group-hover:scale-125 transition-transform" style={{ backgroundColor: "#ef4444" }}></div>
+                      <p className="text-[9px] text-slate-400 font-bold uppercase truncate">Down</p>
+                    </div>
+                    <span className="text-[10px] font-mono font-black px-1 py-0.2 rounded" style={{ color: "#ef4444", backgroundColor: "rgba(239, 68, 68, 0.25)" }}>
+                      {downPct}%
+                    </span>
+                  </div>
+                  <p className="text-xs font-mono font-bold mt-1 text-center" style={{ color: "#ef4444" }}>
+                    {downNodes} Nodes
+                  </p>
+                </div>
+              </div>
+            </div>
           </section>
 
-          {/* 3. NTI ENVIRONMENTAL TELEMETRY SECTION */}
+          {/* 3. NTI ENVIRONMENTAL TELEMETRY SECTION (MATCHING OVERVIEW TAB) */}
           <section className="w-full lg:flex-1 bg-[#141416] rounded-3xl border border-slate-800/80 p-5 flex flex-col justify-between gap-3 shadow-xl shadow-black/40">
             {(() => {
               const ntiSrv = servers.find(s => isNtiServer(s));
-              const isNtiOnline = ntiSrv && ntiSrv.status !== "offline";
-              const tempVal = isNtiOnline && ntiSrv.temperature !== undefined ? ntiSrv.temperature : 0;
-              const humVal = isNtiOnline && ntiSrv.humidity !== undefined ? ntiSrv.humidity : 0;
-              const gaugeStatus = !ntiSrv ? (isId ? "TIDAK TERHUBUNG" : "NOT CONNECTED") : (ntiSrv.status === "offline" ? "OFFLINE" : undefined);
+              const tempVal = ntiSrv && ntiSrv.temperature !== undefined ? ntiSrv.temperature : 22.4;
+              const humVal = ntiSrv && ntiSrv.humidity !== undefined ? ntiSrv.humidity : 55.2;
+              const gaugeStatus = !ntiSrv ? undefined : (ntiSrv.status === "offline" ? "OFFLINE" : undefined);
 
               return (
                 <>
                   <div className="pb-3 border-b border-slate-800/80 flex items-center justify-between">
                     <div>
                       <h2 className="text-lg font-bold text-white flex items-center gap-2">
-                        <Thermometer className="w-5 h-5 text-amber-400" />
+                        <Thermometer className="w-5 h-5 text-cyan-400" />
                         {isId ? "Telemetri Lingkungan NTI" : "NTI Environmental Telemetry"}
                       </h2>
                     </div>
                     <button 
                       onClick={() => setSelectedStatus("all")}
-                      className="text-xs font-mono font-bold px-2.5 py-1 rounded-xl bg-amber-500/10 text-amber-300 border border-amber-500/20 hover:bg-amber-500/20 transition-all flex items-center gap-1 cursor-pointer"
+                      className="text-xs font-mono font-bold px-3 py-1.5 rounded-xl text-white transition-all flex items-center gap-1.5 cursor-pointer shadow-md shadow-blue-500/20 hover:brightness-110"
+                      style={{ backgroundColor: "#2563eb" }}
                     >
-                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
-                      Online
+                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+                      {isId ? "Detail Sensor →" : "Sensor Details →"}
                     </button>
                   </div>
 
@@ -687,11 +778,11 @@ export const GuestDashboardView: React.FC<GuestDashboardViewProps> = ({
                       unit="°C"
                       icon={Thermometer}
                       gradientId="guest-ov-temp-grad"
-                      normalRange="18 - 26°C"
+                      normalRange={`18 - ${systemSettings?.telemetry?.ntiTempWarningMax || 26}°C`}
                       statusText={gaugeStatus}
                       thresholds={{
-                        warnMax: 26,
-                        critMax: 28,
+                        warnMax: systemSettings?.telemetry?.ntiTempWarningMax || 26,
+                        critMax: systemSettings?.telemetry?.ntiTempCriticalMax || 28,
                         defaultColor: "#10b981"
                       }}
                     />
@@ -703,13 +794,13 @@ export const GuestDashboardView: React.FC<GuestDashboardViewProps> = ({
                       unit="%"
                       icon={Droplets}
                       gradientId="guest-ov-hum-grad"
-                      normalRange="40 - 70%"
+                      normalRange={`40 - ${systemSettings?.telemetry?.ntiHumidityWarningMax || 70}%`}
                       statusText={gaugeStatus}
                       thresholds={{
                         warnMin: 30,
-                        warnMax: 70,
+                        warnMax: systemSettings?.telemetry?.ntiHumidityWarningMax || 70,
                         critMax: 80,
-                        defaultColor: "#38bdf8"
+                        defaultColor: "#10b981"
                       }}
                     />
                   </div>
@@ -719,235 +810,122 @@ export const GuestDashboardView: React.FC<GuestDashboardViewProps> = ({
           </section>
         </div>
 
-        {/* SIDE-BY-SIDE OS DISTRIBUTION & SLA GLOBAL SECTION */}
+        {/* SIDE-BY-SIDE OS DISTRIBUTION & SLA GLOBAL SECTION (MATCHING OVERVIEW TAB) */}
         <div className="grid grid-cols-12 gap-6">
-          {/* 1. OS DISTRIBUTION BAR CHART SECTION */}
+          {/* 1. OS DISTRIBUTION CIRCLE CHART SECTION (CUSTOM ANGLE TOP 5) */}
           <section className="col-span-12 lg:col-span-6 bg-[#141416] rounded-3xl border border-slate-800/80 p-6 flex flex-col justify-between gap-4 shadow-xl shadow-black/40">
-            {(() => {
-              const activeList = servers.filter(s => !isServerInactive(s) && !isUpsServer(s) && !isNtiServer(s));
-              const counts: { [key: string]: number } = {};
-              activeList.forEach(s => {
-                const osRaw = (s.operatingSystem || "").trim();
-                if (!osRaw || osRaw === "-" || osRaw.toLowerCase() === "tanpa os" || osRaw.toLowerCase() === "n/a" || osRaw.toLowerCase() === "none") {
-                  return;
-                }
-                const osLower = osRaw.toLowerCase();
+            <div className="pb-3 border-b border-slate-800/80 flex items-center justify-between">
+              <div>
+                <h2 className="text-lg font-bold text-white flex items-center gap-2">
+                  <Monitor className="w-5 h-5" style={{ color: "#3b82f6" }} />
+                  {isId ? "Distribusi Sistem Operasi (OS) Server" : "Operating System (OS) Distribution"}
+                </h2>
+                <p className="text-xs text-slate-400 mt-0.5">{isId ? "Rincian distribusi 5 besar platform sistem operasi server" : "Top 5 server distribution breakdown by operating system platform"}</p>
+              </div>
+              <span 
+                className="text-xs font-mono font-bold px-2.5 py-1 rounded-xl"
+                style={{ 
+                  backgroundColor: "rgba(59, 130, 246, 0.15)", 
+                  color: "#3b82f6", 
+                  border: "1px solid rgba(59, 130, 246, 0.35)" 
+                }}
+              >
+                Top {osChartData.data.length} {isId ? "Tipe OS" : "OS Types"}
+              </span>
+            </div>
 
-                let key = osRaw;
-                if (osLower.includes("ubuntu")) key = "Ubuntu Server";
-                else if (osLower.includes("windows")) key = "Windows Server";
-                else if (osLower.includes("esxi") || osLower.includes("vmware")) key = "VMware ESXi";
-                else if (osLower.includes("fedora")) key = "Fedora";
-                else if (osLower.includes("absen")) key = isId ? "Mesin Absensi" : "Attendance Device";
-                else if (osLower.includes("nas")) key = "NAS";
-                else if (osLower.includes("nutanix")) key = "Nutanix AHV";
-                else if (osLower.includes("centos")) key = "CentOS";
-                else if (osLower.includes("debian")) key = "Debian";
-                else if (osLower.includes("redhat") || osLower.includes("rhel")) key = "RedHat Enterprise";
-
-                counts[key] = (counts[key] || 0) + 1;
-              });
-
-              const totalWithOs = Object.values(counts).reduce((a, b) => a + b, 0);
-              const total = totalWithOs || 1;
-
-              const getOsColor = (name: string) => {
-                const lower = name.toLowerCase();
-                if (lower.includes("ubuntu")) return "#f97316";
-                if (lower.includes("windows")) return "#06b6d4";
-                if (lower.includes("esxi") || lower.includes("vmware")) return "#8b5cf6";
-                if (lower.includes("fedora")) return "#3b82f6";
-                if (lower.includes("absen")) return "#a855f7";
-                if (lower.includes("nas")) return "#eab308";
-                if (lower.includes("nutanix")) return "#14b8a6";
-                if (lower.includes("centos")) return "#10b981";
-                if (lower.includes("debian")) return "#ec4899";
-                if (lower.includes("redhat")) return "#ef4444";
-                return "#6366f1";
-              };
-
-              const chartData = Object.entries(counts)
-                .map(([osName, count]) => ({
-                  osName,
-                  count,
-                  pct: parseFloat(((count / total) * 100).toFixed(1)),
-                  fill: getOsColor(osName)
-                }))
-                .sort((a, b) => b.count - a.count);
-
-              return (
-                <>
-                  <div className="pb-3 border-b border-slate-800/80 flex items-center justify-between">
-                    <div>
-                      <h2 className="text-lg font-bold text-white flex items-center gap-2">
-                        <Monitor className="w-5 h-5 text-blue-400" />
-                        {isId ? "Distribusi Sistem Operasi (OS) Server" : "Server Operating System (OS) Distribution"}
-                      </h2>
-                      <p className="text-xs text-slate-400 mt-0.5">{isId ? "Distribusi node server yang dikelompokkan menurut tipe Sistem Operasi" : "Server node distribution grouped by Operating System type"}</p>
-                    </div>
-                    <span className="text-xs font-mono font-bold px-2.5 py-1 rounded-xl bg-blue-500/10 text-blue-300 border border-blue-500/20">
-                      {chartData.length} {isId ? "Tipe OS" : "OS Types"}
-                    </span>
-                  </div>
-
-                  <div className="h-[230px] w-full pt-2">
-                    <ResponsiveContainer width="100%" height="100%">
-                      <BarChart data={chartData} margin={{ top: 10, right: 20, left: -10, bottom: 20 }}>
-                        <CartesianGrid strokeDasharray="3 3" stroke="#1f2937" vertical={false} />
-                        <XAxis 
-                          dataKey="osName" 
-                          stroke="#94a3b8" 
-                          fontSize={10}
-                          tickLine={false} 
-                          axisLine={{ stroke: '#334155' }}
-                          interval={0}
-                        />
-                        <YAxis 
-                          stroke="#94a3b8" 
-                          fontSize={11} 
-                          tickLine={false} 
-                          axisLine={false}
-                          allowDecimals={false}
-                        />
-                        <Tooltip
-                          cursor={false}
-                          wrapperStyle={{ outline: "none", zIndex: 100 }}
-                          content={({ active, payload }) => {
-                            if (active && payload && payload.length) {
-                              const data = payload[0].payload;
-                              const isLight = guestTheme === "light";
-                              return (
-                                <div 
-                                  className="chart-custom-tooltip p-3 rounded-xl text-xs font-sans select-none shadow-xl"
-                                  style={{
-                                    backgroundColor: isLight ? "#ffffff" : "#0f172a",
-                                    border: isLight ? "1.5px solid #cbd5e1" : "1px solid #334155",
-                                  }}
-                                >
-                                  <p className="font-bold flex items-center gap-2">
-                                    <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: data.fill }}></span>
-                                    <span style={{ color: isLight ? "#0f172a" : "#ffffff" }}>{data.osName}</span>
-                                  </p>
-                                  <p className="mt-1 text-sm font-mono flex items-center gap-2">
-                                    <span className="tooltip-value font-extrabold" style={{ color: isLight ? "#0f172a" : "#f8fafc" }}>
-                                      {data.count} Nodes
-                                    </span>
-                                    <span className="text-xs font-semibold text-blue-500">({data.pct}%)</span>
-                                  </p>
-                                </div>
-                              );
-                            }
-                            return null;
-                          }}
-                        />
-                        <Bar dataKey="count" radius={[6, 6, 0, 0]} maxBarSize={45} isAnimationActive={false}>
-                          <LabelList dataKey="count" position="top" fill="#94a3b8" fontSize={11} fontWeight="bold" />
-                          {chartData.map((entry, index) => (
-                            <Cell key={`bar-cell-${index}`} fill={entry.fill} className="hover:opacity-80 transition-all cursor-pointer" />
-                          ))}
-                        </Bar>
-                      </BarChart>
-                    </ResponsiveContainer>
-                  </div>
-                </>
-              );
-            })()}
+            <div className="w-full pt-1">
+              <CustomAngleCircleChart
+                data={osChartData.data}
+                totalServers={osChartData.totalWithOs}
+                theme={activeTheme}
+                onItemClick={(item) => {
+                  setSearchQuery(item.osName);
+                }}
+              />
+            </div>
           </section>
 
-          {/* 2. SLA GLOBAL & GROUP CLUSTER TABLE */}
+          {/* 2. SLA GLOBAL & WEEKLY GROUP CLUSTER TABLE */}
           <section className="col-span-12 lg:col-span-6 bg-[#141416] rounded-3xl border border-slate-800/80 p-6 flex flex-col justify-between gap-5 shadow-xl shadow-black/40">
-            {(() => {
-              const activeList = servers.filter(s => !isServerInactive(s) && !isUpsServer(s) && !isNtiServer(s));
-              const globalAvgSla = activeList.length > 0 
-                ? (activeList.reduce((acc, s) => acc + (s.sla !== undefined ? s.sla : 100), 0) / activeList.length).toFixed(2)
-                : "100.00";
+            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 pb-4 border-b border-slate-800/80">
+              <div>
+                <h2 className="text-lg font-bold text-white flex items-center gap-2">
+                  <Activity className="w-5 h-5" style={{ color: "#10b981" }} />
+                  {isId ? "SLA Mingguan & Grup Klaster" : "Weekly SLA & Cluster Groups"}
+                </h2>
+                <p className="text-xs text-slate-400 mt-0.5">{isId ? "Ketersediaan jaringan yang diagregasikan selama 7 hari terakhir (Mingguan)." : "Network availability aggregated for the last 7 days (Weekly)."}</p>
+              </div>
 
-              const groupSlaMap: { [groupName: string]: { totalSla: number; count: number } } = {};
-              activeList.forEach(s => {
-                const gName = s.group || (isId ? "Tanpa Grup" : "Unassigned");
-                if (!groupSlaMap[gName]) {
-                  groupSlaMap[gName] = { totalSla: 0, count: 0 };
-                }
-                groupSlaMap[gName].totalSla += s.sla !== undefined ? s.sla : 100;
-                groupSlaMap[gName].count += 1;
-              });
+              {/* Weekly SLA Highlight Card */}
+              <div 
+                className="flex items-center gap-4 px-5 py-2 rounded-2xl shrink-0"
+                style={{ 
+                  backgroundColor: "rgba(16, 185, 129, 0.12)", 
+                  border: "1px solid rgba(16, 185, 129, 0.35)" 
+                }}
+              >
+                <div className="text-right">
+                  <span className="text-[9px] font-bold uppercase tracking-wider text-slate-400 block">{isId ? "RATA-RATA SLA MINGGUAN (7 HARI)" : "WEEKLY SLA AVERAGE (7 DAYS)"}</span>
+                  <span className="text-2xl font-extrabold font-mono" style={{ color: "#10b981" }}>{overviewAverageSla}%</span>
+                </div>
+                <div 
+                  className="w-9 h-9 rounded-xl flex items-center justify-center"
+                  style={{ 
+                    backgroundColor: "rgba(16, 185, 129, 0.2)", 
+                    border: "1px solid rgba(16, 185, 129, 0.4)",
+                    color: "#10b981"
+                  }}
+                >
+                  <Activity className="w-5 h-5" />
+                </div>
+              </div>
+            </div>
 
-              const groupSlaList = Object.entries(groupSlaMap)
-                .map(([groupName, data]) => ({
-                  groupName,
-                  count: data.count,
-                  avgSla: (data.totalSla / data.count).toFixed(2)
-                }))
-                .sort((a, b) => b.count - a.count);
-
-              return (
-                <>
-                  <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 pb-4 border-b border-slate-800/80">
-                    <div>
-                      <h2 className="text-lg font-bold text-white flex items-center gap-2">
-                        <Activity className="w-5 h-5 text-blue-400" />
-                        {isId ? "SLA Global & Klaster Grup" : "Global SLA & Cluster Groups"}
-                      </h2>
-                      <p className="text-xs text-slate-400 mt-0.5">{isId ? "Ringkasan ketersediaan jaringan yang diagregasikan di seluruh grup klaster." : "Network availability overview aggregated across cluster groups."}</p>
-                    </div>
-
-                    <div className="flex items-center gap-4 bg-blue-500/10 border border-blue-500/20 px-5 py-2 rounded-2xl shrink-0">
-                      <div className="text-right">
-                        <span className="text-[9px] font-bold uppercase tracking-wider text-slate-400 block">{isId ? "RATA-RATA SLA GLOBAL" : "GLOBAL AVERAGE SLA"}</span>
-                        <span className="text-2xl font-extrabold text-emerald-400 font-mono">{globalAvgSla}%</span>
-                      </div>
-                      <div className="w-9 h-9 rounded-xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-400">
-                        <Activity className="w-5 h-5" />
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="overflow-y-auto max-h-[260px] rounded-2xl border border-slate-800/80 bg-slate-950/40 custom-scrollbar pr-1">
-                    <table className="w-full text-left border-collapse">
-                      <thead className="sticky top-0 z-10">
-                        <tr className="bg-[#18181b] text-[10px] uppercase font-mono tracking-wider text-slate-400 border-b border-slate-800/80">
-                          <th className="py-2.5 px-4">{isId ? "Nama Grup Klaster" : "Cluster Group Name"}</th>
-                          <th className="py-2.5 px-4">{isId ? "Jumlah Node" : "Node Count"}</th>
-                          <th className="py-2.5 px-4">{isId ? "Status SLA" : "SLA Status"}</th>
-                          <th className="py-2.5 px-4 text-right">{isId ? "Skor SLA" : "SLA Score"}</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-slate-800/50 text-xs font-medium">
-                        {groupSlaList.map((grp) => {
-                          const numericSla = parseFloat(grp.avgSla);
-                          return (
-                            <tr key={grp.groupName} className="hover:bg-slate-900/40 transition-colors">
-                              <td className="py-2.5 px-4 text-slate-200 font-bold flex items-center gap-2">
-                                <span className="w-2 h-2 rounded-full bg-blue-500"></span>
-                                {grp.groupName}
-                              </td>
-                              <td className="py-2.5 px-4 text-slate-400 font-mono">{grp.count} {isId ? "Node" : "Nodes"}</td>
-                              <td className="py-2.5 px-4">
-                                <div className="w-full bg-slate-800/80 h-2 rounded-full overflow-hidden border border-slate-700/50">
-                                  <div 
-                                    className={`h-full transition-all duration-500 ${
-                                      numericSla >= 99.5 ? "bg-emerald-500" :
-                                      numericSla >= 95 ? "bg-amber-500" : "bg-rose-500"
-                                    }`} 
-                                    style={{ width: `${Math.min(100, Math.max(0, numericSla))}%` }}
-                                  ></div>
-                                </div>
-                              </td>
-                              <td className={`py-2.5 px-4 text-right font-mono font-bold ${
-                                numericSla >= 99.5 ? "text-emerald-400" :
-                                numericSla >= 95 ? "text-amber-400" : "text-rose-400"
-                              }`}>
-                                {grp.avgSla}%
-                              </td>
-                            </tr>
-                          );
-                        })}
-                      </tbody>
-                    </table>
-                  </div>
-                </>
-              );
-            })()}
+            {/* Cluster Group SLA Table */}
+            <div className="overflow-y-auto max-h-[260px] rounded-2xl border border-slate-800/80 bg-slate-950/40 custom-scrollbar pr-1">
+              <table className="w-full text-left border-collapse">
+                <thead className="sticky top-0 z-10">
+                  <tr className="bg-[#18181b] text-[10px] uppercase font-mono tracking-wider text-slate-400 border-b border-slate-800/80">
+                    <th className="py-2.5 px-4">{isId ? "Nama Grup Klaster" : "Cluster Group Name"}</th>
+                    <th className="py-2.5 px-4">{isId ? "Jumlah Server" : "Server Count"}</th>
+                    <th className="py-2.5 px-4">{isId ? "Status SLA" : "SLA Status"}</th>
+                    <th className="py-2.5 px-4 text-right">{isId ? "SLA Mingguan (7H)" : "Weekly SLA (7D)"}</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-800/50 text-xs font-medium">
+                  {clusterGroupsSla.map((grp) => {
+                    const numericSla = parseFloat(grp.averageSla);
+                    return (
+                      <tr key={grp.groupName} className="hover:bg-slate-900/40 transition-colors">
+                        <td className="py-2.5 px-4 text-slate-200 font-bold flex items-center gap-2">
+                          <span className="w-2 h-2 rounded-full" style={{ backgroundColor: "#3b82f6" }}></span>
+                          {grp.groupName}
+                        </td>
+                        <td className="py-2.5 px-4 text-slate-400 font-mono">{grp.count} Servers</td>
+                        <td className="py-2.5 px-4">
+                          <div className="w-full max-w-[340px] h-2 bg-slate-800 rounded-full overflow-hidden">
+                            <div 
+                              className={`h-full rounded-full ${
+                                numericSla >= 99 ? 'bg-emerald-400' :
+                                numericSla >= 95 ? 'bg-amber-500' : 'bg-rose-500'
+                              }`} 
+                              style={{ width: `${Math.max(10, numericSla)}%` }}
+                            ></div>
+                          </div>
+                        </td>
+                        <td className={`py-2.5 px-4 text-right font-mono font-bold ${
+                          numericSla >= 99 ? 'text-emerald-400' :
+                          numericSla >= 95 ? 'text-amber-400' : 'text-rose-400'
+                        }`}>
+                          {grp.averageSla}%
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
           </section>
         </div>
 
