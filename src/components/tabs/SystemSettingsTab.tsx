@@ -554,40 +554,6 @@ export const SystemSettingsTab: React.FC<SystemSettingsTabProps> = ({
                   <span className={hintClass}>{t("st_language_hint", "Affects application labels, date/number formats and UI locale")}</span>
                 </div>
 
-                {/* Accent Color — full width */}
-                <div className="space-y-2 sm:col-span-2">
-                  <label className={labelClass}>{t("st_accent_color", "Dashboard Accent Color")}</label>
-                  <div className="flex flex-wrap gap-2">
-                    {([
-                      { value: "indigo",  label: "Indigo",  bg: "#6366f1", ring: "ring-indigo-400"  },
-                      { value: "blue",    label: "Blue",    bg: "#3b82f6", ring: "ring-blue-400"    },
-                      { value: "violet",  label: "Violet",  bg: "#8b5cf6", ring: "ring-violet-400"  },
-                      { value: "emerald", label: "Emerald", bg: "#10b981", ring: "ring-emerald-400" },
-                      { value: "rose",    label: "Rose",    bg: "#f43f5e", ring: "ring-rose-400"    },
-                      { value: "amber",   label: "Amber",   bg: "#f59e0b", ring: "ring-amber-400"   },
-                    ]).map(color => (
-                      <button
-                        key={color.value}
-                        type="button"
-                        title={color.label}
-                        onClick={() => setSettings({ ...settings, general: { ...settings.general, accentColor: color.value } })}
-                        className={`flex items-center gap-2 px-3 py-2 rounded-xl border-2 transition-all cursor-pointer ${
-                          settings.general.accentColor === color.value
-                            ? `border-current ring-2 ${color.ring} ring-offset-2 ring-offset-white dark:ring-offset-[#141416]`
-                            : "border-transparent hover:border-slate-300 dark:hover:border-slate-700"
-                        }`}
-                        style={{ color: color.bg }}
-                      >
-                        <span className="w-5 h-5 rounded-full shadow-md shrink-0" style={{ backgroundColor: color.bg }} />
-                        <span className="text-xs font-bold text-slate-700 dark:text-slate-300">{color.label}</span>
-                        {settings.general.accentColor === color.value && (
-                          <svg className="w-3.5 h-3.5 ml-0.5" fill="currentColor" viewBox="0 0 16 16"><path d="M13.854 3.646a.5.5 0 0 1 0 .708l-7 7a.5.5 0 0 1-.708 0l-3.5-3.5a.5.5 0 1 1 .708-.708L6.5 10.293l6.646-6.647a.5.5 0 0 1 .708 0z"/></svg>
-                        )}
-                      </button>
-                    ))}
-                  </div>
-                  <span className={hintClass}>{t("st_accent_color_hint", "Changes the primary accent color across buttons, badges, and active nav indicators")}</span>
-                </div>
 
                 {/* Sound Alert Card with Sound Preset Selector */}
                 <div className={`sm:col-span-2 ${subcardClass} flex flex-col gap-4`}>
