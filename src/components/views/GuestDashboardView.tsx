@@ -373,7 +373,7 @@ export const GuestDashboardView: React.FC<GuestDashboardViewProps> = ({
               <p className="text-2xl font-black text-white mt-1">{totalNodes} <span className="text-xs font-normal text-slate-400">Servers</span></p>
               <p className="text-[10px] text-slate-500 mt-1">{isId ? "Terhubung ke jaringan monitoring" : "Connected to the network"}</p>
             </div>
-            <div className="flex items-center justify-center shrink-0 text-blue-500">
+            <div className="flex items-center justify-center shrink-0 text-slate-900 dark:text-white">
               <Layers className="w-8 h-8" />
             </div>
           </div>
@@ -435,7 +435,7 @@ export const GuestDashboardView: React.FC<GuestDashboardViewProps> = ({
           <section className="w-full lg:w-[370px] shrink-0 bg-[#141416] rounded-3xl border border-slate-800/80 p-5 flex flex-col gap-3 shadow-xl shadow-black/40 h-full">
             <div className="pb-3 border-b border-slate-800/80 flex items-center justify-between">
               <h2 className="text-lg font-bold text-white flex items-center gap-2">
-                <LayoutGrid className="w-5 h-5 text-indigo-400" />
+                <LayoutGrid className="w-5 h-5 text-slate-900 dark:text-white" />
                 {isId ? "Heatmap Status Server Real-time" : "Real-time Server Status Heatmap"}
               </h2>
             </div>
@@ -635,11 +635,11 @@ export const GuestDashboardView: React.FC<GuestDashboardViewProps> = ({
             <div className="pb-3 border-b border-slate-800/80 flex items-center justify-between">
               <div>
                 <h2 className="text-lg font-bold text-white flex items-center gap-2">
-                  <PieChartIcon className="w-5 h-5 text-emerald-400" />
+                  <PieChartIcon className="w-5 h-5 text-slate-900 dark:text-white" />
                   {isId ? "Status Kesehatan Node" : "Node Health Status"}
                 </h2>
               </div>
-              <span className="text-xs font-mono font-bold text-emerald-400">
+              <span className="text-xs font-mono font-bold text-slate-900 dark:text-white">
                 {totalNodes} {isId ? "Node Aktif" : "Active Nodes"}
               </span>
             </div>
@@ -744,7 +744,7 @@ export const GuestDashboardView: React.FC<GuestDashboardViewProps> = ({
                   <div className="pb-3 border-b border-slate-800/80 flex items-center justify-between">
                     <div>
                       <h2 className="text-lg font-bold text-white flex items-center gap-2">
-                        <Thermometer className="w-5 h-5 text-cyan-400" />
+                        <Thermometer className="w-5 h-5 text-slate-900 dark:text-white" />
                         {isId ? "Telemetri Lingkungan NTI" : "NTI Environmental Telemetry"}
                       </h2>
                     </div>

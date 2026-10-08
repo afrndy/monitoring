@@ -5377,7 +5377,7 @@ remoteapplicationmode:i:0
                                 </p>
                                 <p className="text-[10px] text-slate-500 mt-1">Connected to the network</p>
                               </div>
-                              <ServerIcon className="w-8 h-8 text-blue-500 shrink-0" />
+                              <ServerIcon className="w-8 h-8 text-slate-900 dark:text-white shrink-0" />
                             </div>
 
                             <div 
@@ -5452,7 +5452,7 @@ remoteapplicationmode:i:0
                         <section className="w-full lg:w-[370px] shrink-0 bg-[#141416] rounded-3xl border border-slate-800/80 p-5 flex flex-col gap-3 shadow-xl shadow-black/40 h-full">
                           <div className="pb-3 border-b border-slate-800/80 flex items-center justify-between">
                             <h2 className="text-lg font-bold text-white flex items-center gap-2">
-                              <LayoutGrid className="w-5 h-5 text-indigo-400" />
+                              <LayoutGrid className="w-5 h-5 text-slate-900 dark:text-white" />
                               Real-time Server Status Heatmap
                             </h2>
                           </div>
@@ -5682,11 +5682,11 @@ remoteapplicationmode:i:0
                                 <div className="pb-3 border-b border-slate-800/80 flex items-center justify-between">
                                   <div>
                                     <h2 className="text-lg font-bold text-white flex items-center gap-2">
-                                      <PieChartIcon className="w-5 h-5 text-emerald-400" />
+                                      <PieChartIcon className="w-5 h-5 text-slate-900 dark:text-white" />
                                       {t("ov_health_status", "Node Health Status")}
                                     </h2>
                                   </div>
-                                  <span className="text-xs font-mono font-bold text-emerald-500">
+                                  <span className="text-xs font-mono font-bold text-slate-900 dark:text-white">
                                     {totalNodes} {t("active_nodes", "Active Nodes")}
                                   </span>
                                 </div>
@@ -5805,7 +5805,7 @@ remoteapplicationmode:i:0
                                 <div className="pb-3 border-b border-slate-800/80 flex items-center justify-between">
                                   <div>
                                     <h2 className="text-lg font-bold text-white flex items-center gap-2">
-                                      <Thermometer className="w-5 h-5 text-cyan-400" />
+                                      <Thermometer className="w-5 h-5 text-slate-900 dark:text-white" />
                                       NTI Environmental Telemetry
                                     </h2>
                                   </div>
