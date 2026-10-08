@@ -1024,11 +1024,16 @@ export default function App() {
   const [nodeGroupFilter, setNodeGroupFilter] = useState<string>("all");
   const [isNodeGroupDropdownOpen, setIsNodeGroupDropdownOpen] = useState<boolean>(false);
   const nodeGroupDropdownRef = useRef<HTMLDivElement>(null);
+  const [isNodeProtocolDropdownOpen, setIsNodeProtocolDropdownOpen] = useState<boolean>(false);
+  const nodeProtocolDropdownRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
       if (nodeGroupDropdownRef.current && !nodeGroupDropdownRef.current.contains(e.target as Node)) {
         setIsNodeGroupDropdownOpen(false);
+      }
+      if (nodeProtocolDropdownRef.current && !nodeProtocolDropdownRef.current.contains(e.target as Node)) {
+        setIsNodeProtocolDropdownOpen(false);
       }
     };
     document.addEventListener("mousedown", handleClickOutside);
@@ -6477,10 +6482,14 @@ remoteapplicationmode:i:0
                         </div>
 
                         {/* Custom Scrollable Filter Group Cluster Dropdown */}
+                        {/* Custom Scrollable Filter Group Cluster Dropdown */}
                         <div ref={nodeGroupDropdownRef} className="relative flex items-center gap-1.5 shrink-0">
                           <button
                             type="button"
-                            onClick={() => setIsNodeGroupDropdownOpen(prev => !prev)}
+                            onClick={() => {
+                              setIsNodeGroupDropdownOpen(prev => !prev);
+                              setIsNodeProtocolDropdownOpen(false);
+                            }}
                             className={`w-7 h-7 rounded-xl border flex items-center justify-center transition-all shadow-sm cursor-pointer ${
                               nodeGroupFilter !== "all" || isNodeGroupDropdownOpen
                                 ? "bg-indigo-600 text-white border-indigo-400 shadow-indigo-500/30"
@@ -6538,10 +6547,139 @@ remoteapplicationmode:i:0
                             </div>
                           )}
                         </div>
+
+                        {/* Custom Protocol Filter Dropdown (Placed where top red box was marked) */}
+                        <div ref={nodeProtocolDropdownRef} className="relative flex items-center gap-1.5 shrink-0">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setIsNodeProtocolDropdownOpen(prev => !prev);
+                              setIsNodeGroupDropdownOpen(false);
+                            }}
+                            className={`h-7 px-2.5 rounded-xl border flex items-center gap-1.5 text-xs font-semibold transition-all shadow-sm cursor-pointer ${
+                              nodeProtocolFilter === "ping" || nodeProtocolFilter === "snmp" || nodeProtocolFilter === "zabbix" || isNodeProtocolDropdownOpen
+                                ? "bg-indigo-600 text-white border-indigo-400 shadow-indigo-500/30"
+                                : "bg-[#18181b] hover:bg-slate-800 text-slate-300 hover:text-white border-slate-800"
+                            }`}
+                            title="Filter Protocol"
+                          >
+                            <Cpu className="w-3.5 h-3.5 text-indigo-400" />
+                            <span className="truncate max-w-[130px]">
+                              {nodeProtocolFilter === "ping"
+                                ? "ICMP Ping"
+                                : nodeProtocolFilter === "snmp"
+                                ? "SNMP Traps"
+                                : nodeProtocolFilter === "zabbix"
+                                ? "Zabbix Agent"
+                                : isId ? "Semua Protokol" : "All Protocols"}
+                            </span>
+                            <span className={`text-[10px] px-1.5 py-0.2 rounded-full font-mono ${
+                              nodeProtocolFilter === "ping" || nodeProtocolFilter === "snmp" || nodeProtocolFilter === "zabbix"
+                                ? "bg-white/20 text-white"
+                                : "bg-slate-800 text-slate-400"
+                            }`}>
+                              {nodeProtocolFilter === "ping"
+                                ? servers.filter(s => !isServerInactive(s) && (s.monitoringType === "ping" || (s.monitoringType as string) === "icmp_ping") && !isUpsServer(s) && !isNtiServer(s)).length
+                                : nodeProtocolFilter === "snmp"
+                                ? servers.filter(s => !isServerInactive(s) && s.monitoringType === "snmp" && !isUpsServer(s) && !isNtiServer(s)).length
+                                : nodeProtocolFilter === "zabbix"
+                                ? servers.filter(s => !isServerInactive(s) && (s.monitoringType === "zabbix" || s.monitoringType === "zabbix_agent") && !isUpsServer(s) && !isNtiServer(s)).length
+                                : servers.filter(s => !isServerInactive(s) && !isUpsServer(s) && !isNtiServer(s)).length}
+                            </span>
+                            <ChevronDown className={`w-3.5 h-3.5 text-slate-400 transition-transform duration-200 ${isNodeProtocolDropdownOpen ? "rotate-180 text-white" : ""}`} />
+                          </button>
+
+                          {isNodeProtocolDropdownOpen && (
+                            <div className="absolute top-full left-0 mt-2 w-56 rounded-2xl bg-[#141416] border border-slate-800/90 p-1.5 shadow-2xl shadow-black z-50 space-y-0.5">
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setNodeProtocolFilter("all");
+                                  setIsNodeProtocolDropdownOpen(false);
+                                }}
+                                className={`w-full text-left px-3 py-2 rounded-xl text-xs font-semibold flex items-center justify-between transition-colors cursor-pointer ${
+                                  nodeProtocolFilter === "all" || nodeProtocolFilter === "bermasalah" || nodeProtocolFilter === "peringatan" || nodeProtocolFilter === "inactive"
+                                    ? "bg-indigo-500/20 text-indigo-300 font-bold"
+                                    : "text-slate-300 hover:bg-slate-800/80 hover:text-white"
+                                }`}
+                              >
+                                <span>{isId ? "Semua Protokol" : "All Protocols"}</span>
+                                <span className="text-[10px] px-1.5 py-0.5 rounded-full font-mono bg-slate-800 text-slate-400">
+                                  {servers.filter(s => !isServerInactive(s) && !isUpsServer(s) && !isNtiServer(s)).length}
+                                </span>
+                              </button>
+
+                              <div className="my-1 border-t border-slate-800/80"></div>
+
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setNodeProtocolFilter("ping");
+                                  setIsNodeProtocolDropdownOpen(false);
+                                }}
+                                className={`w-full text-left px-3 py-2 rounded-xl text-xs font-semibold flex items-center justify-between transition-colors cursor-pointer ${
+                                  nodeProtocolFilter === "ping"
+                                    ? "bg-indigo-500/20 text-indigo-300 font-bold"
+                                    : "text-slate-300 hover:bg-slate-800/80 hover:text-white"
+                                }`}
+                              >
+                                <span className="flex items-center gap-1.5">
+                                  <span className="w-2 h-2 rounded-full bg-indigo-500"></span>
+                                  <span>ICMP Ping</span>
+                                </span>
+                                <span className="text-[10px] px-1.5 py-0.5 rounded-full font-mono bg-slate-800 text-slate-400">
+                                  {servers.filter(s => !isServerInactive(s) && (s.monitoringType === "ping" || (s.monitoringType as string) === "icmp_ping") && !isUpsServer(s) && !isNtiServer(s)).length}
+                                </span>
+                              </button>
+
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setNodeProtocolFilter("snmp");
+                                  setIsNodeProtocolDropdownOpen(false);
+                                }}
+                                className={`w-full text-left px-3 py-2 rounded-xl text-xs font-semibold flex items-center justify-between transition-colors cursor-pointer ${
+                                  nodeProtocolFilter === "snmp"
+                                    ? "bg-indigo-500/20 text-indigo-300 font-bold"
+                                    : "text-slate-300 hover:bg-slate-800/80 hover:text-white"
+                                }`}
+                              >
+                                <span className="flex items-center gap-1.5">
+                                  <span className="w-2 h-2 rounded-full bg-amber-500"></span>
+                                  <span>SNMP Traps</span>
+                                </span>
+                                <span className="text-[10px] px-1.5 py-0.5 rounded-full font-mono bg-slate-800 text-slate-400">
+                                  {servers.filter(s => !isServerInactive(s) && s.monitoringType === "snmp" && !isUpsServer(s) && !isNtiServer(s)).length}
+                                </span>
+                              </button>
+
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setNodeProtocolFilter("zabbix");
+                                  setIsNodeProtocolDropdownOpen(false);
+                                }}
+                                className={`w-full text-left px-3 py-2 rounded-xl text-xs font-semibold flex items-center justify-between transition-colors cursor-pointer ${
+                                  nodeProtocolFilter === "zabbix"
+                                    ? "bg-indigo-500/20 text-indigo-300 font-bold"
+                                    : "text-slate-300 hover:bg-slate-800/80 hover:text-white"
+                                }`}
+                              >
+                                <span className="flex items-center gap-1.5">
+                                  <span className="w-2 h-2 rounded-full bg-emerald-500"></span>
+                                  <span>Zabbix Agent</span>
+                                </span>
+                                <span className="text-[10px] px-1.5 py-0.5 rounded-full font-mono bg-slate-800 text-slate-400">
+                                  {servers.filter(s => !isServerInactive(s) && (s.monitoringType === "zabbix" || s.monitoringType === "zabbix_agent") && !isUpsServer(s) && !isNtiServer(s)).length}
+                                </span>
+                              </button>
+                            </div>
+                          )}
+                        </div>
                       </div>
                     </div>
 
-                    {/* Protocol Filter Pills */}
+                    {/* Status Filter Pills */}
                     <div className="protocol-filter-chips-bar flex items-center gap-1.5 bg-slate-900/80 p-1.5 rounded-2xl border border-slate-800 flex-wrap shadow-none">
 
                       <button
@@ -6555,48 +6693,6 @@ remoteapplicationmode:i:0
                         <span>All</span>
                         <span className={`text-[10px] px-1.5 py-0.2 rounded-full font-mono ${nodeProtocolFilter === "all" ? "bg-white/20 text-white" : "bg-slate-800 text-slate-400"}`}>
                           {servers.filter(s => !isServerInactive(s) && !isUpsServer(s) && !isNtiServer(s)).length}
-                        </span>
-                      </button>
-
-                      <button
-                        onClick={() => setNodeProtocolFilter("ping")}
-                        className={`px-2.5 py-1 rounded-xl text-[11px] font-semibold transition-all flex items-center gap-1.5 cursor-pointer shadow-none ${
-                          nodeProtocolFilter === "ping"
-                            ? "active-chip chip-ping-active bg-indigo-600 text-white border border-indigo-400"
-                            : "text-slate-400 hover:text-white hover:bg-slate-800/60"
-                        }`}
-                      >
-                        <span>ICMP Ping</span>
-                        <span className={`text-[10px] px-1.5 py-0.2 rounded-full font-mono ${nodeProtocolFilter === "ping" ? "bg-white/20 text-white" : "bg-slate-800 text-slate-400"}`}>
-                          {servers.filter(s => !isServerInactive(s) && (s.monitoringType === "ping" || (s.monitoringType as string) === "icmp_ping") && !isUpsServer(s) && !isNtiServer(s)).length}
-                        </span>
-                      </button>
-
-                      <button
-                        onClick={() => setNodeProtocolFilter("snmp")}
-                        className={`px-2.5 py-1 rounded-xl text-[11px] font-semibold transition-all flex items-center gap-1.5 cursor-pointer shadow-none ${
-                          nodeProtocolFilter === "snmp"
-                            ? "active-chip chip-snmp-active bg-amber-600 text-white border border-amber-400"
-                            : "text-slate-400 hover:text-white hover:bg-slate-800/60"
-                        }`}
-                      >
-                        <span>SNMP Traps</span>
-                        <span className={`text-[10px] px-1.5 py-0.2 rounded-full font-mono ${nodeProtocolFilter === "snmp" ? "bg-white/20 text-white" : "bg-slate-800 text-slate-400"}`}>
-                          {servers.filter(s => !isServerInactive(s) && s.monitoringType === "snmp" && !isUpsServer(s) && !isNtiServer(s)).length}
-                        </span>
-                      </button>
-
-                      <button
-                        onClick={() => setNodeProtocolFilter("zabbix")}
-                        className={`px-2.5 py-1 rounded-xl text-[11px] font-semibold transition-all flex items-center gap-1.5 cursor-pointer shadow-none ${
-                          nodeProtocolFilter === "zabbix"
-                            ? "active-chip chip-zabbix-active bg-emerald-600 text-white border border-emerald-400"
-                            : "text-slate-400 hover:text-white hover:bg-slate-800/60"
-                        }`}
-                      >
-                        <span>Zabbix Agent</span>
-                        <span className={`text-[10px] px-1.5 py-0.2 rounded-full font-mono ${nodeProtocolFilter === "zabbix" ? "bg-white/20 text-white" : "bg-slate-800 text-slate-400"}`}>
-                          {servers.filter(s => !isServerInactive(s) && (s.monitoringType === "zabbix" || s.monitoringType === "zabbix_agent") && !isUpsServer(s) && !isNtiServer(s)).length}
                         </span>
                       </button>
 
@@ -6644,8 +6740,8 @@ remoteapplicationmode:i:0
                     </div>
                   </div>
 
-                  {/* Active Filter Indicator Bar (Red Box outlined area - displayed when a filter is active) */}
-                  {(nodeGroupFilter !== "all" || nodeTableSearchQuery) && (
+                  {/* Active Filter Indicator Bar */}
+                  {(nodeGroupFilter !== "all" || (nodeProtocolFilter === "ping" || nodeProtocolFilter === "snmp" || nodeProtocolFilter === "zabbix") || nodeTableSearchQuery) && (
                     <div className="flex items-center gap-2 pt-1 pb-1 flex-wrap">
                       {nodeGroupFilter !== "all" && (
                         <span className="text-xs font-semibold text-indigo-300 bg-indigo-500/20 border border-indigo-500/30 px-3 py-1 rounded-xl flex items-center gap-2 shadow-sm">
@@ -6654,6 +6750,19 @@ remoteapplicationmode:i:0
                             onClick={() => setNodeGroupFilter("all")}
                             className="hover:text-white text-slate-400 font-bold ml-1 cursor-pointer bg-slate-800 hover:bg-slate-700 w-4.5 h-4.5 rounded-full flex items-center justify-center text-[10px] transition-colors"
                             title="Clear group filter"
+                          >
+                            ✕
+                          </button>
+                        </span>
+                      )}
+
+                      {(nodeProtocolFilter === "ping" || nodeProtocolFilter === "snmp" || nodeProtocolFilter === "zabbix") && (
+                        <span className="text-xs font-semibold text-indigo-300 bg-indigo-500/20 border border-indigo-500/30 px-3 py-1 rounded-xl flex items-center gap-2 shadow-sm">
+                          <span>Protocol: <strong className="text-white">{nodeProtocolFilter === "ping" ? "ICMP Ping" : nodeProtocolFilter === "snmp" ? "SNMP Traps" : "Zabbix Agent"}</strong></span>
+                          <button
+                            onClick={() => setNodeProtocolFilter("all")}
+                            className="hover:text-white text-slate-400 font-bold ml-1 cursor-pointer bg-slate-800 hover:bg-slate-700 w-4.5 h-4.5 rounded-full flex items-center justify-center text-[10px] transition-colors"
+                            title="Clear protocol filter"
                           >
                             ✕
                           </button>
@@ -6704,6 +6813,7 @@ remoteapplicationmode:i:0
                       <button
                         onClick={() => {
                           setNodeGroupFilter("all");
+                          setNodeProtocolFilter("all");
                           setNodeTableSearchQuery("");
                         }}
                         className="text-xs text-slate-500 hover:text-slate-300 underline ml-2 cursor-pointer"
