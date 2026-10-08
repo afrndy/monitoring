@@ -7345,17 +7345,11 @@ remoteapplicationmode:i:0
                                        )}
                                      </div>
                                    )}
-                                </div>
-                              </td>
-                              <td className="py-2.5 px-4 font-mono text-[10px] text-slate-400 text-center">
+                                  </div>
+                                </td>
+                                <td className="py-2.5 px-4 font-mono text-[10px] text-slate-400 text-center">
                                 <div className="inline-flex flex-col items-center gap-1">
-                                  <span className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold font-mono border ${
-                                    srv.monitoringType === "snmp"
-                                      ? "bg-amber-500/10 text-amber-400 border-amber-500/20"
-                                      : srv.monitoringType === "zabbix" || srv.monitoringType === "zabbix_agent"
-                                      ? "bg-emerald-500/10 text-emerald-400 border-emerald-500/20"
-                                      : "bg-indigo-500/10 text-indigo-400 border-indigo-500/20"
-                                  }`}>
+                                  <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold font-mono bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-white border border-slate-300 dark:border-slate-700">
                                     {srv.monitoringType === "snmp" ? "SNMP TRAPS" : srv.monitoringType === "zabbix" || srv.monitoringType === "zabbix_agent" ? "ZABBIX AGENT" : "ICMP PING"}
                                   </span>
 
@@ -7378,7 +7372,7 @@ remoteapplicationmode:i:0
 
                                   if (srv.isInactive) {
                                     return (
-                                      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-semibold font-mono bg-slate-800 text-slate-300 border border-slate-700">
+                                      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-semibold font-mono bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-white border border-slate-300 dark:border-slate-700">
                                         <span className="w-1.5 h-1.5 rounded-full bg-slate-400"></span>
                                         Inactive
                                       </span>
@@ -7387,7 +7381,7 @@ remoteapplicationmode:i:0
 
                                   if (isDown) {
                                     return (
-                                      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-semibold font-mono bg-rose-500/10 text-rose-400 border border-rose-500/20">
+                                      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-semibold font-mono bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-white border border-slate-300 dark:border-slate-700">
                                         <span className="w-1.5 h-1.5 rounded-full bg-rose-500 animate-ping"></span>
                                         Down • <LiveDowntimeTimer startTime={srv.downSince} fallbackTime={srv.lastChecked} />
                                       </span>
@@ -7397,12 +7391,12 @@ remoteapplicationmode:i:0
                                   if (isWarn) {
                                     return (
                                       <div className="relative group/warn inline-flex flex-col items-center">
-                                        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-semibold font-mono bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/30 cursor-help transition-all group-hover/warn:bg-amber-500/20 group-hover/warn:border-amber-500/50 shadow-sm">
+                                        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-semibold font-mono bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-white border border-slate-300 dark:border-slate-700 cursor-help transition-all shadow-sm">
                                           <span className="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse"></span>
                                           Warning
                                         </span>
                                         {warnInfo.summary && (
-                                          <span className="text-[9px] font-mono font-medium text-amber-600 dark:text-amber-400/90 mt-0.5 tracking-tight max-w-[120px] truncate" title={warnInfo.summary}>
+                                          <span className="text-[9px] font-mono font-medium text-slate-900 dark:text-white mt-0.5 tracking-tight max-w-[120px] truncate" title={warnInfo.summary}>
                                             {warnInfo.summary}
                                           </span>
                                         )}
@@ -7438,14 +7432,14 @@ remoteapplicationmode:i:0
                                   }
 
                                   return (
-                                    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-semibold font-mono bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+                                    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-semibold font-mono bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-white border border-slate-300 dark:border-slate-700">
                                       <span className="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
                                       Online
                                     </span>
                                   );
                                 })()}
                               </td>
-                              <td className="py-2.5 px-4 text-center font-mono font-bold text-indigo-400">
+                              <td className="py-2.5 px-4 text-center font-mono font-bold text-slate-900 dark:text-white">
                                 {srv.isInactive ? (
                                   <span className="text-slate-400 text-xs font-normal" title="Excluded from SLA calculation">N/A (Excluded)</span>
                                 ) : (

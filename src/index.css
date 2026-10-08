@@ -1598,78 +1598,39 @@ html.light .chart-custom-tooltip span.tooltip-value {
 /* =========================================================
    SOLID ACTION BUTTONS (INDEPENDENT OF SYSTEM SETTINGS)
    ========================================================= */
-.action-btn-ssh {
-  background-color: rgba(16, 185, 129, 0.12) !important;
-  border: 1px solid rgba(16, 185, 129, 0.35) !important;
-  color: #10b981 !important;
-}
-.action-btn-ssh:hover:not(:disabled) {
-  background-color: rgba(16, 185, 129, 0.25) !important;
-  color: #059669 !important;
-}
-html.dark .action-btn-ssh:hover:not(:disabled) {
-  color: #34d399 !important;
-}
-
-.action-btn-rdp {
-  background-color: rgba(59, 130, 246, 0.12) !important;
-  border: 1px solid rgba(59, 130, 246, 0.35) !important;
-  color: #3b82f6 !important;
-}
-.action-btn-rdp:hover:not(:disabled) {
-  background-color: rgba(59, 130, 246, 0.25) !important;
-  color: #2563eb !important;
-}
-html.dark .action-btn-rdp:hover:not(:disabled) {
-  color: #60a5fa !important;
-}
-
-.action-btn-services {
-  background-color: rgba(6, 182, 212, 0.12) !important;
-  border: 1px solid rgba(6, 182, 212, 0.35) !important;
-  color: #0891b2 !important;
-}
-html.dark .action-btn-services {
-  color: #06b6d4 !important;
-}
-.action-btn-services:hover:not(:disabled) {
-  background-color: rgba(6, 182, 212, 0.25) !important;
-  color: #0e7490 !important;
-}
-html.dark .action-btn-services:hover:not(:disabled) {
-  color: #22d3ee !important;
-}
-
-.action-btn-history {
-  background-color: rgba(245, 158, 11, 0.12) !important;
-  border: 1px solid rgba(245, 158, 11, 0.35) !important;
-  color: #d97706 !important;
-}
-html.dark .action-btn-history {
-  color: #f59e0b !important;
-}
-.action-btn-history:hover:not(:disabled) {
-  background-color: rgba(245, 158, 11, 0.25) !important;
-  color: #b45309 !important;
-}
-html.dark .action-btn-history:hover:not(:disabled) {
-  color: #fbbf24 !important;
-}
-
+.action-btn-ssh,
+.action-btn-rdp,
+.action-btn-services,
+.action-btn-history,
 .action-btn-edit {
-  background-color: rgba(99, 102, 241, 0.12) !important;
-  border: 1px solid rgba(99, 102, 241, 0.35) !important;
-  color: #4f46e5 !important;
+  background-color: #f1f5f9 !important;
+  border: 1px solid #cbd5e1 !important;
+  color: #0f172a !important;
 }
-html.dark .action-btn-edit {
-  color: #818cf8 !important;
-}
+.action-btn-ssh:hover:not(:disabled),
+.action-btn-rdp:hover:not(:disabled),
+.action-btn-services:hover:not(:disabled),
+.action-btn-history:hover:not(:disabled),
 .action-btn-edit:hover:not(:disabled) {
-  background-color: rgba(99, 102, 241, 0.25) !important;
-  color: #4338ca !important;
+  background-color: #e2e8f0 !important;
+  color: #000000 !important;
 }
+html.dark .action-btn-ssh,
+html.dark .action-btn-rdp,
+html.dark .action-btn-services,
+html.dark .action-btn-history,
+html.dark .action-btn-edit {
+  background-color: rgba(30, 41, 59, 0.6) !important;
+  border: 1px solid rgba(51, 65, 85, 0.8) !important;
+  color: #f8fafc !important;
+}
+html.dark .action-btn-ssh:hover:not(:disabled),
+html.dark .action-btn-rdp:hover:not(:disabled),
+html.dark .action-btn-services:hover:not(:disabled),
+html.dark .action-btn-history:hover:not(:disabled),
 html.dark .action-btn-edit:hover:not(:disabled) {
-  color: #a5b4fc !important;
+  background-color: rgba(51, 65, 85, 0.8) !important;
+  color: #ffffff !important;
 }
 
 .action-btn-delete {
