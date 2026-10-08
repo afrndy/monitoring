@@ -987,42 +987,47 @@ html.light #change-password-modal .change-pass-close-btn:hover {
 }
 
 /* Header User Profile Pill & Top Controls */
-html.light .user-profile-header-pill,
-html.light .bg-slate-900\/60 {
-  background-color: #ffffff !important;
-  border: 1.5px solid #e2e8f0 !important;
+html.light .user-profile-header-pill {
+  background-color: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
   color: #0f172a !important;
-  box-shadow: 0 1px 3px 0 rgba(15, 23, 42, 0.06) !important;
 }
 
 html.light .user-profile-header-pill span.font-semibold,
 html.light .user-profile-header-pill .text-white {
   color: #0f172a !important;
-  font-weight: 800 !important;
+  font-weight: 700 !important;
 }
 
 html.light .user-profile-header-pill button {
-  background-color: #fee2e2 !important;
-  border: 1px solid #fecdd3 !important;
-  color: #e11d48 !important;
-  font-weight: 800 !important;
+  background-color: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  color: #ef4444 !important;
+  font-weight: 700 !important;
 }
 
 html.light .user-profile-header-pill button:hover {
-  background-color: #fecaca !important;
+  background-color: transparent !important;
+  text-decoration: underline !important;
+  color: #dc2626 !important;
 }
 
 html.light #theme-toggle-btn,
-html.light .notif-bell-btn {
-  background-color: #ffffff !important;
-  border: 1.5px solid #e2e8f0 !important;
-  color: #0f172a !important;
-  box-shadow: 0 1px 3px 0 rgba(15, 23, 42, 0.06) !important;
+html.light .notif-bell-btn,
+html.light #lang-toggle-btn {
+  background-color: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  color: #64748b !important;
 }
 
 html.light #theme-toggle-btn:hover,
-html.light .notif-bell-btn:hover {
-  background-color: #f8fafc !important;
+html.light .notif-bell-btn:hover,
+html.light #lang-toggle-btn:hover {
+  background-color: transparent !important;
+  color: #0f172a !important;
 }
 
 /* Toast Incident Alerts & Popup Notifications */
