@@ -263,7 +263,7 @@ export const NtiEnviromuxDashboard: React.FC<NtiEnviromuxDashboardProps> = ({
               <button
                 type="button"
                 onClick={() => setIsCredsModalOpen(true)}
-                className="text-slate-900 dark:text-white hover:text-slate-700 dark:hover:text-slate-300 transition-colors font-bold text-xs cursor-pointer"
+                className="text-slate-900 dark:text-white hover:text-[#1e40af] dark:hover:text-blue-400 transition-colors font-bold text-xs cursor-pointer"
                 title={isId ? "Atur Username & Password SSH untuk NTI (192.168.6.4)" : "Configure NTI SSH Username & Password (192.168.6.4)"}
               >
                 <span>{isId ? "Kredensial SSH" : "SSH Credentials"}</span>
@@ -272,7 +272,7 @@ export const NtiEnviromuxDashboard: React.FC<NtiEnviromuxDashboardProps> = ({
                 type="button"
                 onClick={() => handleSyncLiveNti()}
                 disabled={isSyncingLiveNti}
-                className="text-slate-900 dark:text-white hover:text-slate-700 dark:hover:text-slate-300 transition-colors font-bold text-xs cursor-pointer disabled:opacity-50"
+                className="text-slate-900 dark:text-white hover:text-[#1e40af] dark:hover:text-blue-400 transition-colors font-bold text-xs cursor-pointer disabled:opacity-50"
                 title={isId ? "Ambil Telemetri Sensor Real-Time Sekarang dari SSH NTI (192.168.6.4)" : "Fetch Real-Time Sensor Telemetry Now from NTI SSH (192.168.6.4)"}
               >
                 <span>{isSyncingLiveNti ? (isId ? "Membaca SSH..." : "Reading SSH...") : (isId ? "Sinkron SSH Langsung" : "Sync Live SSH")}</span>
