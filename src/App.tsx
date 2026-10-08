@@ -1026,6 +1026,8 @@ export default function App() {
   const nodeGroupDropdownRef = useRef<HTMLDivElement>(null);
   const [isNodeProtocolDropdownOpen, setIsNodeProtocolDropdownOpen] = useState<boolean>(false);
   const nodeProtocolDropdownRef = useRef<HTMLDivElement>(null);
+  const [isNodeStatusDropdownOpen, setIsNodeStatusDropdownOpen] = useState<boolean>(false);
+  const nodeStatusDropdownRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
@@ -1034,6 +1036,9 @@ export default function App() {
       }
       if (nodeProtocolDropdownRef.current && !nodeProtocolDropdownRef.current.contains(e.target as Node)) {
         setIsNodeProtocolDropdownOpen(false);
+      }
+      if (nodeStatusDropdownRef.current && !nodeStatusDropdownRef.current.contains(e.target as Node)) {
+        setIsNodeStatusDropdownOpen(false);
       }
     };
     document.addEventListener("mousedown", handleClickOutside);
@@ -6548,12 +6553,13 @@ remoteapplicationmode:i:0
                           )}
                         </div>
 
-                        {/* Custom Protocol Filter Dropdown (Placed where top red box was marked) */}
+                        {/* Custom Protocol Filter Dropdown */}
                         <div ref={nodeProtocolDropdownRef} className="relative flex items-center gap-1.5 shrink-0">
                           <button
                             type="button"
                             onClick={() => {
                               setIsNodeProtocolDropdownOpen(prev => !prev);
+                              setIsNodeStatusDropdownOpen(false);
                               setIsNodeGroupDropdownOpen(false);
                             }}
                             className={`h-7 px-2.5 rounded-xl border flex items-center gap-1.5 text-xs font-semibold transition-all shadow-sm cursor-pointer ${
@@ -6676,72 +6682,159 @@ remoteapplicationmode:i:0
                             </div>
                           )}
                         </div>
+
+                        {/* Custom Status Filter Dropdown */}
+                        <div ref={nodeStatusDropdownRef} className="relative flex items-center gap-1.5 shrink-0">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setIsNodeStatusDropdownOpen(prev => !prev);
+                              setIsNodeProtocolDropdownOpen(false);
+                              setIsNodeGroupDropdownOpen(false);
+                            }}
+                            className={`h-7 px-2.5 rounded-xl border flex items-center gap-1.5 text-xs font-semibold transition-all shadow-sm cursor-pointer ${
+                              nodeProtocolFilter === "bermasalah"
+                                ? "bg-rose-600 text-white border-rose-400 shadow-rose-500/30"
+                                : nodeProtocolFilter === "peringatan"
+                                ? "bg-amber-600 text-white border-amber-400 shadow-amber-500/30"
+                                : nodeProtocolFilter === "inactive"
+                                ? "bg-slate-700 text-white border-slate-500 shadow-slate-500/30"
+                                : isNodeStatusDropdownOpen
+                                ? "bg-slate-800 text-white border-slate-600"
+                                : "bg-[#18181b] hover:bg-slate-800 text-slate-300 hover:text-white border-slate-800"
+                            }`}
+                            title={isId ? "Filter Status Server" : "Filter Server Status"}
+                          >
+                            {nodeProtocolFilter === "bermasalah" ? (
+                              <XCircle className="w-3.5 h-3.5 text-white" />
+                            ) : nodeProtocolFilter === "peringatan" ? (
+                              <AlertTriangle className="w-3.5 h-3.5 text-white" />
+                            ) : nodeProtocolFilter === "inactive" ? (
+                              <Shield className="w-3.5 h-3.5 text-slate-300" />
+                            ) : (
+                              <Activity className="w-3.5 h-3.5 text-blue-400" />
+                            )}
+                            <span className="truncate max-w-[130px]">
+                              {nodeProtocolFilter === "bermasalah"
+                                ? "DOWN"
+                                : nodeProtocolFilter === "peringatan"
+                                ? "WARNING"
+                                : nodeProtocolFilter === "inactive"
+                                ? "INACTIVE NODES"
+                                : isId ? "Semua Status" : "All Status"}
+                            </span>
+                            <span className={`text-[10px] px-1.5 py-0.2 rounded-full font-mono ${
+                              nodeProtocolFilter === "bermasalah" || nodeProtocolFilter === "peringatan" || nodeProtocolFilter === "inactive"
+                                ? "bg-white/20 text-white"
+                                : "bg-slate-800 text-slate-400"
+                            }`}>
+                              {nodeProtocolFilter === "bermasalah"
+                                ? servers.filter(s => !isServerInactive(s) && isServerDown(s) && !isUpsServer(s) && !isNtiServer(s)).length
+                                : nodeProtocolFilter === "peringatan"
+                                ? servers.filter(s => !isServerInactive(s) && isServerWarning(s) && !isUpsServer(s) && !isNtiServer(s)).length
+                                : nodeProtocolFilter === "inactive"
+                                ? servers.filter(s => Boolean(s.isInactive) && !isUpsServer(s) && !isNtiServer(s)).length
+                                : servers.filter(s => !isServerInactive(s) && !isUpsServer(s) && !isNtiServer(s)).length}
+                            </span>
+                            <ChevronDown className={`w-3.5 h-3.5 text-slate-400 transition-transform duration-200 ${isNodeStatusDropdownOpen ? "rotate-180 text-white" : ""}`} />
+                          </button>
+
+                          {isNodeStatusDropdownOpen && (
+                            <div className="absolute top-full left-0 mt-2 w-56 rounded-2xl bg-[#141416] border border-slate-800/90 p-1.5 shadow-2xl shadow-black z-50 space-y-0.5">
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setNodeProtocolFilter("all");
+                                  setIsNodeStatusDropdownOpen(false);
+                                }}
+                                className={`w-full text-left px-3 py-2 rounded-xl text-xs font-semibold flex items-center justify-between transition-colors cursor-pointer ${
+                                  nodeProtocolFilter === "all" || nodeProtocolFilter === "ping" || nodeProtocolFilter === "snmp" || nodeProtocolFilter === "zabbix"
+                                    ? "bg-indigo-500/20 text-indigo-300 font-bold"
+                                    : "text-slate-300 hover:bg-slate-800/80 hover:text-white"
+                                }`}
+                              >
+                                <span className="flex items-center gap-1.5">
+                                  <span className="w-2 h-2 rounded-full bg-blue-500"></span>
+                                  <span>{isId ? "Semua Status (All)" : "All Status (All)"}</span>
+                                </span>
+                                <span className="text-[10px] px-1.5 py-0.5 rounded-full font-mono bg-slate-800 text-slate-400">
+                                  {servers.filter(s => !isServerInactive(s) && !isUpsServer(s) && !isNtiServer(s)).length}
+                                </span>
+                              </button>
+
+                              <div className="my-1 border-t border-slate-800/80"></div>
+
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setNodeProtocolFilter("bermasalah");
+                                  setIsNodeStatusDropdownOpen(false);
+                                }}
+                                className={`w-full text-left px-3 py-2 rounded-xl text-xs font-semibold flex items-center justify-between transition-colors cursor-pointer ${
+                                  nodeProtocolFilter === "bermasalah"
+                                    ? "bg-rose-500/20 text-rose-300 font-bold"
+                                    : "text-slate-300 hover:bg-slate-800/80 hover:text-white"
+                                }`}
+                              >
+                                <span className="flex items-center gap-1.5">
+                                  <span className="w-2 h-2 rounded-full bg-rose-500 animate-pulse"></span>
+                                  <span>DOWN / Offline</span>
+                                </span>
+                                <span className="text-[10px] px-1.5 py-0.5 rounded-full font-mono bg-rose-500/20 text-rose-300 border border-rose-500/30">
+                                  {servers.filter(s => !isServerInactive(s) && isServerDown(s) && !isUpsServer(s) && !isNtiServer(s)).length}
+                                </span>
+                              </button>
+
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setNodeProtocolFilter("peringatan");
+                                  setIsNodeStatusDropdownOpen(false);
+                                }}
+                                className={`w-full text-left px-3 py-2 rounded-xl text-xs font-semibold flex items-center justify-between transition-colors cursor-pointer ${
+                                  nodeProtocolFilter === "peringatan"
+                                    ? "bg-amber-500/20 text-amber-300 font-bold"
+                                    : "text-slate-300 hover:bg-slate-800/80 hover:text-white"
+                                }`}
+                              >
+                                <span className="flex items-center gap-1.5">
+                                  <span className="w-2 h-2 rounded-full bg-amber-500"></span>
+                                  <span>WARNING</span>
+                                </span>
+                                <span className="text-[10px] px-1.5 py-0.5 rounded-full font-mono bg-amber-500/20 text-amber-300 border border-amber-500/30">
+                                  {servers.filter(s => !isServerInactive(s) && isServerWarning(s) && !isUpsServer(s) && !isNtiServer(s)).length}
+                                </span>
+                              </button>
+
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setNodeProtocolFilter("inactive");
+                                  setIsNodeStatusDropdownOpen(false);
+                                }}
+                                className={`w-full text-left px-3 py-2 rounded-xl text-xs font-semibold flex items-center justify-between transition-colors cursor-pointer ${
+                                  nodeProtocolFilter === "inactive"
+                                    ? "bg-slate-700/50 text-slate-200 font-bold"
+                                    : "text-slate-300 hover:bg-slate-800/80 hover:text-white"
+                                }`}
+                              >
+                                <span className="flex items-center gap-1.5">
+                                  <span className="w-2 h-2 rounded-full bg-slate-500"></span>
+                                  <span>INACTIVE NODES</span>
+                                </span>
+                                <span className="text-[10px] px-1.5 py-0.5 rounded-full font-mono bg-slate-800 text-slate-400">
+                                  {servers.filter(s => Boolean(s.isInactive) && !isUpsServer(s) && !isNtiServer(s)).length}
+                                </span>
+                              </button>
+                            </div>
+                          )}
+                        </div>
                       </div>
-                    </div>
-
-                    {/* Status Filter Pills */}
-                    <div className="protocol-filter-chips-bar flex items-center gap-1.5 bg-slate-900/80 p-1.5 rounded-2xl border border-slate-800 flex-wrap shadow-none">
-
-                      <button
-                        onClick={() => setNodeProtocolFilter("all")}
-                        className={`px-2.5 py-1 rounded-xl text-[11px] font-semibold transition-all flex items-center gap-1.5 cursor-pointer shadow-none ${
-                          nodeProtocolFilter === "all"
-                            ? "active-chip chip-all-active bg-blue-600 text-white border border-blue-400"
-                            : "text-slate-400 hover:text-white hover:bg-slate-800/60"
-                        }`}
-                      >
-                        <span>All</span>
-                        <span className={`text-[10px] px-1.5 py-0.2 rounded-full font-mono ${nodeProtocolFilter === "all" ? "bg-white/20 text-white" : "bg-slate-800 text-slate-400"}`}>
-                          {servers.filter(s => !isServerInactive(s) && !isUpsServer(s) && !isNtiServer(s)).length}
-                        </span>
-                      </button>
-
-                      <button
-                        onClick={() => setNodeProtocolFilter("bermasalah")}
-                        className={`px-2.5 py-1 rounded-xl text-[11px] font-semibold transition-all flex items-center gap-1.5 cursor-pointer shadow-none ${
-                          nodeProtocolFilter === "bermasalah"
-                            ? "active-chip chip-down-active bg-rose-600 text-white border border-rose-400"
-                            : "text-rose-400 hover:text-white hover:bg-slate-800/60"
-                        }`}
-                      >
-                        <span>DOWN</span>
-                        <span className={`text-[10px] px-1.5 py-0.2 rounded-full font-mono ${nodeProtocolFilter === "bermasalah" ? "bg-white/20 text-white" : "bg-rose-500/20 text-rose-300 border border-rose-500/30"}`}>
-                          {servers.filter(s => !isServerInactive(s) && isServerDown(s) && !isUpsServer(s) && !isNtiServer(s)).length}
-                        </span>
-                      </button>
-
-                      <button
-                        onClick={() => setNodeProtocolFilter("peringatan")}
-                        className={`px-2.5 py-1 rounded-xl text-[11px] font-semibold transition-all flex items-center gap-1.5 cursor-pointer shadow-none ${
-                          nodeProtocolFilter === "peringatan"
-                            ? "active-chip chip-warning-active bg-amber-600 text-white border border-amber-400"
-                            : "text-amber-400 hover:text-white hover:bg-slate-800/60"
-                        }`}
-                      >
-                        <span>WARNING</span>
-                        <span className={`text-[10px] px-1.5 py-0.2 rounded-full font-mono ${nodeProtocolFilter === "peringatan" ? "bg-white/20 text-white" : "bg-amber-500/20 text-amber-300 border border-amber-500/30"}`}>
-                          {servers.filter(s => !isServerInactive(s) && isServerWarning(s) && !isUpsServer(s) && !isNtiServer(s)).length}
-                        </span>
-                      </button>
-
-                      <button
-                        onClick={() => setNodeProtocolFilter("inactive")}
-                        className={`px-2.5 py-1 rounded-xl text-[11px] font-semibold transition-all flex items-center gap-1.5 cursor-pointer shadow-none ${
-                          nodeProtocolFilter === "inactive"
-                            ? "active-chip chip-inactive-active bg-slate-700 text-white border border-slate-500"
-                            : "text-slate-400 hover:text-white hover:bg-slate-800/60"
-                        }`}
-                      >
-                        <span>INACTIVE NODES</span>
-                        <span className={`text-[10px] px-1.5 py-0.2 rounded-full font-mono ${nodeProtocolFilter === "inactive" ? "bg-white/20 text-white" : "bg-slate-800 text-slate-400"}`}>
-                          {servers.filter(s => Boolean(s.isInactive) && !isUpsServer(s) && !isNtiServer(s)).length}
-                        </span>
-                      </button>
                     </div>
                   </div>
 
                   {/* Active Filter Indicator Bar */}
-                  {(nodeGroupFilter !== "all" || (nodeProtocolFilter === "ping" || nodeProtocolFilter === "snmp" || nodeProtocolFilter === "zabbix") || nodeTableSearchQuery) && (
+                  {(nodeGroupFilter !== "all" || (nodeProtocolFilter !== "all") || nodeTableSearchQuery) && (
                     <div className="flex items-center gap-2 pt-1 pb-1 flex-wrap">
                       {nodeGroupFilter !== "all" && (
                         <span className="text-xs font-semibold text-indigo-300 bg-indigo-500/20 border border-indigo-500/30 px-3 py-1 rounded-xl flex items-center gap-2 shadow-sm">
@@ -6763,6 +6856,25 @@ remoteapplicationmode:i:0
                             onClick={() => setNodeProtocolFilter("all")}
                             className="hover:text-white text-slate-400 font-bold ml-1 cursor-pointer bg-slate-800 hover:bg-slate-700 w-4.5 h-4.5 rounded-full flex items-center justify-center text-[10px] transition-colors"
                             title="Clear protocol filter"
+                          >
+                            ✕
+                          </button>
+                        </span>
+                      )}
+
+                      {(nodeProtocolFilter === "bermasalah" || nodeProtocolFilter === "peringatan" || nodeProtocolFilter === "inactive") && (
+                        <span className={`text-xs font-semibold px-3 py-1 rounded-xl flex items-center gap-2 shadow-sm ${
+                          nodeProtocolFilter === "bermasalah"
+                            ? "text-rose-300 bg-rose-500/20 border border-rose-500/30"
+                            : nodeProtocolFilter === "peringatan"
+                            ? "text-amber-300 bg-amber-500/20 border border-amber-500/30"
+                            : "text-slate-300 bg-slate-700/50 border border-slate-600"
+                        }`}>
+                          <span>Status: <strong className="text-white">{nodeProtocolFilter === "bermasalah" ? "DOWN" : nodeProtocolFilter === "peringatan" ? "WARNING" : "INACTIVE NODES"}</strong></span>
+                          <button
+                            onClick={() => setNodeProtocolFilter("all")}
+                            className="hover:text-white text-slate-400 font-bold ml-1 cursor-pointer bg-slate-800 hover:bg-slate-700 w-4.5 h-4.5 rounded-full flex items-center justify-center text-[10px] transition-colors"
+                            title="Clear status filter"
                           >
                             ✕
                           </button>
