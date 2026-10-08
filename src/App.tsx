@@ -5142,7 +5142,7 @@ remoteapplicationmode:i:0
               title={currentLanguage === "id" ? "Ganti ke Bahasa Inggris (Switch to English)" : "Ganti ke Bahasa Indonesia"}
             >
               <Globe className="w-3.5 h-3.5 text-indigo-400" />
-              <span className="font-bold uppercase tracking-wider">{currentLanguage === "id" ? "🇮🇩 ID" : "🇺🇸 EN"}</span>
+              <span className="font-bold uppercase tracking-wider">{currentLanguage === "id" ? "ID" : "EN"}</span>
             </button>
 
 
@@ -5256,8 +5256,7 @@ remoteapplicationmode:i:0
 
             {/* User Profile Badge (Right Aligned in Header) */}
             {currentUser && (
-              <div className="user-profile-header-pill flex items-center gap-2.5 bg-slate-900/60 border border-slate-800 rounded-xl px-3 py-1.5 text-xs text-slate-300 font-medium no-print">
-                <span className="w-2 h-2 rounded-full bg-blue-400"></span>
+              <div className="user-profile-header-pill flex items-center gap-2 bg-slate-900/60 border border-slate-800 rounded-xl px-3 py-1.5 text-xs text-slate-300 font-medium no-print">
                 <span className="font-semibold text-white">{currentUser.name}</span>
                 <span className="text-[9px] px-1.5 py-0.5 rounded font-mono uppercase font-bold bg-blue-500/10 text-blue-400 border border-blue-500/20">
                   {currentUser.role === "super_admin" ? "SUPER ADMIN" : currentUser.role}
@@ -6569,7 +6568,6 @@ remoteapplicationmode:i:0
                             }`}
                             title="Filter Protocol"
                           >
-                            <Cpu className="w-3.5 h-3.5 text-indigo-400" />
                             <span className="truncate max-w-[130px]">
                               {nodeProtocolFilter === "ping"
                                 ? "ICMP Ping"
@@ -6705,15 +6703,6 @@ remoteapplicationmode:i:0
                             }`}
                             title={isId ? "Filter Status Server" : "Filter Server Status"}
                           >
-                            {nodeProtocolFilter === "bermasalah" ? (
-                              <XCircle className="w-3.5 h-3.5 text-white" />
-                            ) : nodeProtocolFilter === "peringatan" ? (
-                              <AlertTriangle className="w-3.5 h-3.5 text-white" />
-                            ) : nodeProtocolFilter === "inactive" ? (
-                              <Shield className="w-3.5 h-3.5 text-slate-300" />
-                            ) : (
-                              <Activity className="w-3.5 h-3.5 text-blue-400" />
-                            )}
                             <span className="truncate max-w-[130px]">
                               {nodeProtocolFilter === "bermasalah"
                                 ? "DOWN"
