@@ -263,7 +263,7 @@ export const NtiEnviromuxDashboard: React.FC<NtiEnviromuxDashboardProps> = ({
 
         <div className="flex items-center gap-3">
           {isAdded ? (
-            <div className="flex items-center gap-3 bg-[#1e1e21] px-4 py-2 rounded-2xl border border-slate-800 flex-wrap">
+            <div className="flex items-center gap-4 flex-wrap">
               <span className="text-xs text-slate-400 font-mono">
                 {isId ? "Server Terhubung" : "Connected Server"}
               </span>
