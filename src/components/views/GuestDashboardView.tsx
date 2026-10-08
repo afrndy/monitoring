@@ -343,7 +343,7 @@ export const GuestDashboardView: React.FC<GuestDashboardViewProps> = ({
         <button
           type="button"
           onClick={toggleGuestTheme}
-          className="p-2.5 bg-slate-900/80 hover:bg-slate-800 rounded-xl border border-slate-800 text-slate-300 hover:text-white transition-all cursor-pointer flex items-center justify-center shadow-sm"
+          className="p-1.5 text-slate-400 hover:text-white transition-colors cursor-pointer flex items-center justify-center"
           title={guestTheme === "light" ? (isId ? "Ganti ke Mode Gelap" : "Switch to Dark Mode") : (isId ? "Ganti ke Mode Terang" : "Switch to Light Mode")}
         >
           {guestTheme === "light" ? (
@@ -355,7 +355,7 @@ export const GuestDashboardView: React.FC<GuestDashboardViewProps> = ({
 
         <button
           onClick={onLogout}
-          className="flex items-center gap-2 px-4 py-2 bg-blue-600 hover:bg-blue-500 active:scale-95 text-white rounded-xl text-xs font-bold transition-all cursor-pointer shadow-md shadow-blue-500/20"
+          className="flex items-center gap-1.5 text-blue-500 hover:text-blue-400 hover:underline text-xs font-bold transition-all cursor-pointer"
           title={isId ? "Keluar Mode Tamu untuk Masuk Administrator" : "Exit Guest Mode for Administrator Sign-In"}
         >
           <Key className="w-3.5 h-3.5" />
@@ -810,14 +810,7 @@ export const GuestDashboardView: React.FC<GuestDashboardViewProps> = ({
                 </h2>
                 <p className="text-xs text-slate-400 mt-0.5">{isId ? "Rincian distribusi 5 besar platform sistem operasi server" : "Top 5 server distribution breakdown by operating system platform"}</p>
               </div>
-              <span 
-                className="text-xs font-mono font-bold px-2.5 py-1 rounded-xl"
-                style={{ 
-                  backgroundColor: "rgba(59, 130, 246, 0.15)", 
-                  color: "#3b82f6", 
-                  border: "1px solid rgba(59, 130, 246, 0.35)" 
-                }}
-              >
+              <span className="text-xs font-mono font-bold text-blue-500">
                 Top {osChartData.data.length} {isId ? "Tipe OS" : "OS Types"}
               </span>
             </div>
