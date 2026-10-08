@@ -550,6 +550,11 @@ function tryRecoverDataFromAnySource(parsed: DBState): boolean {
       if (sqliteData.operatingSystems && Array.isArray(sqliteData.operatingSystems) && sqliteData.operatingSystems.length > 0) parsed.operatingSystems = sqliteData.operatingSystems as any;
       else if (sqliteData.osList && Array.isArray(sqliteData.osList) && sqliteData.osList.length > 0) parsed.operatingSystems = sqliteData.osList as any;
       if (sqliteData.locations && Array.isArray(sqliteData.locations) && sqliteData.locations.length > 0) parsed.locations = sqliteData.locations as any;
+      if (sqliteData.exclusionRequests && Array.isArray(sqliteData.exclusionRequests) && sqliteData.exclusionRequests.length > 0) parsed.exclusionRequests = sqliteData.exclusionRequests as any;
+      if (sqliteData.auditLogs && Array.isArray(sqliteData.auditLogs) && sqliteData.auditLogs.length > 0) parsed.auditLogs = sqliteData.auditLogs as any;
+      if (sqliteData.bandwidthHistory && Array.isArray(sqliteData.bandwidthHistory) && sqliteData.bandwidthHistory.length > 0) parsed.bandwidthHistory = sqliteData.bandwidthHistory as any;
+      if (sqliteData.syncs && Array.isArray(sqliteData.syncs)) parsed.syncs = sqliteData.syncs;
+      if (sqliteData.syncHistories && Array.isArray(sqliteData.syncHistories)) parsed.syncHistories = sqliteData.syncHistories;
       if (sqliteData.settings || (sqliteData as any).systemSettings) {
         parsed.settings = sqliteData.settings || (sqliteData as any).systemSettings;
       }
@@ -613,6 +618,9 @@ function tryRecoverDataFromAnySource(parsed: DBState): boolean {
         if (backupData.groups && Array.isArray(backupData.groups) && backupData.groups.length > 0) {
           parsed.groups = backupData.groups;
         }
+        if (backupData.users && Array.isArray(backupData.users) && backupData.users.length > 0) {
+          parsed.users = backupData.users;
+        }
         if (backupData.crons && Array.isArray(backupData.crons) && backupData.crons.length > 0) {
           parsed.crons = backupData.crons;
         }
@@ -627,6 +635,17 @@ function tryRecoverDataFromAnySource(parsed: DBState): boolean {
         if (backupData.locations && Array.isArray(backupData.locations) && backupData.locations.length > 0) {
           parsed.locations = backupData.locations;
         }
+        if (backupData.exclusionRequests && Array.isArray(backupData.exclusionRequests) && backupData.exclusionRequests.length > 0) {
+          parsed.exclusionRequests = backupData.exclusionRequests;
+        }
+        if (backupData.auditLogs && Array.isArray(backupData.auditLogs) && backupData.auditLogs.length > 0) {
+          parsed.auditLogs = backupData.auditLogs;
+        }
+        if (backupData.bandwidthHistory && Array.isArray(backupData.bandwidthHistory) && backupData.bandwidthHistory.length > 0) {
+          parsed.bandwidthHistory = backupData.bandwidthHistory;
+        }
+        if (backupData.syncs && Array.isArray(backupData.syncs)) parsed.syncs = backupData.syncs;
+        if (backupData.syncHistories && Array.isArray(backupData.syncHistories)) parsed.syncHistories = backupData.syncHistories;
         if (backupData.settings || backupData.systemSettings) {
           parsed.settings = backupData.settings || backupData.systemSettings;
         }
