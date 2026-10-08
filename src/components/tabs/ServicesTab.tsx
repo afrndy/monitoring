@@ -174,7 +174,7 @@ export const ServicesTab: React.FC<ServicesTabProps> = ({
                           "bg-amber-500/10 text-amber-400 border border-amber-500/20"
                         }`}>
                           <span className={`w-1.5 h-1.5 rounded-full ${isRunning ? "bg-blue-400" : "bg-rose-400 animate-pulse"}`}></span>
-                          {isRunning ? (isId ? "BERJALAN" : "RUNNING") : status === "failed" ? (isId ? "GAGAL" : "FAILED") : status} ({svc.subState || "running"})
+                          {isRunning ? (isId ? "BERJALAN" : "RUNNING") : status === "failed" ? (isId ? "GAGAL" : "FAILED") : status}
                         </span>
                       </td>
                       <td className="py-3.5 px-5 whitespace-nowrap font-mono font-bold text-white">
