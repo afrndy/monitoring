@@ -158,13 +158,17 @@ export const ServerDowntimeHistoryModal: React.FC<ServerDowntimeHistoryModalProp
                           {dt.endTime ? formatDateTimeWIB(dt.endTime) : <span className="text-rose-600 dark:text-rose-400 italic font-semibold">{isId ? "Mati Aktif (Berlangsung)" : "Active Outage (Ongoing)"}</span>}
                         </td>
                         <td className="py-3 px-3 text-center font-mono font-bold text-amber-600 dark:text-amber-400">
-                          {dt.durationMinutes ? `${dt.durationMinutes} ${isId ? "mnt" : "min"}` : <LiveDowntimeTimer startTime={dt.startTime} />}
+                          {dt.status === "ongoing" ? (
+                            <LiveDowntimeTimer startTime={dt.startTime} />
+                          ) : (
+                            `${dt.durationMinutes || 0} ${isId ? "mnt" : "min"}`
+                          )}
                         </td>
                         <td className="py-3 px-3 text-center">
                           {dt.status === "ongoing" ? (
-                            <span className="text-[9px] font-bold font-mono text-rose-600 dark:text-rose-400 animate-pulse inline-flex items-center gap-1">
-                              <span className="w-1.5 h-1.5 rounded-full bg-rose-500"></span>
-                              {isId ? "BERLANGSUNG" : "ONGOING"}
+                            <span className="text-[9px] font-bold font-mono text-rose-600 dark:text-rose-400 animate-pulse inline-flex items-center gap-1 whitespace-nowrap">
+                              <span className="w-1.5 h-1.5 rounded-full bg-rose-500 animate-ping"></span>
+                              {isId ? "BERLANGSUNG" : "ONGOING"} • <LiveDowntimeTimer startTime={dt.startTime} />
                             </span>
                           ) : (
                             <span className="text-[9px] font-bold font-mono text-emerald-600 dark:text-emerald-400">

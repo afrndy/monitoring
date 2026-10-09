@@ -221,13 +221,17 @@ export const DowntimeHistoryTab: React.FC<DowntimeHistoryTabProps> = ({
                       {dt.endTime ? formatDateTimeWIB(dt.endTime) : <span className="text-rose-400 italic font-semibold">{isId ? "Sedang Berlangsung" : "Active (Ongoing)"}</span>}
                     </td>
                     <td className="py-3.5 px-4 text-center font-mono font-bold text-amber-400">
-                      {dt.durationMinutes ? `${dt.durationMinutes} ${isId ? "menit" : "mins"}` : <LiveDowntimeTimer startTime={dt.startTime} />}
+                      {dt.status === "ongoing" ? (
+                        <LiveDowntimeTimer startTime={dt.startTime} />
+                      ) : (
+                        `${dt.durationMinutes || 0} ${isId ? "menit" : "mins"}`
+                      )}
                     </td>
                     <td className="py-3.5 px-4 text-center">
                       {dt.status === "ongoing" ? (
-                        <span className="text-[10px] font-bold font-mono text-rose-500 dark:text-rose-400 animate-pulse inline-flex items-center gap-1.5">
+                        <span className="text-[10px] font-bold font-mono text-rose-500 dark:text-rose-400 animate-pulse inline-flex items-center gap-1.5 whitespace-nowrap">
                           <span className="w-1.5 h-1.5 rounded-full bg-rose-500 animate-ping"></span>
-                          {isId ? "DOWN (AKTIF)" : "ONGOING"}
+                          {isId ? "DOWN (AKTIF)" : "ONGOING"} • <LiveDowntimeTimer startTime={dt.startTime} />
                         </span>
                       ) : (
                         <span className="text-[10px] font-bold font-mono text-emerald-500 dark:text-emerald-400 inline-flex items-center gap-1">
