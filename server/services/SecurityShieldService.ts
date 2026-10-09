@@ -1,3 +1,5 @@
+import fs from "fs";
+import path from "path";
 import { DatabaseService } from "./DatabaseService";
 
 export interface LoginAuditRecord {
@@ -40,6 +42,21 @@ export class SecurityShieldService {
       const db = DatabaseService.getInstance().getData();
       if (Array.isArray(db.loginAuditHistory) && db.loginAuditHistory.length > 0) {
         this.loginHistory = [...db.loginAuditHistory];
+        return;
+      }
+    } catch (_) {}
+
+    try {
+      const dataDir = path.join(process.cwd(), "data");
+      const runtimeDbPath = path.join(dataDir, "runtime_db.json");
+      const seedPath = path.join(process.cwd(), "db.json");
+      const targetPath = fs.existsSync(runtimeDbPath) ? runtimeDbPath : seedPath;
+      if (fs.existsSync(targetPath)) {
+        const raw = fs.readFileSync(targetPath, "utf8");
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed.loginAuditHistory) && parsed.loginAuditHistory.length > 0) {
+          this.loginHistory = [...parsed.loginAuditHistory];
+        }
       }
     } catch (_) {}
   }
@@ -50,6 +67,19 @@ export class SecurityShieldService {
       const db = dbService.getData();
       db.loginAuditHistory = this.loginHistory.slice(0, 200);
       dbService.saveData(db);
+    } catch (_) {}
+
+    try {
+      const dataDir = path.join(process.cwd(), "data");
+      const runtimeDbPath = path.join(dataDir, "runtime_db.json");
+      const seedPath = path.join(process.cwd(), "db.json");
+      const targetPath = fs.existsSync(runtimeDbPath) ? runtimeDbPath : seedPath;
+      if (fs.existsSync(targetPath)) {
+        const raw = fs.readFileSync(targetPath, "utf8");
+        const parsed = JSON.parse(raw);
+        parsed.loginAuditHistory = this.loginHistory.slice(0, 200);
+        fs.writeFileSync(targetPath, JSON.stringify(parsed, null, 2));
+      }
     } catch (_) {}
   }
 

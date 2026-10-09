@@ -32,6 +32,7 @@ import { SecurityShieldService } from "./server/services/SecurityShieldService";
 import { SnmpService } from "./server/services/SnmpService";
 import { ZabbixService } from "./server/services/ZabbixService";
 import { BandwidthSpeedtestService } from "./server/services/BandwidthSpeedtestService";
+import { TotpService } from "./server/services/TotpService";
 import helmet from "helmet";
 import { requireAuth, requireRole, optionalAuth } from "./server/middlewares/authMiddleware";
 import { terminalRateLimiter, dbQueryRateLimiter, authRateLimiter, apiGeneralRateLimiter } from "./server/middlewares/rateLimiter";
@@ -3071,15 +3072,34 @@ app.delete("/api/users/:id", requireAuth, requireRole("super_admin"), (req, res)
 });
 
 app.post("/api/auth/login", authRateLimiter, (req, res) => {
+  const ip = (req.ip || (req.headers["x-forwarded-for"] as string) || req.socket.remoteAddress || "127.0.0.1").replace(/^.*:/, "");
+  const userAgent = (req.headers["user-agent"] as string) || "";
+  const securityShield = SecurityShieldService.getInstance();
+
+  // Check Fail2Ban IP Jail
+  const jail = securityShield.isIpBanned(ip);
+  if (jail.banned) {
+    return res.status(403).json({
+      success: false,
+      error: `IP Anda (${ip}) diblokir sementara karena terlalu banyak percobaan login gagal (${jail.reason || "Brute-force"}). Silakan coba lagi dalam ${jail.remainingMinutes} menit.`
+    });
+  }
+
   const data = getDB();
-  const { username, password } = req.body;
+  const { username, password, twoFactorToken } = req.body || {};
   if (!username) {
     return res.status(400).json({ error: "Username wajib diisi" });
   }
 
-  const user = data.users.find(u => u.username.toLowerCase() === (username || "").toLowerCase().trim());
+  const user = data.users.find((u: any) => u.username && u.username.toLowerCase() === (username || "").toLowerCase().trim());
   if (!user) {
+    securityShield.recordLoginAttempt(ip, username, "failed", userAgent, "User not found");
     return res.status(401).json({ error: "Username atau kata sandi salah" });
+  }
+
+  if (user.status === "inactive") {
+    securityShield.recordLoginAttempt(ip, username, "failed", userAgent, "Account inactive");
+    return res.status(403).json({ error: "Akun ini telah dinonaktifkan. Hubungi Administrator." });
   }
 
   // Verify password if user has password configured
@@ -3089,6 +3109,12 @@ app.post("/api/auth/login", authRateLimiter, (req, res) => {
     }
     const isValid = verifyPassword(password, user.password);
     if (!isValid) {
+      const jailResult = securityShield.recordLoginAttempt(ip, username, "failed", userAgent, "Password salah");
+      if (jailResult.banned) {
+        return res.status(403).json({
+          error: `Terlalu banyak percobaan login gagal! IP Anda (${ip}) telah diblokir selama 30 menit.`
+        });
+      }
       return res.status(401).json({ error: "Username atau kata sandi salah" });
     }
     // Rehash legacy plaintext password to PBKDF2 if needed
@@ -3098,10 +3124,46 @@ app.post("/api/auth/login", authRateLimiter, (req, res) => {
     }
   }
 
+  // Check 2FA Enforcement Policy
+  const dataAny = data as any;
+  const securityPolicy = dataAny.securityPolicy || (dataAny.settings && dataAny.settings.securityPolicy) || {};
+  const isSuperAdminEnforced = Boolean(securityPolicy.enforce2faSuperAdmin && user.role === "super_admin");
+  const isAllUsersEnforced = Boolean(securityPolicy.enforce2faAllUsers);
+  const isUserEnforced = Boolean(user.twoFactorEnforced);
+  const isEnforced = isSuperAdminEnforced || isAllUsersEnforced || isUserEnforced;
+
+  // Check Two-Factor Authentication (2FA / Google Authenticator)
+  if (user.twoFactorEnabled && user.twoFactorSecret) {
+    if (!twoFactorToken) {
+      return res.json({
+        success: true,
+        require2fa: true,
+        message: "Verifikasi Two-Factor Authentication (2FA) diperlukan."
+      });
+    }
+
+    const isOtpValid = TotpService.getInstance().verifyToken(twoFactorToken, user.twoFactorSecret);
+    if (!isOtpValid) {
+      securityShield.recordLoginAttempt(ip, username, "failed", userAgent, "Invalid 2FA OTP");
+      return res.status(401).json({
+        error: "Kode OTP 2FA salah atau telah kedaluwarsa. Silakan masukkan 6 digit angka dari aplikasi Google Authenticator."
+      });
+    }
+  }
+
+  // Login Successful: record audit and clear failures
+  securityShield.recordLoginAttempt(ip, username, "success", userAgent);
+
+  user.lastActive = new Date().toISOString();
+  saveDB(data);
+
   const token = createSessionToken(user);
+  const require2faSetup = isEnforced && (!user.twoFactorEnabled || !user.twoFactorSecret);
+
   res.json({
     user: sanitizeUser(user),
     token,
+    require2faSetup,
     success: true
   });
 });
