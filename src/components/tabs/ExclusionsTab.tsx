@@ -1,6 +1,6 @@
 import React from "react";
 import { Server } from "../../types";
-import { ShieldCheck, Pencil, Trash2 } from "lucide-react";
+import { Pencil, Trash2 } from "lucide-react";
 
 import { useLanguage } from "../../i18n";
 
@@ -49,19 +49,6 @@ export const ExclusionsTab: React.FC<ExclusionsTabProps> = ({
   const isId = activeLang === "id";
   return (
     <div id="tab-exclusions-content" className="space-y-6">
-      {/* Introduction Header */}
-      <div className="bg-[#141416] p-6 rounded-3xl border border-slate-800">
-        <h2 className="text-lg font-bold text-white flex items-center gap-2">
-          <ShieldCheck className="w-5 h-5 text-blue-400" />
-          {isId ? "Manajemen Pengecualian SLA Terpadu (Persetujuan Bertingkat)" : "Unified SLA Exclusion Management (Multi-Stage Approval)"}
-        </h2>
-        <p className="text-xs text-slate-400 mt-1">
-          {isId 
-            ? "Ketika terjadi kejadian tak terkendali (Force Majeure, fiber optik ISP terputus, pemeliharaan upstream terjadwal), staf IT dapat mengajukan permohonan pengecualian SLA. Alur kerja persetujuan dua tahap memastikan penyesuaian ketersediaan KPI hanya berlaku setelah disetujui Kepala Sub-Bagian atau Manajer IT."
-            : "When uncontrollable events (Force Majeure, ISP fiber cuts, planned upstream maintenance) occur, IT staff can submit SLA exclusion requests. A two-stage approval workflow ensures KPI availability adjustments only take effect when authorized by Sub-Division Head or IT Manager."}
-        </p>
-      </div>
-
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         {/* Left Column: Form / Action Panel based on selected role */}
         <div className="lg:col-span-4 space-y-6">
@@ -72,9 +59,6 @@ export const ExclusionsTab: React.FC<ExclusionsTabProps> = ({
                 <h3 className="text-sm font-bold text-white flex items-center gap-2">
                   <span>{isId ? "Form Pengajuan Pengecualian SLA" : "SLA Exclusion Request Form"}</span>
                 </h3>
-                <p className="text-[11px] text-slate-500 mt-0.5">
-                  {isId ? "Staf dan Admin mengajukan usulan durasi downtime (menit) untuk dikecualikan pada node server terdaftar." : "Staff and Admins submit proposed downtime durations (in minutes) to be excluded for registered server nodes."}
-                </p>
               </div>
 
               <form onSubmit={handleExclusionSubmit} className="space-y-4 font-sans">
@@ -185,16 +169,9 @@ export const ExclusionsTab: React.FC<ExclusionsTabProps> = ({
           {/* Pending Requests */}
           <div className="bg-[#141416] p-6 rounded-3xl border border-slate-800 space-y-4">
             <div className="flex justify-between items-center pb-3 border-b border-slate-800">
-              <div>
-                <h3 className="text-sm font-bold text-white flex items-center gap-2">
-                  <span className="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span>
-                  {isId ? "Permohonan Pengecualian SLA Tertunda (Pending)" : "Pending SLA Exclusion Requests"}
-                </h3>
-                <p className="text-[11px] text-slate-500 mt-0.5">{isId ? "Pengajuan pengecualian aktif yang menunggu verifikasi manajerial." : "Active exclusion submissions awaiting managerial verification."}</p>
-              </div>
-              <span className="bg-amber-500/10 text-amber-500 text-[10px] font-bold px-2 py-0.5 rounded-full border border-amber-500/20 font-mono">
-                {exclusions.filter(ex => ex.status === "pending").length} {isId ? "Menunggu" : "Pending"}
-              </span>
+              <h3 className="text-sm font-bold text-white flex items-center gap-2">
+                <span>{isId ? "Permohonan Pengecualian SLA Tertunda (Pending)" : "Pending SLA Exclusion Requests"}</span>
+              </h3>
             </div>
 
             <div className="space-y-4">
