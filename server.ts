@@ -1450,6 +1450,34 @@ async function updateSystemMetrics() {
               if (!srv.downSince) {
                 srv.downSince = new Date().toISOString();
               }
+
+              // Auto-track ongoing downtime incident in downtimeHistories
+              if (!currentDB.downtimeHistories) currentDB.downtimeHistories = [];
+              const existingOngoing = currentDB.downtimeHistories.find(
+                (h: any) => (h.serverId === srv.id || h.ip === srv.ip) && h.status === "ongoing"
+              );
+              if (!existingOngoing) {
+                const started = srv.downSince || new Date().toISOString();
+                const diffMs = Math.max(0, Date.now() - new Date(started).getTime());
+                currentDB.downtimeHistories.unshift({
+                  id: `dt-${srv.id}-${Date.now()}`,
+                  serverId: srv.id,
+                  serverName: srv.name,
+                  ip: srv.ip,
+                  group: srv.group || "General",
+                  monitoringType: srv.monitoringType || "ping",
+                  startTime: started,
+                  status: "ongoing",
+                  incidentReason: "Host unreachable / Network ping timeout",
+                  durationMinutes: Math.floor(diffMs / 60000),
+                  createdAt: started
+                });
+              } else {
+                const started = existingOngoing.startTime || srv.downSince || new Date().toISOString();
+                const diffMs = Math.max(0, Date.now() - new Date(started).getTime());
+                existingOngoing.durationMinutes = Math.floor(diffMs / 60000);
+              }
+
               // Dispatch Telegram Alert on Down transition
               if (prevStatus === "online" && tgSettings?.enabled && tgSettings?.notifyOnDown) {
                 const protocolDesc = srv.monitoringType === "snmp" ? "SNMP Agent (UDP 161)" : (srv.monitoringType === "zabbix" || srv.monitoringType === "zabbix_agent") ? "Zabbix Agent (TCP 10050)" : "ICMP Ping";
@@ -1471,6 +1499,20 @@ async function updateSystemMetrics() {
               }
             } else {
               if (srv.downSince) {
+                // Server recovered! Mark ongoing downtime incident as resolved
+                if (currentDB.downtimeHistories) {
+                  const ongoing = currentDB.downtimeHistories.find(
+                    (h: any) => (h.serverId === srv.id || h.ip === srv.ip) && h.status === "ongoing"
+                  );
+                  if (ongoing) {
+                    const recoveryTime = new Date().toISOString();
+                    ongoing.endTime = recoveryTime;
+                    ongoing.status = "resolved";
+                    const startMs = new Date(ongoing.startTime).getTime();
+                    const endMs = new Date(recoveryTime).getTime();
+                    ongoing.durationMinutes = Math.max(1, Math.round((endMs - startMs) / 60000));
+                  }
+                }
                 srv.downSince = undefined;
                 // Dispatch Telegram Alert on Recovery transition
                 if (prevStatus === "offline" && tgSettings?.enabled && tgSettings?.notifyOnRecovery) {
@@ -3273,6 +3315,49 @@ app.delete("/api/locations/:id", (req, res) => {
 
 app.get("/api/downtime-history", (req, res) => {
   const data = getDB();
+  if (!data.downtimeHistories) data.downtimeHistories = [];
+
+  // Ensure currently offline servers have ongoing downtime records synced
+  const activeServers = (data.servers || []).filter((s: any) => !s.isInactive);
+  let changed = false;
+  for (const srv of activeServers) {
+    if (srv.status === "offline" || srv.downSince) {
+      const hasOngoing = data.downtimeHistories.some(
+        (h: any) => (h.serverId === srv.id || h.ip === srv.ip) && h.status === "ongoing"
+      );
+      if (!hasOngoing) {
+        const started = srv.downSince || new Date().toISOString();
+        const diffMs = Math.max(0, Date.now() - new Date(started).getTime());
+        data.downtimeHistories.unshift({
+          id: `dt-${srv.id}-${Date.now()}`,
+          serverId: srv.id,
+          serverName: srv.name,
+          ip: srv.ip,
+          group: srv.group || "General",
+          monitoringType: srv.monitoringType || "ping",
+          startTime: started,
+          status: "ongoing",
+          incidentReason: "Host unreachable / Network ping timeout",
+          durationMinutes: Math.floor(diffMs / 60000),
+          createdAt: started
+        });
+        changed = true;
+      } else {
+        const ongoing = data.downtimeHistories.find(
+          (h: any) => (h.serverId === srv.id || h.ip === srv.ip) && h.status === "ongoing"
+        );
+        if (ongoing) {
+          const started = ongoing.startTime || srv.downSince || new Date().toISOString();
+          const diffMs = Math.max(0, Date.now() - new Date(started).getTime());
+          ongoing.durationMinutes = Math.floor(diffMs / 60000);
+        }
+      }
+    }
+  }
+  if (changed) {
+    saveDB(data);
+  }
+
   let histories = data.downtimeHistories || [];
   if (req.query.serverId) {
     histories = histories.filter(h => h.serverId === String(req.query.serverId));
