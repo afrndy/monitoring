@@ -389,18 +389,18 @@ html .bg-cyan-400.rounded-full {
 }
 
 .login-guest-btn {
-  background-color: rgba(var(--accent-rgb), 0.1) !important;
-  color: var(--accent-400) !important;
-  border: 1.5px solid rgba(var(--accent-rgb), 0.3) !important;
-  box-shadow: 0 4px 14px 0 rgba(var(--accent-rgb), 0.1) !important;
+  background: transparent !important;
+  background-color: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  color: #94a3b8 !important;
 }
 .login-guest-btn:hover {
-  background-color: rgba(var(--accent-rgb), 0.2) !important;
-  color: var(--accent-300) !important;
-  border-color: rgba(var(--accent-rgb), 0.5) !important;
-}
-.login-guest-btn svg {
-  color: var(--accent-400) !important;
+  background: transparent !important;
+  background-color: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  color: #ffffff !important;
 }
 
 /* ── Progress bar accent fill ── */
@@ -1200,20 +1200,20 @@ html.light .login-submit-btn:hover {
 }
 
 html.light .login-guest-btn {
-  background-color: var(--accent-50) !important;
-  color: var(--accent-700) !important;
-  border: 1.5px solid var(--accent-300) !important;
-  box-shadow: 0 4px 6px -1px rgba(var(--accent-rgb), 0.1) !important;
-  font-weight: 800 !important;
+  background: transparent !important;
+  background-color: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  color: #475569 !important;
+  font-weight: 700 !important;
 }
 
 html.light .login-guest-btn:hover {
-  background-color: var(--accent-100) !important;
-  color: var(--accent-800) !important;
-  border-color: var(--accent-400) !important;
-}
-html.light .login-guest-btn svg {
-  color: var(--accent-600) !important;
+  background: transparent !important;
+  background-color: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  color: #0f172a !important;
 }
 
 /* Node & Protocol Search Bar, Filter Tabs & View Toggles */

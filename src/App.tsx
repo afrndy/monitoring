@@ -4441,13 +4441,12 @@ remoteapplicationmode:i:0
           </form>
 
           {/* Public Guest Login Button */}
-          <div className="mt-4 pt-4 border-t border-slate-800/80">
+          <div className="mt-4 pt-4 border-t border-slate-800/80 text-center">
             <button
               type="button"
               onClick={handleGuestLogin}
-              className="login-guest-btn w-full flex items-center justify-center gap-2 py-3 px-4 bg-blue-500/10 hover:bg-blue-500/20 active:scale-[0.98] text-blue-400 border border-blue-500/30 rounded-2xl font-semibold text-sm transition-all cursor-pointer shadow-lg shadow-blue-500/10"
+              className="login-guest-btn w-full flex items-center justify-center py-2.5 px-4 text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-white font-semibold text-sm transition-colors cursor-pointer"
             >
-              <Eye className="w-4.5 h-4.5 text-blue-400" />
               <span>Continue as Public Guest</span>
             </button>
           </div>
