@@ -5448,7 +5448,7 @@ remoteapplicationmode:i:0
                                     {t("ov_heatmap_title", "Real-time Server Status Heatmap")}
                                   </h2>
                                   <span className="text-xs font-mono font-bold text-slate-900 dark:text-white">
-                                    {activeHeatmapServers.length} {t("nodes", "Nodes")}
+                                    {activeHeatmapServers.length} {isId ? "Node" : "Nodes"}
                                   </span>
                                 </div>
 
