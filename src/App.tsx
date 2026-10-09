@@ -5423,15 +5423,7 @@ remoteapplicationmode:i:0
                       <>
                         <div className="col-span-12 flex flex-col lg:flex-row gap-6 items-stretch w-full">
                         {/* 1. SERVER STATUS HEATMAP MATRIX */}
-                        <section className="w-full lg:w-[370px] shrink-0 bg-[#141416] rounded-3xl border border-slate-800/80 p-5 flex flex-col gap-3 shadow-xl shadow-black/40 h-full">
-                          <div className="pb-3 border-b border-slate-800/80 flex items-center justify-between">
-                            <h2 className="text-lg font-bold text-white flex items-center gap-2">
-                              <LayoutGrid className="w-5 h-5 text-slate-900 dark:text-white" />
-                              Real-time Server Status Heatmap
-                            </h2>
-                          </div>
-
-                          {/* Heatmap Matrix Grid */}
+                        <section className="w-full lg:w-[370px] shrink-0 bg-[#141416] rounded-3xl border border-slate-800/80 p-5 flex flex-col justify-between gap-3 shadow-xl shadow-black/40">
                           {(() => {
                             const activeHeatmapServers = overviewServers
                               .filter(s => !isServerInactive(s))
@@ -5449,7 +5441,18 @@ remoteapplicationmode:i:0
                             const roundedClass = count > 100 ? "rounded-[2px]" : count > 50 ? "rounded-[3px]" : "rounded-md";
 
                             return (
-                              <div className="w-full flex-1 flex flex-col justify-center min-h-[220px] bg-slate-950/40 p-2.5 rounded-2xl border border-slate-800/60 overflow-hidden">
+                              <>
+                                <div className="pb-3 border-b border-slate-800/80 flex items-center justify-between">
+                                  <h2 className="text-lg font-bold text-white flex items-center gap-2">
+                                    <LayoutGrid className="w-5 h-5 text-slate-900 dark:text-white" />
+                                    {t("ov_heatmap_title", "Real-time Server Status Heatmap")}
+                                  </h2>
+                                  <span className="text-xs font-mono font-bold text-slate-900 dark:text-white">
+                                    {activeHeatmapServers.length} {t("nodes", "Nodes")}
+                                  </span>
+                                </div>
+
+                                <div className="w-full flex-1 flex flex-col justify-center min-h-[195px] bg-slate-950/40 p-2.5 rounded-2xl border border-slate-800/60 overflow-hidden">
                                 <div
                                   className={`w-full h-full flex-1 grid ${gapClass}`}
                                   style={{
@@ -5498,8 +5501,9 @@ remoteapplicationmode:i:0
                                   })}
                                 </div>
                               </div>
-                            );
-                          })()}
+                            </>
+                          );
+                        })()}
 
                           {/* Interactive Detailed Floating Tooltip Popover */}
                           {heatmapHoverData && (() => {
@@ -5631,7 +5635,7 @@ remoteapplicationmode:i:0
                               </div>
                             );
                           })()}
-                        </section>
+                      </section>
 
                         {/* 2. PIE CHART CARD STATUS COMPARISON */}
                         <section className="w-full lg:w-[390px] shrink-0 bg-[#141416] rounded-3xl border border-slate-800/80 p-6 flex flex-col justify-between gap-4 shadow-xl shadow-black/40">

@@ -432,14 +432,7 @@ export const GuestDashboardView: React.FC<GuestDashboardViewProps> = ({
         {/* COMBINED HEATMAP MATRIX, MULTIPLE RADIALBAR HEALTH STATUS & NTI TELEMETRY */}
         <div className="flex flex-col lg:flex-row gap-6 items-stretch w-full">
           {/* 1. SERVER STATUS HEATMAP MATRIX */}
-          <section className="w-full lg:w-[370px] shrink-0 bg-[#141416] rounded-3xl border border-slate-800/80 p-5 flex flex-col gap-3 shadow-xl shadow-black/40 h-full">
-            <div className="pb-3 border-b border-slate-800/80 flex items-center justify-between">
-              <h2 className="text-lg font-bold text-white flex items-center gap-2">
-                <LayoutGrid className="w-5 h-5 text-slate-900 dark:text-white" />
-                {isId ? "Heatmap Status Server Real-time" : "Real-time Server Status Heatmap"}
-              </h2>
-            </div>
-
+          <section className="w-full lg:w-[370px] shrink-0 bg-[#141416] rounded-3xl border border-slate-800/80 p-5 flex flex-col justify-between gap-3 shadow-xl shadow-black/40">
             {(() => {
               const activeHeatmapServers = overviewServers
                 .filter(s => !isServerInactive(s))
@@ -457,7 +450,18 @@ export const GuestDashboardView: React.FC<GuestDashboardViewProps> = ({
               const roundedClass = count > 100 ? "rounded-[2px]" : count > 50 ? "rounded-[3px]" : "rounded-md";
 
               return (
-                <div className="w-full flex-1 flex flex-col justify-center min-h-[220px] bg-slate-950/40 p-2.5 rounded-2xl border border-slate-800/60 overflow-hidden">
+                <>
+                  <div className="pb-3 border-b border-slate-800/80 flex items-center justify-between">
+                    <h2 className="text-lg font-bold text-white flex items-center gap-2">
+                      <LayoutGrid className="w-5 h-5 text-slate-900 dark:text-white" />
+                      {isId ? "Heatmap Status Server Real-time" : "Real-time Server Status Heatmap"}
+                    </h2>
+                    <span className="text-xs font-mono font-bold text-slate-900 dark:text-white">
+                      {activeHeatmapServers.length} {isId ? "Node" : "Nodes"}
+                    </span>
+                  </div>
+
+                  <div className="w-full flex-1 flex flex-col justify-center min-h-[195px] bg-slate-950/40 p-2.5 rounded-2xl border border-slate-800/60 overflow-hidden">
                   <div
                     className={`w-full h-full flex-1 grid ${gapClass}`}
                     style={{
@@ -505,8 +509,9 @@ export const GuestDashboardView: React.FC<GuestDashboardViewProps> = ({
                     })}
                   </div>
                 </div>
-              );
-            })()}
+              </>
+            );
+          })()}
 
             {/* Interactive Detailed Floating Tooltip Popover */}
             {heatmapHoverData && (() => {
