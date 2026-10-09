@@ -1,3 +1,5 @@
+import { DatabaseService } from "./DatabaseService";
+
 export interface LoginAuditRecord {
   id: string;
   ip: string;
@@ -22,11 +24,33 @@ export class SecurityShieldService {
   private bannedIps: Map<string, BannedIpRecord> = new Map();
   private failedAttempts: Map<string, { count: number; firstAttemptAt: number }> = new Map();
 
+  constructor() {
+    this.loadFromDb();
+  }
+
   public static getInstance(): SecurityShieldService {
     if (!SecurityShieldService.instance) {
       SecurityShieldService.instance = new SecurityShieldService();
     }
     return SecurityShieldService.instance;
+  }
+
+  private loadFromDb(): void {
+    try {
+      const db = DatabaseService.getInstance().getData();
+      if (Array.isArray(db.loginAuditHistory) && db.loginAuditHistory.length > 0) {
+        this.loginHistory = [...db.loginAuditHistory];
+      }
+    } catch (_) {}
+  }
+
+  private saveToDb(): void {
+    try {
+      const dbService = DatabaseService.getInstance();
+      const db = dbService.getData();
+      db.loginAuditHistory = this.loginHistory.slice(0, 200);
+      dbService.saveData(db);
+    } catch (_) {}
   }
 
   /**
@@ -82,6 +106,7 @@ export class SecurityShieldService {
     if (status === "success") {
       // Clear failed count on successful login
       this.failedAttempts.delete(cleanIp);
+      this.saveToDb();
       return { banned: false, record: auditItem };
     }
 
@@ -100,9 +125,11 @@ export class SecurityShieldService {
     if (attempt.count >= 5) {
       this.banIp(cleanIp, 30, `Terdeteksi ${attempt.count} kali kegagalan login berturut-turut (Brute-force Shield)`);
       auditItem.status = "blocked";
+      this.saveToDb();
       return { banned: true, record: auditItem };
     }
 
+    this.saveToDb();
     return { banned: false, record: auditItem };
   }
 
@@ -172,6 +199,7 @@ export class SecurityShieldService {
     if (this.loginHistory.length > 500) {
       this.loginHistory.pop();
     }
+    this.saveToDb();
     return auditItem;
   }
 
