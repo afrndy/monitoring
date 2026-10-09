@@ -162,11 +162,12 @@ export const ServerDowntimeHistoryModal: React.FC<ServerDowntimeHistoryModalProp
                         </td>
                         <td className="py-3 px-3 text-center">
                           {dt.status === "ongoing" ? (
-                            <span className="px-2 py-0.5 rounded-full text-[9px] font-bold font-mono bg-rose-100 dark:bg-rose-500/20 text-rose-700 dark:text-rose-400 border border-rose-300 dark:border-rose-500/30 animate-pulse">
+                            <span className="text-[9px] font-bold font-mono text-rose-600 dark:text-rose-400 animate-pulse inline-flex items-center gap-1">
+                              <span className="w-1.5 h-1.5 rounded-full bg-rose-500"></span>
                               {isId ? "BERLANGSUNG" : "ONGOING"}
                             </span>
                           ) : (
-                            <span className="px-2 py-0.5 rounded-full text-[9px] font-bold font-mono bg-emerald-100 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-400 border border-emerald-300 dark:border-emerald-500/30">
+                            <span className="text-[9px] font-bold font-mono text-emerald-600 dark:text-emerald-400">
                               {isId ? "PULIH" : "RESOLVED"}
                             </span>
                           )}

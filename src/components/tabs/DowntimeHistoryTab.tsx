@@ -225,12 +225,12 @@ export const DowntimeHistoryTab: React.FC<DowntimeHistoryTabProps> = ({
                     </td>
                     <td className="py-3.5 px-4 text-center">
                       {dt.status === "ongoing" ? (
-                        <span className="px-2.5 py-1 rounded-full text-[10px] font-bold font-mono bg-rose-500/20 text-rose-400 border border-rose-500/30 animate-pulse inline-flex items-center gap-1.5">
+                        <span className="text-[10px] font-bold font-mono text-rose-500 dark:text-rose-400 animate-pulse inline-flex items-center gap-1.5">
                           <span className="w-1.5 h-1.5 rounded-full bg-rose-500 animate-ping"></span>
                           {isId ? "DOWN (AKTIF)" : "ONGOING"}
                         </span>
                       ) : (
-                        <span className="px-2.5 py-1 rounded-full text-[10px] font-bold font-mono bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">
+                        <span className="text-[10px] font-bold font-mono text-emerald-500 dark:text-emerald-400 inline-flex items-center gap-1">
                           {isId ? "PULIH" : "RESOLVED"}
                         </span>
                       )}
