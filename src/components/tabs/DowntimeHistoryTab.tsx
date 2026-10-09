@@ -83,8 +83,8 @@ export const DowntimeHistoryTab: React.FC<DowntimeHistoryTabProps> = ({
             <span className="text-xs text-slate-400 font-semibold block">{isId ? "Total Insiden Downtime" : "Total Downtime Incidents"}</span>
             <span className="text-2xl font-extrabold text-white mt-1 block font-mono">{downtimeMetrics.total} {isId ? "Insiden" : "Incidents"}</span>
           </div>
-          <div className="p-3 bg-amber-500/10 border border-amber-500/20 text-amber-400 rounded-xl">
-            <History className="w-5 h-5" />
+          <div className="flex items-center justify-center text-amber-500 shrink-0">
+            <History className="w-6 h-6" />
           </div>
         </div>
 
@@ -95,8 +95,8 @@ export const DowntimeHistoryTab: React.FC<DowntimeHistoryTabProps> = ({
               {downtimeMetrics.ongoing} {isId ? "Server" : "Servers"}
             </span>
           </div>
-          <div className="p-3 bg-rose-500/10 border border-rose-500/20 text-rose-400 rounded-xl">
-            <AlertTriangle className="w-5 h-5" />
+          <div className="flex items-center justify-center text-rose-500 shrink-0">
+            <AlertTriangle className="w-6 h-6" />
           </div>
         </div>
 
@@ -107,8 +107,8 @@ export const DowntimeHistoryTab: React.FC<DowntimeHistoryTabProps> = ({
               {downtimeMetrics.resolved} {isId ? "Insiden" : "Incidents"}
             </span>
           </div>
-          <div className="p-3 bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 rounded-xl">
-            <CheckCircle2 className="w-5 h-5" />
+          <div className="flex items-center justify-center text-emerald-500 shrink-0">
+            <CheckCircle2 className="w-6 h-6" />
           </div>
         </div>
 
@@ -119,8 +119,8 @@ export const DowntimeHistoryTab: React.FC<DowntimeHistoryTabProps> = ({
               {downtimeMetrics.totalMinutes} {isId ? "Menit" : "Mins"}
             </span>
           </div>
-          <div className="p-3 bg-blue-500/10 border border-blue-500/20 text-blue-400 rounded-xl">
-            <Clock className="w-5 h-5" />
+          <div className="flex items-center justify-center text-blue-500 shrink-0">
+            <Clock className="w-6 h-6" />
           </div>
         </div>
       </div>
@@ -130,9 +130,9 @@ export const DowntimeHistoryTab: React.FC<DowntimeHistoryTabProps> = ({
         <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 pb-4 border-b border-slate-800/80">
           <div>
             <h3 className="text-base font-bold text-white flex items-center gap-2.5">
-              <History className="w-4 h-4 text-amber-400" />
+              <History className="w-4 h-4 text-slate-900 dark:text-white" />
               <span>{isId ? "Log Riwayat Downtime Seluruh Server" : "All Servers Downtime History Log"}</span>
-              <span className="text-xs bg-amber-500/15 text-amber-400 border border-amber-500/30 px-2.5 py-0.5 rounded-full font-mono font-bold">
+              <span className="text-xs font-mono font-bold text-slate-900 dark:text-white">
                 {downtimeHistories.length} {isId ? "Insiden" : "Incidents"}
               </span>
             </h3>
