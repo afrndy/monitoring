@@ -202,7 +202,7 @@ export const DowntimeHistoryTab: React.FC<DowntimeHistoryTabProps> = ({
                     <td className="py-3.5 px-4 font-semibold text-white">
                       <div className="font-bold text-slate-200 flex items-center gap-2">
                         <span>{dt.serverName}</span>
-                        <span className="px-1.5 py-0.2 rounded text-[10px] font-mono font-bold bg-blue-500/10 text-blue-400 border border-blue-500/20" title={isId ? "Total kejadian down untuk server ini" : "Total down incidents for this node"}>
+                        <span className="text-[10px] font-mono font-bold text-blue-500 dark:text-blue-400" title={isId ? "Total kejadian down untuk server ini" : "Total down incidents for this node"}>
                           {(downtimeCountByServer.get(dt.serverId || "") || downtimeCountByServer.get(dt.ip || "") || 1)}x Down
                         </span>
                       </div>
@@ -284,7 +284,7 @@ export const DowntimeHistoryTab: React.FC<DowntimeHistoryTabProps> = ({
                     <td className="py-3.5 px-4 text-right">
                       <button
                         onClick={() => onDeleteDowntimeRecord(dt.id)}
-                        className="p-1.5 bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 rounded-lg border border-rose-500/20 transition-colors cursor-pointer"
+                        className="p-1.5 text-rose-500 hover:text-rose-600 dark:text-rose-400 dark:hover:text-rose-300 transition-colors cursor-pointer"
                         title={isId ? "Hapus Catatan" : "Delete Record"}
                       >
                         <Trash2 className="w-3.5 h-3.5" />
