@@ -400,7 +400,7 @@ html .bg-cyan-400.rounded-full {
   background-color: transparent !important;
   border: none !important;
   box-shadow: none !important;
-  color: #ffffff !important;
+  color: #60a5fa !important;
 }
 
 /* ── Progress bar accent fill ── */
@@ -1213,7 +1213,7 @@ html.light .login-guest-btn:hover {
   background-color: transparent !important;
   border: none !important;
   box-shadow: none !important;
-  color: #0f172a !important;
+  color: #1e40af !important;
 }
 
 /* Node & Protocol Search Bar, Filter Tabs & View Toggles */

@@ -4445,9 +4445,9 @@ remoteapplicationmode:i:0
             <button
               type="button"
               onClick={handleGuestLogin}
-              className="login-guest-btn w-full flex items-center justify-center py-2.5 px-4 text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-white font-semibold text-sm transition-colors cursor-pointer"
+              className="login-guest-btn w-full flex items-center justify-center py-2.5 px-4 text-slate-500 hover:text-[#1e40af] dark:text-slate-400 dark:hover:text-blue-400 font-semibold text-sm transition-colors cursor-pointer"
             >
-              <span>Continue as Public Guest</span>
+              <span>Continue as Guest</span>
             </button>
           </div>
         </div>
