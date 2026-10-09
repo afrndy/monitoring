@@ -172,13 +172,13 @@ export const DatabaseQueryMonitorTab: React.FC<DatabaseQueryMonitorTabProps> = (
       {/* Header & Controls */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-white dark:bg-[#141416] p-4 sm:p-5 rounded-2xl sm:rounded-3xl border border-slate-200 dark:border-slate-800 shadow-sm transition-colors">
         <div className="flex items-center gap-3.5">
-          <div className="w-11 h-11 rounded-2xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-center text-amber-500 dark:text-amber-400 shrink-0">
-            <Database className="w-5 h-5" />
+          <div className="flex items-center justify-center text-slate-900 dark:text-white shrink-0">
+            <Database className="w-6 h-6" />
           </div>
           <div>
             <h2 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
               Database Query & Performance Monitor
-              <span className="text-[10px] uppercase tracking-wider font-mono px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 font-bold">
+              <span className="text-[10px] uppercase tracking-wider font-mono text-slate-900 dark:text-white font-bold">
                 Read-Only Telemetry
               </span>
             </h2>
@@ -190,7 +190,7 @@ export const DatabaseQueryMonitorTab: React.FC<DatabaseQueryMonitorTabProps> = (
           </div>
         </div>
 
-        <div className="flex items-center gap-2.5 flex-wrap">
+        <div className="flex items-center gap-3 flex-wrap">
           {/* Server Selector */}
           <div className="flex items-center gap-2 bg-slate-100 dark:bg-[#1a1a1e] px-3 py-1.5 rounded-xl border border-slate-300 dark:border-slate-700">
             <ServerIcon className="w-3.5 h-3.5 text-blue-500 dark:text-blue-400 shrink-0" />
@@ -215,15 +215,11 @@ export const DatabaseQueryMonitorTab: React.FC<DatabaseQueryMonitorTabProps> = (
           {/* Auto Refresh Toggle */}
           <button
             onClick={() => setAutoRefresh(!autoRefresh)}
-            className={`flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-xl border transition-all cursor-pointer ${
-              autoRefresh 
-                ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/30 hover:bg-emerald-500/20 font-bold" 
-                : "bg-slate-100 dark:bg-slate-800/60 text-slate-600 dark:text-slate-400 border-slate-300 dark:border-slate-700 hover:text-slate-900 dark:hover:text-slate-200"
-            }`}
+            className="flex items-center gap-1.5 text-xs font-bold text-slate-900 dark:text-white hover:text-[#1e40af] dark:hover:text-blue-400 transition-colors cursor-pointer px-2 py-1.5"
             title={isId ? (autoRefresh ? "Live polling aktif (4s)" : "Polling dihentikan") : (autoRefresh ? "Live polling active (4s)" : "Polling paused")}
           >
-            {autoRefresh ? <Pause className="w-3 h-3" /> : <Play className="w-3 h-3" />}
-            {autoRefresh ? "Live (4s)" : (isId ? "Dihentikan" : "Paused")}
+            {autoRefresh ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
+            <span>{autoRefresh ? "Live (4s)" : (isId ? "Dihentikan" : "Paused")}</span>
           </button>
 
           {/* Manual Refresh Button */}
