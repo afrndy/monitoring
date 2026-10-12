@@ -202,7 +202,7 @@ export const SecurityAuditTab: React.FC<SecurityAuditTabProps> = ({ currentLangu
       {/* Top Banner & Stat Cards */}
       <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
         <div className="p-5 bg-white dark:bg-[#141416] rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm flex items-center gap-4">
-          <div className="p-3 bg-indigo-500/10 border border-indigo-500/20 text-indigo-600 dark:text-indigo-400 rounded-xl shrink-0">
+          <div className="text-indigo-600 dark:text-indigo-400 shrink-0">
             <Shield className="w-6 h-6" />
           </div>
           <div>
@@ -217,7 +217,7 @@ export const SecurityAuditTab: React.FC<SecurityAuditTabProps> = ({ currentLangu
         </div>
 
         <div className="p-5 bg-white dark:bg-[#141416] rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm flex items-center gap-4">
-          <div className="p-3 bg-emerald-500/10 border border-emerald-500/20 text-emerald-600 dark:text-emerald-400 rounded-xl shrink-0">
+          <div className="text-emerald-600 dark:text-emerald-400 shrink-0">
             <ShieldCheck className="w-6 h-6" />
           </div>
           <div>
@@ -234,7 +234,7 @@ export const SecurityAuditTab: React.FC<SecurityAuditTabProps> = ({ currentLangu
         </div>
 
         <div className="p-5 bg-white dark:bg-[#141416] rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm flex items-center gap-4">
-          <div className="p-3 bg-amber-500/10 border border-amber-500/20 text-amber-600 dark:text-amber-400 rounded-xl shrink-0">
+          <div className="text-amber-600 dark:text-amber-400 shrink-0">
             <AlertTriangle className="w-6 h-6" />
           </div>
           <div>
@@ -249,7 +249,7 @@ export const SecurityAuditTab: React.FC<SecurityAuditTabProps> = ({ currentLangu
         </div>
 
         <div className="p-5 bg-white dark:bg-[#141416] rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm flex items-center gap-4">
-          <div className="p-3 bg-rose-500/10 border border-rose-500/20 text-rose-600 dark:text-rose-400 rounded-xl shrink-0">
+          <div className="text-rose-600 dark:text-rose-400 shrink-0">
             <UserX className="w-6 h-6" />
           </div>
           <div>
@@ -268,7 +268,7 @@ export const SecurityAuditTab: React.FC<SecurityAuditTabProps> = ({ currentLangu
       <div className="p-5 bg-white dark:bg-[#141416] rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm transition-colors space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 dark:border-slate-800 pb-3">
           <div className="flex items-center gap-3">
-            <div className="p-2.5 rounded-xl bg-indigo-500/10 border border-indigo-500/20 text-indigo-600 dark:text-indigo-400">
+            <div className="text-indigo-600 dark:text-indigo-400 shrink-0">
               <Shield className="w-5 h-5" />
             </div>
             <div>
@@ -276,7 +276,7 @@ export const SecurityAuditTab: React.FC<SecurityAuditTabProps> = ({ currentLangu
                 <h3 className="text-sm font-bold text-slate-900 dark:text-white">
                   {isId ? "Kebijakan Keamanan Otentikasi 2FA (Super Admin)" : "2FA Authentication Security Policy (Super Admin)"}
                 </h3>
-                <span className="px-2 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border border-indigo-500/20">
+                <span className="text-[10px] font-black uppercase tracking-wider text-indigo-600 dark:text-indigo-400">
                   Global Policy
                 </span>
               </div>
