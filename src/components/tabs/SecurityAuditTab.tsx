@@ -400,7 +400,7 @@ export const SecurityAuditTab: React.FC<SecurityAuditTabProps> = ({ currentLangu
                 {isId ? "Daftar IP Terisolasi (Fail2Ban Jailed IPs)" : "Isolated IP List (Fail2Ban Jailed IPs)"}
               </h3>
             </div>
-            <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-rose-500/20 text-rose-600 dark:text-rose-400 font-mono">
+            <span className="text-xs font-bold text-rose-600 dark:text-rose-400 font-mono">
               {isId ? `${bannedIps.length} IP Aktif Diblokir` : `${bannedIps.length} Active Jailed IPs`}
             </span>
           </div>
@@ -534,16 +534,16 @@ export const SecurityAuditTab: React.FC<SecurityAuditTabProps> = ({ currentLangu
                       {log.ip}
                     </td>
                     <td className="px-6 py-3">
-                      <span className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${
+                      <span className={`inline-flex items-center gap-1.5 text-[11px] font-bold ${
                         log.status === "success"
-                          ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20"
+                          ? "text-emerald-600 dark:text-emerald-400"
                           : log.status === "failed"
-                          ? "bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20"
-                          : "bg-rose-500/10 text-rose-600 dark:text-rose-400 border-rose-500/20"
+                          ? "text-amber-600 dark:text-amber-400"
+                          : "text-rose-600 dark:text-rose-400"
                       }`}>
-                        {log.status === "success" && <CheckCircle2 className="w-3 h-3" />}
-                        {log.status === "failed" && <AlertTriangle className="w-3 h-3" />}
-                        {log.status === "blocked" && <XCircle className="w-3 h-3" />}
+                        {log.status === "success" && <CheckCircle2 className="w-3.5 h-3.5" />}
+                        {log.status === "failed" && <AlertTriangle className="w-3.5 h-3.5" />}
+                        {log.status === "blocked" && <XCircle className="w-3.5 h-3.5" />}
                         {log.status.toUpperCase()}
                       </span>
                     </td>
