@@ -31,6 +31,9 @@ export function cleanIp(rawIp?: string | null): string {
 /**
  * Extracts the real client IP address from an Express request.
  * Prioritizes proxy headers forwarded by Nginx, Cloudflare, or Docker reverse proxies.
+ * Note: X-Forwarded-For is prioritized over X-Real-IP because intermediate reverse proxies
+ * (e.g. Gateway/Load Balancer -> Host Nginx -> Docker) overwrite X-Real-IP with the intermediate proxy's IP,
+ * while preserving the original client IP as the first element in X-Forwarded-For.
  */
 export function getClientIp(req: Request | any): string {
   if (!req) return "127.0.0.1";
@@ -41,13 +44,7 @@ export function getClientIp(req: Request | any): string {
     return cleanIp(cfIp);
   }
 
-  // 2. Nginx X-Real-IP header (set via proxy_set_header X-Real-IP $remote_addr;)
-  const realIp = req.headers?.["x-real-ip"];
-  if (typeof realIp === "string" && realIp.trim()) {
-    return cleanIp(realIp);
-  }
-
-  // 3. Standard X-Forwarded-For header (client is the first comma-separated address)
+  // 2. Standard X-Forwarded-For header (original client is the first comma-separated address)
   const forwarded = req.headers?.["x-forwarded-for"];
   if (typeof forwarded === "string" && forwarded.trim()) {
     const firstIp = forwarded.split(",")[0].trim();
@@ -61,10 +58,15 @@ export function getClientIp(req: Request | any): string {
     }
   }
 
+  // 3. Nginx X-Real-IP header (fallback if X-Forwarded-For is not present)
+  const realIp = req.headers?.["x-real-ip"];
+  if (typeof realIp === "string" && realIp.trim()) {
+    return cleanIp(realIp);
+  }
+
   // 4. Express req.ip (when app.set("trust proxy", true) is enabled)
   if (req.ip && typeof req.ip === "string" && req.ip.trim()) {
     const candidate = cleanIp(req.ip);
-    // If req.ip is not a docker bridge gateway or is the only info available, use it
     if (candidate) return candidate;
   }
 

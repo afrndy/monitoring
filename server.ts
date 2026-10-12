@@ -1746,6 +1746,20 @@ app.post("/api/system/recover-servers", optionalAuth, (req, res) => {
   }
 });
 
+app.get("/api/system/client-ip-debug", (req, res) => {
+  return res.json({
+    detectedClientIp: getClientIp(req),
+    headers: {
+      "x-forwarded-for": req.headers["x-forwarded-for"] || null,
+      "x-real-ip": req.headers["x-real-ip"] || null,
+      "cf-connecting-ip": req.headers["cf-connecting-ip"] || null,
+      "host": req.headers["host"] || null
+    },
+    expressReqIp: req.ip || null,
+    socketRemoteAddress: req.socket?.remoteAddress || null
+  });
+});
+
 app.delete("/api/servers/:id", optionalAuth, (req, res) => {
   try {
     const data = getDB();

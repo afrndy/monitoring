@@ -28,11 +28,23 @@ describe("IP Helper Utilities", () => {
     expect(getClientIp(mockReq)).toBe("203.0.113.195");
   });
 
-  it("should prioritize X-Real-IP when CF-Connecting-IP is absent", () => {
+  it("should prioritize original client in X-Forwarded-For over intermediate proxy in X-Real-IP", () => {
+    // Scenario: Client (192.168.0.53) -> Gateway (172.20.20.2) -> Nginx (sets X-Real-IP: 172.20.20.2, X-Forwarded-For: 192.168.0.53, 172.20.20.2)
     const mockReq = {
       headers: {
-        "x-real-ip": "10.10.20.30",
-        "x-forwarded-for": "10.10.20.30, 172.18.0.1"
+        "x-real-ip": "172.20.20.2",
+        "x-forwarded-for": "192.168.0.53, 172.20.20.2"
+      },
+      ip: "172.18.0.1",
+      socket: { remoteAddress: "172.18.0.1" }
+    };
+    expect(getClientIp(mockReq)).toBe("192.168.0.53");
+  });
+
+  it("should fallback to X-Real-IP when X-Forwarded-For is absent", () => {
+    const mockReq = {
+      headers: {
+        "x-real-ip": "10.10.20.30"
       },
       ip: "172.18.0.1",
       socket: { remoteAddress: "172.18.0.1" }
@@ -40,18 +52,7 @@ describe("IP Helper Utilities", () => {
     expect(getClientIp(mockReq)).toBe("10.10.20.30");
   });
 
-  it("should extract first IP from X-Forwarded-For if X-Real-IP is absent", () => {
-    const mockReq = {
-      headers: {
-        "x-forwarded-for": "180.252.12.34, 10.0.0.2, 172.18.0.1"
-      },
-      ip: "172.18.0.1",
-      socket: { remoteAddress: "172.18.0.1" }
-    };
-    expect(getClientIp(mockReq)).toBe("180.252.12.34");
-  });
-
-  it("should fallback to req.ip and socket when no headers exist", () => {
+  it("should fallback to req.ip and socket when no proxy headers exist", () => {
     const mockReq = {
       headers: {},
       ip: "192.168.1.99",
