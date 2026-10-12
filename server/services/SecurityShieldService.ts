@@ -83,11 +83,21 @@ export class SecurityShieldService {
     } catch (_) {}
   }
 
+  public sanitizeIp(ip: string): string {
+    let clean = (ip || "127.0.0.1").trim();
+    if (clean === "::1" || clean === "1") return "127.0.0.1";
+    if (clean.includes(":")) {
+      const stripped = clean.replace(/^.*:/, "");
+      clean = stripped === "1" || !stripped ? "127.0.0.1" : stripped;
+    }
+    return clean;
+  }
+
   /**
    * Check if an IP is currently banned/jailed
    */
   public isIpBanned(ip: string): { banned: boolean; remainingMinutes: number; reason?: string } {
-    const cleanIp = (ip || "127.0.0.1").replace(/^.*:/, ""); // Strip IPv6 prefix if any
+    const cleanIp = this.sanitizeIp(ip);
     const record = this.bannedIps.get(cleanIp);
     if (!record) return { banned: false, remainingMinutes: 0 };
 
@@ -114,7 +124,7 @@ export class SecurityShieldService {
     userAgent?: string,
     reason?: string
   ): { banned: boolean; record: LoginAuditRecord } {
-    const cleanIp = (ip || "127.0.0.1").replace(/^.*:/, "");
+    const cleanIp = this.sanitizeIp(ip);
     const now = Date.now();
 
     const auditItem: LoginAuditRecord = {
@@ -167,7 +177,7 @@ export class SecurityShieldService {
    * Manually or automatically ban an IP for a specific duration (minutes)
    */
   public banIp(ip: string, arg2?: number | string, arg3?: number | string): void {
-    const cleanIp = (ip || "").replace(/^.*:/, "").trim();
+    const cleanIp = this.sanitizeIp(ip);
     if (!cleanIp) return;
 
     let durationMinutes = 30;
@@ -196,7 +206,7 @@ export class SecurityShieldService {
    * Unban / release an IP from jail
    */
   public unbanIp(ip: string): boolean {
-    const cleanIp = (ip || "").replace(/^.*:/, "").trim();
+    const cleanIp = this.sanitizeIp(ip);
     const exists = this.bannedIps.has(cleanIp);
     this.bannedIps.delete(cleanIp);
     this.failedAttempts.delete(cleanIp);
@@ -214,7 +224,7 @@ export class SecurityShieldService {
     status: "success" | "failed" | "blocked" = "success",
     userAgent?: string
   ): LoginAuditRecord {
-    const cleanIp = (ip || "127.0.0.1").replace(/^.*:/, "");
+    const cleanIp = this.sanitizeIp(ip);
     const auditItem: LoginAuditRecord = {
       id: `act-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`,
       ip: cleanIp,

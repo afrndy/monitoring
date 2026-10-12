@@ -196,8 +196,20 @@ export class SecurityShieldController {
    */
   public getSecurityAudit = (req: Request, res: Response) => {
     try {
+      if (this.securityShield.getLoginAuditHistory().length === 0 && (req as any).user) {
+        const currentUser = (req as any).user;
+        const ip = (req.ip || (req.headers["x-forwarded-for"] as string) || "127.0.0.1").replace(/^.*:/, "");
+        this.securityShield.recordLoginAttempt(ip, currentUser.username || "admin", "success", req.headers["user-agent"] as string, "Current active admin session");
+      }
       const summary = this.securityShield.getSecuritySummary();
-      return res.json({ success: true, ...summary });
+      const auditLogs = this.securityShield.getLoginAuditHistory();
+      return res.json({ 
+        success: true, 
+        auditLogs,
+        recentAttempts: summary.recentAttempts,
+        bannedIps: summary.bannedIps,
+        stats: summary.stats
+      });
     } catch (err: any) {
       return res.status(500).json({ success: false, error: err.message });
     }

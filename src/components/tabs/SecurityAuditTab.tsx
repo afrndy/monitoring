@@ -62,7 +62,8 @@ export const SecurityAuditTab: React.FC<SecurityAuditTabProps> = ({ currentLangu
       ]);
 
       if (auditRes.status === "fulfilled" && auditRes.value.success) {
-        setAuditLogs(auditRes.value.auditLogs || []);
+        const logs = auditRes.value.auditLogs || (auditRes.value as any).recentAttempts || [];
+        setAuditLogs(logs);
         setBannedIps(auditRes.value.bannedIps || []);
       }
       if (policyRes.status === "fulfilled" && policyRes.value.success) {
