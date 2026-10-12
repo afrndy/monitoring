@@ -37,6 +37,7 @@ import helmet from "helmet";
 import { requireAuth, requireRole, optionalAuth } from "./server/middlewares/authMiddleware";
 import { terminalRateLimiter, dbQueryRateLimiter, authRateLimiter, apiGeneralRateLimiter } from "./server/middlewares/rateLimiter";
 import { InputValidator } from "./server/middlewares/validator";
+import { getClientIp } from "./server/utils/ipHelper";
 
 const customRequire = typeof require !== "undefined" ? require : createRequire(path.resolve("server.ts"));
 const GuacamoleLite = customRequire("guacamole-lite");
@@ -47,6 +48,7 @@ const GUAC_KEY = process.env.GUAC_KEY || "12345678901234567890123456789012";
 const guacCrypt = new Crypt("AES-256-CBC", GUAC_KEY);
 
 const app = express();
+app.set("trust proxy", true);
 
 // HTTP Security Headers
 app.use(
@@ -1674,7 +1676,7 @@ app.post("/api/servers", optionalAuth, async (req, res) => {
       SecurityShieldService.getInstance().recordAuditEvent(
         "SERVER_CREATE",
         String(username),
-        req.ip || req.socket.remoteAddress || "127.0.0.1",
+        getClientIp(req),
         `Server baru ditambahkan: ${name} (${ip})`
       );
     } catch (_) {}
@@ -1718,7 +1720,7 @@ app.put("/api/servers/:id", optionalAuth, (req, res) => {
       SecurityShieldService.getInstance().recordAuditEvent(
         "SERVER_UPDATE",
         String(username),
-        req.ip || req.socket.remoteAddress || "127.0.0.1",
+        getClientIp(req),
         `Konfigurasi server ID: ${id} diperbarui`
       );
     } catch (_) {}
@@ -1757,7 +1759,7 @@ app.delete("/api/servers/:id", optionalAuth, (req, res) => {
       SecurityShieldService.getInstance().recordAuditEvent(
         "SERVER_DELETE",
         String(username),
-        req.ip || req.socket.remoteAddress || "127.0.0.1",
+        getClientIp(req),
         `Server dihapus: ${target?.name || id} (${target?.ip || "N/A"})`
       );
     } catch (_) {}
@@ -2913,7 +2915,7 @@ app.post("/api/exclusions", requireAuth, (req, res) => {
   SecurityShieldService.getInstance().recordAuditEvent(
     "EXCLUSION_REQUEST",
     String(newExclusion.requestedBy),
-    req.ip || req.socket.remoteAddress || "127.0.0.1",
+    getClientIp(req),
     `Pengajuan exclusion baru (${excludedMinutes} menit) untuk server: ${serverId || groupName}`
   );
 
@@ -2932,7 +2934,7 @@ app.put("/api/exclusions/:id", requireAuth, requireRole("super_admin", "admin"),
   SecurityShieldService.getInstance().recordAuditEvent(
     "EXCLUSION_UPDATE",
     String(username),
-    req.ip || req.socket.remoteAddress || "127.0.0.1",
+    getClientIp(req),
     `Exclusion ID ${id} diperbarui: status=${ex.status}`
   );
 
@@ -2949,7 +2951,7 @@ app.delete("/api/exclusions/:id", requireAuth, requireRole("super_admin", "admin
   SecurityShieldService.getInstance().recordAuditEvent(
     "EXCLUSION_DELETE",
     String(username),
-    req.ip || req.socket.remoteAddress || "127.0.0.1",
+    getClientIp(req),
     `Exclusion ID ${id} dihapus`
   );
 
@@ -2970,7 +2972,7 @@ app.post("/api/exclusions/:id/decide", requireAuth, requireRole("super_admin", "
   SecurityShieldService.getInstance().recordAuditEvent(
     action === "approve" ? "EXCLUSION_APPROVE" : "EXCLUSION_REJECT",
     String(ex.approvedBy),
-    req.ip || req.socket.remoteAddress || "127.0.0.1",
+    getClientIp(req),
     `Exclusion ID ${id} di-${action === "approve" ? "setujui" : "tolak"}`
   );
 
@@ -3019,7 +3021,7 @@ app.post("/api/users", requireAuth, requireRole("super_admin"), (req, res) => {
   SecurityShieldService.getInstance().recordAuditEvent(
     "USER_CREATE",
     String(actor),
-    req.ip || req.socket.remoteAddress || "127.0.0.1",
+    getClientIp(req),
     `Pengguna baru dibuat: ${newUser.username} (Peran: ${newUser.role})`
   );
 
@@ -3046,7 +3048,7 @@ app.put("/api/users/:id", requireAuth, requireRole("super_admin"), (req, res) =>
   SecurityShieldService.getInstance().recordAuditEvent(
     "USER_UPDATE",
     String(actor),
-    req.ip || req.socket.remoteAddress || "127.0.0.1",
+    getClientIp(req),
     `Pengguna ID ${id} (${user.username}) diperbarui`
   );
 
@@ -3064,7 +3066,7 @@ app.delete("/api/users/:id", requireAuth, requireRole("super_admin"), (req, res)
   SecurityShieldService.getInstance().recordAuditEvent(
     "USER_DELETE",
     String(actor),
-    req.ip || req.socket.remoteAddress || "127.0.0.1",
+    getClientIp(req),
     `Pengguna dihapus: ${target?.username || id}`
   );
 
@@ -3072,7 +3074,7 @@ app.delete("/api/users/:id", requireAuth, requireRole("super_admin"), (req, res)
 });
 
 app.post("/api/auth/login", authRateLimiter, (req, res) => {
-  const ip = (req.ip || (req.headers["x-forwarded-for"] as string) || req.socket.remoteAddress || "127.0.0.1").replace(/^.*:/, "");
+  const ip = getClientIp(req);
   const userAgent = (req.headers["user-agent"] as string) || "";
   const securityShield = SecurityShieldService.getInstance();
 
@@ -3199,7 +3201,7 @@ app.post("/api/auth/change-password", requireAuth, (req, res) => {
   SecurityShieldService.getInstance().recordAuditEvent(
     "CHANGE_PASSWORD",
     user.username,
-    req.ip || req.socket.remoteAddress || "127.0.0.1",
+    getClientIp(req),
     `Kata sandi berhasil diubah untuk user ${user.username}`
   );
 
@@ -3581,7 +3583,7 @@ app.post("/api/terminal/command", requireAuth, terminalRateLimiter, (req, res) =
   SecurityShieldService.getInstance().recordAuditEvent(
     "TERMINAL_EXECUTE",
     String(actor),
-    req.ip || req.socket.remoteAddress || "127.0.0.1",
+    getClientIp(req),
     `Perintah terminal dijalankan pada [${serverId || ip || "Localhost"}]: ${String(command).substring(0, 100)}`
   );
 
@@ -3797,7 +3799,7 @@ app.post("/api/terminal/write-file", requireAuth, terminalRateLimiter, (req, res
           SecurityShieldService.getInstance().recordAuditEvent(
             "SFTP_WRITE_FILE",
             String(actor),
-            req.ip || req.socket.remoteAddress || "127.0.0.1",
+            getClientIp(req),
             `File dimodifikasi via SFTP [${serverId || ip}]: ${filePath}`
           );
 
@@ -4094,7 +4096,7 @@ app.put("/api/settings", (req, res) => {
       action: "UPDATE_SYSTEM_SETTINGS",
       details: "System settings updated via administration console",
       timestamp: new Date().toISOString(),
-      ipAddress: req.ip || "127.0.0.1"
+      ipAddress: getClientIp(req)
     });
 
     persistSettingsImmediate(data.settings);
@@ -4146,7 +4148,7 @@ app.post("/api/settings/rotate-api-key", (req, res) => {
       action: "ROTATE_AGENT_API_KEY",
       details: "Rotated master agent installation API key",
       timestamp: new Date().toISOString(),
-      ipAddress: req.ip || "127.0.0.1"
+      ipAddress: getClientIp(req)
     });
 
     saveDB(data);
@@ -4190,7 +4192,7 @@ app.post("/api/system/restore-backup", (req, res) => {
       action: "RESTORE_DATABASE",
       details: `Restored database backup containing ${payload.servers.length} server nodes`,
       timestamp: new Date().toISOString(),
-      ipAddress: req.ip || "127.0.0.1"
+      ipAddress: getClientIp(req)
     });
 
     saveDBImmediate(payload);

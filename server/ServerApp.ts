@@ -40,6 +40,7 @@ export class ServerApp {
 
   constructor() {
     this.app = express();
+    this.app.set("trust proxy", true);
     this.dbService = DatabaseService.getInstance();
     this.storage = new JsonFileStorage();
     this.serverRepo = new ServerRepository(this.storage);
@@ -62,6 +63,7 @@ export class ServerApp {
 
   public registerRoutes(expressApp?: Express): void {
     const targetApp = expressApp || this.app;
+    targetApp.set("trust proxy", true);
     
     // Register modular controllers
     this.authController.registerRoutes(targetApp);

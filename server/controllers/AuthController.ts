@@ -4,6 +4,7 @@ import { DatabaseService } from "../services/DatabaseService";
 import { authRateLimiter } from "../middlewares/rateLimiter";
 import { TotpService } from "../services/TotpService";
 import { SecurityShieldService } from "../services/SecurityShieldService";
+import { getClientIp } from "../utils/ipHelper";
 
 const JWT_SECRET = process.env.JWT_SECRET || "serverguard-super-secret-key-lpdb-2026-secure";
 
@@ -52,7 +53,7 @@ export class AuthController {
   public registerRoutes(app: Express): void {
     // Login route protected by authRateLimiter, SecurityShield brute-force jail, and 2FA
     app.post("/api/auth/login", authRateLimiter, (req: Request, res: Response) => {
-      const ip = (req.ip || (req.headers["x-forwarded-for"] as string) || req.socket.remoteAddress || "127.0.0.1").replace(/^.*:/, "");
+      const ip = getClientIp(req);
       const userAgent = (req.headers["user-agent"] as string) || "";
       const securityShield = SecurityShieldService.getInstance();
 

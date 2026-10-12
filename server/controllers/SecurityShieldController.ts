@@ -3,6 +3,7 @@ import { TotpService } from "../services/TotpService";
 import { SecurityShieldService } from "../services/SecurityShieldService";
 import { ReportDigestService } from "../services/ReportDigestService";
 import { AppUser } from "../../src/types";
+import { getClientIp } from "../utils/ipHelper";
 
 export class SecurityShieldController {
   private getDb: () => any;
@@ -133,7 +134,7 @@ export class SecurityShieldController {
       user.twoFactorSecret = undefined;
       this.saveDb(db);
 
-      const ip = (req.headers["x-forwarded-for"] as string || req.socket.remoteAddress || "127.0.0.1").split(",")[0].trim();
+      const ip = getClientIp(req);
       this.securityShield.recordLoginAttempt(
         ip,
         user.username,
@@ -198,7 +199,7 @@ export class SecurityShieldController {
     try {
       if (this.securityShield.getLoginAuditHistory().length === 0 && (req as any).user) {
         const currentUser = (req as any).user;
-        const ip = (req.ip || (req.headers["x-forwarded-for"] as string) || "127.0.0.1").replace(/^.*:/, "");
+        const ip = getClientIp(req);
         this.securityShield.recordLoginAttempt(ip, currentUser.username || "admin", "success", req.headers["user-agent"] as string, "Current active admin session");
       }
       const summary = this.securityShield.getSecuritySummary();
