@@ -3164,6 +3164,7 @@ app.post("/api/auth/login", authRateLimiter, (req, res) => {
     user: sanitizeUser(user),
     token,
     require2faSetup,
+    defaultLandingTab: data.settings?.general?.defaultLandingTab || "overview",
     success: true
   });
 });

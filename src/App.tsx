@@ -1480,7 +1480,7 @@ export default function App() {
 
       // Direct user to Default Landing Tab upon successful login
       const currentSettings = systemSettingsRef.current || systemSettings;
-      const landingTab = (currentSettings?.general?.defaultLandingTab || "overview") as any;
+      const landingTab = (res.defaultLandingTab || currentSettings?.general?.defaultLandingTab || "overview") as any;
       const validTabs = ["overview", "servers", "nti", "ups", "logs", "crons", "downtime_history", "sla", "exclusions", "audit", "security_audit", "synthetic_http", "users", "groups", "bandwidth", "list_server", "monitor_service", "services", "db_queries", "guest_mode", "settings"];
       if (validTabs.includes(landingTab)) {
         setActiveTab(landingTab);
