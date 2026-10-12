@@ -366,7 +366,7 @@ export async function loginUser(
   username: string,
   password?: string,
   twoFactorToken?: string
-): Promise<{ user?: AppUser; token?: string; success: boolean; require2fa?: boolean; require2faSetup?: boolean; message?: string; defaultLandingTab?: string }> {
+): Promise<{ user?: AppUser; token?: string; success: boolean; require2fa?: boolean; require2faSetup?: boolean; message?: string; defaultLandingTab?: string; language?: string }> {
   const res = await fetch("/api/auth/login", {
     method: "POST",
     headers: { "Content-Type": "application/json" },

@@ -414,7 +414,7 @@ const DEFAULT_SETTINGS: SystemSettings = {
     enableNotificationSound: true,
     notificationSoundType: "soft_chime",
     alertSoundType: "siren",
-    language: "en",
+    language: "id",
     accentColor: "indigo",
     logoUrl: "",
   },
@@ -3165,6 +3165,7 @@ app.post("/api/auth/login", authRateLimiter, (req, res) => {
     token,
     require2faSetup,
     defaultLandingTab: data.settings?.general?.defaultLandingTab || "overview",
+    language: data.settings?.general?.language || "id",
     success: true
   });
 });

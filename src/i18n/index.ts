@@ -609,7 +609,7 @@ export const LanguageProvider: React.FC<{
   initialLanguage?: Language;
   onLanguageChange?: (lang: Language) => void;
   children: React.ReactNode;
-}> = ({ initialLanguage = "en", onLanguageChange, children }) => {
+}> = ({ initialLanguage = "id", onLanguageChange, children }) => {
   const [language, setLanguageState] = useState<Language>(() => {
     try {
       const saved = localStorage.getItem("app_language") as Language;

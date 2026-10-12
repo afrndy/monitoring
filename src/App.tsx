@@ -406,13 +406,14 @@ export default function App() {
       const saved = localStorage.getItem("app_language") as Language;
       if (saved === "en" || saved === "id") return saved;
     } catch {}
-    return "en";
+    return "id";
   });
 
   useEffect(() => {
     try {
       localStorage.setItem("app_language", currentLanguage);
       document.documentElement.setAttribute("lang", currentLanguage);
+      window.dispatchEvent(new CustomEvent("app_language_change", { detail: currentLanguage }));
     } catch (e) {}
   }, [currentLanguage]);
 
@@ -428,6 +429,7 @@ export default function App() {
     try {
       localStorage.setItem("app_language", nextLang);
       document.documentElement.setAttribute("lang", nextLang);
+      window.dispatchEvent(new CustomEvent("app_language_change", { detail: nextLang }));
     } catch (_) {}
     if (systemSettings) {
       const updated = {
@@ -655,11 +657,12 @@ export default function App() {
           accentClasses.forEach(c => document.documentElement.classList.remove(c));
           document.documentElement.classList.add(`accent-${accent}`);
           // Apply language
-          const lang = (data.settings.general?.language as Language) || "en";
+          const lang = (data.settings.general?.language as Language) || "id";
           setCurrentLanguage(lang);
           try {
             localStorage.setItem("app_language", lang);
             document.documentElement.setAttribute("lang", lang);
+            window.dispatchEvent(new CustomEvent("app_language_change", { detail: lang }));
           } catch (_) {}
           // Apply favicon
           setAppFavicon(data.settings.general?.logoUrl);
@@ -1478,8 +1481,19 @@ export default function App() {
         triggerNotification("success", `Welcome back, ${userObj.name}!`);
       }
 
-      // Direct user to Default Landing Tab upon successful login
+      // Sync Language upon successful login
       const currentSettings = systemSettingsRef.current || systemSettings;
+      const configuredLang = (res.language || currentSettings?.general?.language || "id") as Language;
+      if (configuredLang === "id" || configuredLang === "en") {
+        setCurrentLanguage(configuredLang);
+        try {
+          localStorage.setItem("app_language", configuredLang);
+          document.documentElement.setAttribute("lang", configuredLang);
+          window.dispatchEvent(new CustomEvent("app_language_change", { detail: configuredLang }));
+        } catch (_) {}
+      }
+
+      // Direct user to Default Landing Tab upon successful login
       const landingTab = (res.defaultLandingTab || currentSettings?.general?.defaultLandingTab || "overview") as any;
       const validTabs = ["overview", "servers", "nti", "ups", "logs", "crons", "downtime_history", "sla", "exclusions", "audit", "security_audit", "synthetic_http", "users", "groups", "bandwidth", "list_server", "monitor_service", "services", "db_queries", "guest_mode", "settings"];
       if (validTabs.includes(landingTab)) {
@@ -7841,9 +7855,13 @@ remoteapplicationmode:i:0
                   accentClasses.forEach(c => document.documentElement.classList.remove(c));
                   document.documentElement.classList.add(`accent-${accent}`);
                   // Apply language
-                  const lang = (newSettings.general?.language as Language) || "en";
+                  const lang = (newSettings.general?.language as Language) || "id";
                   setCurrentLanguage(lang);
                   document.documentElement.setAttribute("lang", lang === "id" ? "id" : "en");
+                  try {
+                    localStorage.setItem("app_language", lang);
+                    window.dispatchEvent(new CustomEvent("app_language_change", { detail: lang }));
+                  } catch (_) {}
                   // Update default landing tab in storage
                   if (newSettings.general?.defaultLandingTab) {
                     try {

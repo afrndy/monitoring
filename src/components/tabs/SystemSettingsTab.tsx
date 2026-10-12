@@ -535,11 +535,26 @@ export const SystemSettingsTab: React.FC<SystemSettingsTabProps> = ({
                       <button
                         key={langItem.value}
                         type="button"
-                        onClick={() => {
-                          setSettings({ ...settings, general: { ...settings.general, language: langItem.value } });
+                        onClick={async () => {
+                          const selectedLang = langItem.value;
+                          const nextSettings = { ...settings, general: { ...settings.general, language: selectedLang } };
+                          setSettings(nextSettings);
                           if (onLanguageChange) {
-                            onLanguageChange(langItem.value);
+                            onLanguageChange(selectedLang);
                           }
+                          try {
+                            localStorage.setItem("app_language", selectedLang);
+                            document.documentElement.setAttribute("lang", selectedLang);
+                            window.dispatchEvent(new CustomEvent("app_language_change", { detail: selectedLang }));
+                            await fetch("/api/settings", {
+                              method: "PUT",
+                              headers: { 
+                                "Content-Type": "application/json",
+                                "x-user": currentUser?.name || "Administrator"
+                              },
+                              body: JSON.stringify(nextSettings)
+                            });
+                          } catch (_) {}
                         }}
                         className={`flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl border text-left transition-all cursor-pointer ${
                           settings.general.language === langItem.value
