@@ -489,10 +489,19 @@ export const SystemSettingsTab: React.FC<SystemSettingsTabProps> = ({
                   >
                     <option value="overview">Dashboard Overview</option>
                     <option value="servers">Servers Management</option>
+                    <option value="downtime_history">Downtime Incident History</option>
                     <option value="sla">SLA Availability Report</option>
+                    <option value="security_audit">Security Shield & 2FA</option>
                     <option value="nti">NTI Enviromux Telemetry</option>
                     <option value="ups">UPS Power Telemetry</option>
                     <option value="bandwidth">Bandwidth & Speedtest</option>
+                    <option value="list_server">Server Inventory (List)</option>
+                    <option value="services">Service Monitoring</option>
+                    <option value="db_queries">Database Query Monitor</option>
+                    <option value="logs">Live System Logs</option>
+                    <option value="crons">Cron Jobs & Tasks</option>
+                    <option value="groups">Cluster Groups</option>
+                    <option value="users">Users Management</option>
                   </select>
                   <span className={hintClass}>{t("st_default_tab_hint", "Initial screen shown immediately after logging in")}</span>
                 </div>

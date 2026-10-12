@@ -598,6 +598,9 @@ export default function App() {
   // Immediate smooth menu tab navigation
   const navigateTab = (tab: any, protocolFilter?: "all" | "ping" | "snmp" | "zabbix" | "peringatan" | "bermasalah" | "inactive") => {
     setActiveTab(tab);
+    try {
+      sessionStorage.setItem("app_tab_navigated", "true");
+    } catch (_) {}
     if (tab === "servers") {
       setNodeProtocolFilter(protocolFilter || "all");
     }
@@ -660,6 +663,18 @@ export default function App() {
           } catch (_) {}
           // Apply favicon
           setAppFavicon(data.settings.general?.logoUrl);
+
+          // Apply default landing tab if no tab was actively chosen in this session
+          const defaultTab = data.settings.general?.defaultLandingTab;
+          const validTabs = ["overview", "servers", "nti", "ups", "logs", "crons", "downtime_history", "sla", "exclusions", "audit", "security_audit", "synthetic_http", "users", "groups", "bandwidth", "list_server", "monitor_service", "services", "db_queries", "guest_mode", "settings"];
+          if (defaultTab && validTabs.includes(defaultTab)) {
+            try {
+              if (!sessionStorage.getItem("app_tab_navigated")) {
+                setActiveTab(defaultTab as any);
+                localStorage.setItem("app_active_tab", defaultTab);
+              }
+            } catch (_) {}
+          }
         }
       })
       .catch(() => {});
@@ -1463,6 +1478,18 @@ export default function App() {
         triggerNotification("success", `Welcome back, ${userObj.name}!`);
       }
 
+      // Direct user to Default Landing Tab upon successful login
+      const currentSettings = systemSettingsRef.current || systemSettings;
+      const landingTab = (currentSettings?.general?.defaultLandingTab || "overview") as any;
+      const validTabs = ["overview", "servers", "nti", "ups", "logs", "crons", "downtime_history", "sla", "exclusions", "audit", "security_audit", "synthetic_http", "users", "groups", "bandwidth", "list_server", "monitor_service", "services", "db_queries", "guest_mode", "settings"];
+      if (validTabs.includes(landingTab)) {
+        setActiveTab(landingTab);
+        try {
+          localStorage.setItem("app_active_tab", landingTab);
+          sessionStorage.setItem("app_tab_navigated", "true");
+        } catch (_) {}
+      }
+
       // Reset inputs
       setLoginUsernameInput("");
       setLoginPasswordInput("");
@@ -1483,8 +1510,15 @@ export default function App() {
     sessionStorage.removeItem("serverguard_user");
     sessionStorage.removeItem("serverguard_token");
     sessionStorage.removeItem("serverguard_last_active");
+    sessionStorage.removeItem("app_tab_navigated");
     localStorage.removeItem("serverguard_user");
     localStorage.removeItem("serverguard_token");
+    try {
+      localStorage.removeItem("app_active_tab");
+    } catch (_) {}
+    const currentSettings = systemSettingsRef.current || systemSettings;
+    const landingTab = (currentSettings?.general?.defaultLandingTab || "overview") as any;
+    setActiveTab(landingTab);
   };
 
   const handleGuestLogin = () => {
@@ -7800,6 +7834,7 @@ remoteapplicationmode:i:0
                 }}
                 onSettingsUpdated={(newSettings) => {
                   setSystemSettings(newSettings);
+                  systemSettingsRef.current = newSettings;
                   // Apply accent color immediately
                   const accent = newSettings.general?.accentColor || "indigo";
                   const accentClasses = ["accent-indigo","accent-blue","accent-violet","accent-emerald","accent-rose","accent-amber"];
@@ -7809,6 +7844,12 @@ remoteapplicationmode:i:0
                   const lang = (newSettings.general?.language as Language) || "en";
                   setCurrentLanguage(lang);
                   document.documentElement.setAttribute("lang", lang === "id" ? "id" : "en");
+                  // Update default landing tab in storage
+                  if (newSettings.general?.defaultLandingTab) {
+                    try {
+                      localStorage.setItem("app_active_tab", newSettings.general.defaultLandingTab);
+                    } catch (_) {}
+                  }
                 }}
               />
             )}
