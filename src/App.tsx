@@ -4344,6 +4344,10 @@ remoteapplicationmode:i:0
   }, [activeFullSlaData, zoomLeft, zoomRight]);
 
   if (!currentUser) {
+    const isLoginId = systemSettings?.general?.language 
+      ? systemSettings.general.language === "id" 
+      : currentLanguage === "id";
+
     return (
       <div className="min-h-screen bg-[#0a0a0b] text-slate-200 flex items-center justify-center font-sans overflow-x-hidden antialiased p-4 relative">
         {/* Background glow graphics */}
@@ -4351,8 +4355,17 @@ remoteapplicationmode:i:0
         <div className="absolute bottom-1/4 right-1/4 w-96 h-96 bg-emerald-600/10 rounded-full blur-[120px] pointer-events-none"></div>
 
         <div className="login-card-container w-full max-w-md bg-[#141416]/80 backdrop-blur-xl border border-slate-800/80 rounded-3xl p-8 shadow-2xl relative z-10">
-          {/* Theme Toggle on Login Screen */}
+          {/* Quick Language & Theme Toggle on Login Screen */}
           <div className="absolute top-6 right-6 flex items-center gap-2">
+            <button
+              type="button"
+              onClick={handleToggleLanguage}
+              className="login-lang-toggle px-2.5 py-2 bg-slate-900/80 hover:bg-slate-800 rounded-xl border border-slate-800 text-slate-300 hover:text-white transition-all cursor-pointer flex items-center gap-1.5 shadow-sm text-xs font-bold"
+              title={isLoginId ? "Switch to English" : "Ganti ke Bahasa Indonesia"}
+            >
+              <Globe className="w-3.5 h-3.5 text-indigo-400" />
+              <span>{isLoginId ? "ID" : "EN"}</span>
+            </button>
             <button
               type="button"
               onClick={toggleTheme}
@@ -4366,7 +4379,6 @@ remoteapplicationmode:i:0
               )}
             </button>
           </div>
-
 
           <div className="flex flex-col items-center text-center mb-8">
             <div className={`w-28 h-28 sm:w-32 sm:h-32 rounded-3xl flex items-center justify-center mb-4 overflow-hidden ${
@@ -4396,9 +4408,17 @@ remoteapplicationmode:i:0
           </div>
 
           {loginError && (
-            <div className="mb-6 p-4 bg-rose-500/10 border border-rose-500/20 text-rose-400 rounded-2xl text-sm flex items-start gap-3">
-              <XCircle className="w-5 h-5 shrink-0 mt-0.5" />
-              <span>{loginError}</span>
+            <div className="mb-5 text-rose-500 dark:text-rose-400 text-sm font-semibold flex items-center gap-2 px-1">
+              <XCircle className="w-4 h-4 shrink-0" />
+              <span>
+                {isLoginId 
+                  ? (loginError.toLowerCase().includes("invalid") || loginError.toLowerCase().includes("password salah") || loginError.toLowerCase().includes("username atau")
+                      ? "Username atau password salah"
+                      : loginError)
+                  : (loginError.toLowerCase().includes("salah") || loginError.toLowerCase().includes("tidak ditemukan")
+                      ? "Invalid username or password"
+                      : loginError)}
+              </span>
             </div>
           )}
 
@@ -4406,11 +4426,13 @@ remoteapplicationmode:i:0
             {!is2faRequired ? (
               <>
                 <div>
-                  <label className="login-label block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">Username</label>
+                  <label className="login-label block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">
+                    {isLoginId ? "Username" : "Username"}
+                  </label>
                   <div className="relative">
                     <input
                       type="text"
-                      placeholder="Enter your username"
+                      placeholder={isLoginId ? "Masukkan username Anda" : "Enter your username"}
                       value={loginUsernameInput}
                       onChange={(e) => setLoginUsernameInput(e.target.value)}
                       className="login-input w-full bg-[#1b1b1f] border border-slate-800 rounded-2xl py-3.5 px-4 text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 text-sm transition-all"
@@ -4420,7 +4442,9 @@ remoteapplicationmode:i:0
                 </div>
 
                 <div>
-                  <label className="login-label block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">Password</label>
+                  <label className="login-label block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">
+                    {isLoginId ? "Password" : "Password"}
+                  </label>
                   <input
                     type="password"
                     placeholder="••••••••"
@@ -4436,14 +4460,22 @@ remoteapplicationmode:i:0
                   <div className="w-10 h-10 mx-auto mb-2 bg-indigo-500/20 text-indigo-400 rounded-xl flex items-center justify-center">
                     <ShieldCheck className="w-6 h-6" />
                   </div>
-                  <div className="text-sm font-bold text-white">Two-Factor Authentication (2FA)</div>
+                  <div className="text-sm font-bold text-white">
+                    {isLoginId ? "Two-Factor Authentication (2FA)" : "Two-Factor Authentication (2FA)"}
+                  </div>
                   <div className="text-xs text-slate-400 mt-1">
-                    Masukkan 6-digit kode OTP dari aplikasi <strong>Google Authenticator</strong> untuk akun <span className="text-white font-mono">{loginUsernameInput}</span>
+                    {isLoginId ? (
+                      <>Masukkan 6 digit kode OTP dari aplikasi <strong>Google Authenticator</strong> untuk akun <span className="text-white font-mono">{loginUsernameInput}</span></>
+                    ) : (
+                      <>Enter the 6-digit OTP code from <strong>Google Authenticator</strong> for account <span className="text-white font-mono">{loginUsernameInput}</span></>
+                    )}
                   </div>
                 </div>
 
                 <div>
-                  <label className="login-label block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">Kode OTP Authenticator</label>
+                  <label className="login-label block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">
+                    {isLoginId ? "Kode OTP Authenticator" : "Authenticator OTP Code"}
+                  </label>
                   <input
                     type="text"
                     maxLength={6}
@@ -4464,7 +4496,7 @@ remoteapplicationmode:i:0
                   }}
                   className="text-xs text-slate-400 hover:text-white underline block text-center w-full"
                 >
-                  ← Kembali ke Input Username & Password
+                  {isLoginId ? "← Kembali ke Input Username & Password" : "← Back to Username & Password"}
                 </button>
               </div>
             )}
@@ -4477,11 +4509,19 @@ remoteapplicationmode:i:0
               {isLoggingIn ? (
                 <>
                   <RefreshCw className="w-4 h-4 animate-spin" />
-                  <span>{is2faRequired ? "Memverifikasi OTP..." : "Authenticating..."}</span>
+                  <span>
+                    {is2faRequired 
+                      ? (isLoginId ? "Memverifikasi OTP..." : "Verifying OTP...") 
+                      : (isLoginId ? "Sedang Masuk..." : "Authenticating...")}
+                  </span>
                 </>
               ) : (
                 <>
-                  <span>{is2faRequired ? "Verifikasi & Masuk Dashboard" : "Sign In to Dashboard"}</span>
+                  <span>
+                    {is2faRequired 
+                      ? (isLoginId ? "Verifikasi & Masuk Dashboard" : "Verify & Sign In") 
+                      : (isLoginId ? "Masuk ke Dashboard" : "Sign In to Dashboard")}
+                  </span>
                   <ArrowRight className="w-4 h-4" />
                 </>
               )}
@@ -4495,7 +4535,7 @@ remoteapplicationmode:i:0
               onClick={handleGuestLogin}
               className="login-guest-btn w-full flex items-center justify-center py-2.5 px-4 text-slate-500 hover:text-[#1e40af] dark:text-slate-400 dark:hover:text-blue-400 font-semibold text-sm transition-colors cursor-pointer"
             >
-              <span>Continue as Guest</span>
+              <span>{isLoginId ? "Lanjutkan sebagai Tamu" : "Continue as Guest"}</span>
             </button>
           </div>
         </div>
