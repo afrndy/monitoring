@@ -1040,8 +1040,7 @@ export const GuestDashboardView: React.FC<GuestDashboardViewProps> = ({
                                 </div>
 
                                 <div className="pt-1 flex items-center justify-between text-xs">
-                                  <span className="text-slate-400 flex items-center gap-1.5">
-                                    <ShieldCheck className="w-3.5 h-3.5 text-blue-400" />
+                                  <span className="text-slate-400 font-medium">
                                     {isId ? "Ketersediaan Sistem (Uptime)" : "System Availability (Uptime)"}
                                   </span>
                                   <span className="font-mono font-bold text-slate-900 dark:text-white">
@@ -1231,8 +1230,7 @@ export const GuestDashboardView: React.FC<GuestDashboardViewProps> = ({
 
                                 {/* 4. SLA */}
                                 <div className="pt-1 flex items-center justify-between text-xs border-t border-slate-800/40">
-                                  <span className="text-slate-400 flex items-center gap-1">
-                                    <ShieldCheck className="w-3.5 h-3.5 text-blue-400" />
+                                  <span className="text-slate-400 font-medium">
                                     {isId ? "Waktu Operasi (SLA):" : "Uptime (SLA):"}
                                   </span>
                                   <span className="font-mono font-bold text-slate-900 dark:text-white">
@@ -1404,8 +1402,7 @@ export const GuestDashboardView: React.FC<GuestDashboardViewProps> = ({
 
                                 {/* 4. SLA */}
                                 <div className="pt-1 flex items-center justify-between text-xs border-t border-slate-800/40">
-                                  <span className="text-slate-400 flex items-center gap-1">
-                                    <ShieldCheck className="w-3.5 h-3.5 text-blue-400" />
+                                  <span className="text-slate-400 font-medium">
                                     {isId ? "Waktu Operasi (SLA):" : "Uptime (SLA):"}
                                   </span>
                                   <span className="font-mono font-bold text-slate-900 dark:text-white">
