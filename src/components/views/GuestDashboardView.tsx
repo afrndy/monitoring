@@ -948,7 +948,7 @@ export const GuestDashboardView: React.FC<GuestDashboardViewProps> = ({
                                     <span className="px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider bg-slate-800 text-slate-300 border border-slate-700">
                                       {srv.group || "GENERAL"}
                                     </span>
-                                    <span className="text-[10px] font-bold uppercase tracking-wider text-cyan-400">
+                                    <span className="text-[10px] font-bold uppercase tracking-wider text-slate-900 dark:text-white">
                                       PING
                                     </span>
                                   </div>
@@ -1034,7 +1034,7 @@ export const GuestDashboardView: React.FC<GuestDashboardViewProps> = ({
                                   <span className="text-slate-400 font-medium">
                                     {isId ? "Latensi Jaringan (Ping)" : "Network Latency (Ping)"}
                                   </span>
-                                  <span className="font-mono font-bold text-cyan-400">
+                                  <span className="font-mono font-bold text-slate-900 dark:text-white">
                                     {formatGuestLatency(srv)}
                                   </span>
                                 </div>
@@ -1044,7 +1044,7 @@ export const GuestDashboardView: React.FC<GuestDashboardViewProps> = ({
                                     <ShieldCheck className="w-3.5 h-3.5 text-blue-400" />
                                     {isId ? "Ketersediaan Sistem (Uptime)" : "System Availability (Uptime)"}
                                   </span>
-                                  <span className="font-mono font-bold text-blue-400">
+                                  <span className="font-mono font-bold text-slate-900 dark:text-white">
                                     {srv.sla !== undefined ? `${srv.sla}%` : "100%"}
                                   </span>
                                 </div>
@@ -1235,7 +1235,7 @@ export const GuestDashboardView: React.FC<GuestDashboardViewProps> = ({
                                     <ShieldCheck className="w-3.5 h-3.5 text-blue-400" />
                                     {isId ? "Waktu Operasi (SLA):" : "Uptime (SLA):"}
                                   </span>
-                                  <span className="font-mono font-bold text-blue-400">
+                                  <span className="font-mono font-bold text-slate-900 dark:text-white">
                                     {srv.sla !== undefined ? `${srv.sla}%` : "100%"}
                                   </span>
                                 </div>
@@ -1408,7 +1408,7 @@ export const GuestDashboardView: React.FC<GuestDashboardViewProps> = ({
                                     <ShieldCheck className="w-3.5 h-3.5 text-blue-400" />
                                     {isId ? "Waktu Operasi (SLA):" : "Uptime (SLA):"}
                                   </span>
-                                  <span className="font-mono font-bold text-blue-400">
+                                  <span className="font-mono font-bold text-slate-900 dark:text-white">
                                     {srv.sla !== undefined ? `${srv.sla}%` : "100%"}
                                   </span>
                                 </div>
