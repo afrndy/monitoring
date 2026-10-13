@@ -30,7 +30,6 @@ import {
   Monitor,
   Activity,
   Search,
-  Zap,
   ShieldCheck,
   Lock,
   Cpu,
@@ -928,8 +927,7 @@ export const GuestDashboardView: React.FC<GuestDashboardViewProps> = ({
               {(selectedProtocol === "all" || selectedProtocol === "ping") && (
                 <div className="space-y-4">
                   <div className="flex items-center justify-between pb-2 border-b border-slate-800/50">
-                    <h3 className="text-xs font-extrabold text-cyan-400 uppercase tracking-wider flex items-center gap-2">
-                      <Activity className="w-4 h-4 text-cyan-400" />
+                    <h3 className="text-xs font-extrabold text-cyan-400 uppercase tracking-wider">
                       {isId ? `1. Protokol ICMP Ping (${pingServers.length} Node)` : `1. ICMP Ping Protocol (${pingServers.length} Nodes)`}
                     </h3>
                     <span className="text-[11px] text-slate-500">{isId ? "Memantau Latensi & Keterjangkauan ICMP" : "Monitors ICMP Latency & Reachability"}</span>
@@ -950,8 +948,8 @@ export const GuestDashboardView: React.FC<GuestDashboardViewProps> = ({
                                     <span className="px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider bg-slate-800 text-slate-300 border border-slate-700">
                                       {srv.group || "GENERAL"}
                                     </span>
-                                    <span className="px-1.5 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider bg-cyan-500/15 text-cyan-400 border border-cyan-500/30 flex items-center gap-1">
-                                      <Activity className="w-3 h-3" /> PING
+                                    <span className="px-1.5 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider bg-cyan-500/15 text-cyan-400 border border-cyan-500/30">
+                                      PING
                                     </span>
                                   </div>
                                   <h4 className="text-base font-bold text-white truncate leading-tight group-hover:text-cyan-400 transition-colors mt-1" title={srv.name}>
@@ -1033,8 +1031,7 @@ export const GuestDashboardView: React.FC<GuestDashboardViewProps> = ({
 
                               <div className="border-t border-slate-800/80 pt-3 space-y-3 mt-3">
                                 <div className="bg-cyan-500/5 p-3 rounded-2xl border border-cyan-500/20 flex items-center justify-between text-xs">
-                                  <span className="text-slate-300 font-semibold flex items-center gap-1.5">
-                                    <Zap className="w-4 h-4 text-cyan-400 shrink-0" />
+                                  <span className="text-slate-300 font-semibold">
                                     {isId ? "Latensi Jaringan (Ping)" : "Network Latency (Ping)"}
                                   </span>
                                   <span className="font-mono font-bold text-cyan-400 bg-cyan-500/15 px-2.5 py-0.5 rounded-lg border border-cyan-500/30">
