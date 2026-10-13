@@ -1201,7 +1201,7 @@ export const GuestDashboardView: React.FC<GuestDashboardViewProps> = ({
                                   </div>
                                   <div className="flex justify-between items-center text-[10px] font-mono text-slate-400 pt-0.5">
                                     <span>{isId ? "Terpakai: " : "Used: "}{usedRamGb} GB / {totalRamGb} GB</span>
-                                    <span className="text-emerald-400 font-semibold">{isId ? "Bebas: " : "Free: "}{freeRamGb} GB</span>
+                                    <span className="text-slate-900 dark:text-white font-semibold">{isId ? "Bebas: " : "Free: "}{freeRamGb} GB</span>
                                   </div>
                                 </div>
 
@@ -1224,7 +1224,7 @@ export const GuestDashboardView: React.FC<GuestDashboardViewProps> = ({
                                   </div>
                                   <div className="flex justify-between items-center text-[10px] font-mono text-slate-400 pt-0.5">
                                     <span>{isId ? "Terpakai: " : "Used: "}{usedDiskGb} GB / {totalDiskGb} GB</span>
-                                    <span className="text-amber-400 font-semibold">{isId ? "Bebas: " : "Free: "}{freeDiskGb} GB</span>
+                                    <span className="text-slate-900 dark:text-white font-semibold">{isId ? "Bebas: " : "Free: "}{freeDiskGb} GB</span>
                                   </div>
                                 </div>
 
@@ -1373,7 +1373,7 @@ export const GuestDashboardView: React.FC<GuestDashboardViewProps> = ({
                                   </div>
                                   <div className="flex justify-between items-center text-[10px] font-mono text-slate-400 pt-0.5">
                                     <span>{isId ? "Terpakai: " : "Used: "}{usedRamGb} GB / {totalRamGb} GB</span>
-                                    <span className="text-emerald-400 font-semibold">{isId ? "Bebas: " : "Free: "}{freeRamGb} GB</span>
+                                    <span className="text-slate-900 dark:text-white font-semibold">{isId ? "Bebas: " : "Free: "}{freeRamGb} GB</span>
                                   </div>
                                 </div>
 
@@ -1396,7 +1396,7 @@ export const GuestDashboardView: React.FC<GuestDashboardViewProps> = ({
                                   </div>
                                   <div className="flex justify-between items-center text-[10px] font-mono text-slate-400 pt-0.5">
                                     <span>{isId ? "Terpakai: " : "Used: "}{usedDiskGb} GB / {totalDiskGb} GB</span>
-                                    <span className="text-amber-400 font-semibold">{isId ? "Bebas: " : "Free: "}{freeDiskGb} GB</span>
+                                    <span className="text-slate-900 dark:text-white font-semibold">{isId ? "Bebas: " : "Free: "}{freeDiskGb} GB</span>
                                   </div>
                                 </div>
 
