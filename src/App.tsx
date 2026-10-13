@@ -6582,7 +6582,9 @@ remoteapplicationmode:i:0
                             <span className={`text-[10px] px-1.5 py-0.2 rounded-full font-mono ${
                               nodeProtocolFilter === "ping" || nodeProtocolFilter === "snmp" || nodeProtocolFilter === "zabbix"
                                 ? "bg-white/20 text-white"
-                                : "bg-slate-800 text-slate-400"
+                                : isNodeProtocolDropdownOpen
+                                ? "bg-slate-700/60 text-slate-200 border border-slate-600/40"
+                                : "bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-300/80 dark:border-slate-700"
                             }`}>
                               {nodeProtocolFilter === "ping"
                                 ? servers.filter(s => !isServerInactive(s) && (s.monitoringType === "ping" || (s.monitoringType as string) === "icmp_ping") && !isUpsServer(s) && !isNtiServer(s)).length
@@ -6605,12 +6607,12 @@ remoteapplicationmode:i:0
                                 }}
                                 className={`w-full text-left px-3 py-2 rounded-xl text-xs font-semibold flex items-center justify-between transition-colors cursor-pointer ${
                                   nodeProtocolFilter === "all" || nodeProtocolFilter === "bermasalah" || nodeProtocolFilter === "peringatan" || nodeProtocolFilter === "inactive"
-                                    ? "bg-indigo-500/20 text-indigo-300 font-bold"
-                                    : "text-slate-300 hover:bg-slate-800/80 hover:text-white"
+                                    ? "bg-slate-200/90 dark:bg-slate-800/90 text-slate-900 dark:text-white font-bold border border-slate-300 dark:border-slate-700"
+                                    : "text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800/80 hover:text-slate-900 dark:hover:text-white"
                                 }`}
                               >
                                 <span>{isId ? "Semua Protokol" : "All Protocols"}</span>
-                                <span className="text-[10px] px-1.5 py-0.5 rounded-full font-mono bg-slate-800 text-slate-400">
+                                <span className="text-[10px] px-1.5 py-0.5 rounded-full font-mono bg-slate-300 dark:bg-slate-700 text-slate-700 dark:text-slate-300">
                                   {servers.filter(s => !isServerInactive(s) && !isUpsServer(s) && !isNtiServer(s)).length}
                                 </span>
                               </button>
@@ -6625,15 +6627,15 @@ remoteapplicationmode:i:0
                                 }}
                                 className={`w-full text-left px-3 py-2 rounded-xl text-xs font-semibold flex items-center justify-between transition-colors cursor-pointer ${
                                   nodeProtocolFilter === "ping"
-                                    ? "bg-indigo-500/20 text-indigo-300 font-bold"
-                                    : "text-slate-300 hover:bg-slate-800/80 hover:text-white"
+                                    ? "bg-slate-200/90 dark:bg-slate-800/90 text-slate-900 dark:text-white font-bold border border-slate-300 dark:border-slate-700"
+                                    : "text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800/80 hover:text-slate-900 dark:hover:text-white"
                                 }`}
                               >
                                 <span className="flex items-center gap-1.5">
                                   <span className="w-2 h-2 rounded-full bg-black dark:bg-white"></span>
                                   <span>ICMP Ping</span>
                                 </span>
-                                <span className="text-[10px] px-1.5 py-0.5 rounded-full font-mono bg-slate-800 text-slate-400">
+                                <span className="text-[10px] px-1.5 py-0.5 rounded-full font-mono bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-400">
                                   {servers.filter(s => !isServerInactive(s) && (s.monitoringType === "ping" || (s.monitoringType as string) === "icmp_ping") && !isUpsServer(s) && !isNtiServer(s)).length}
                                 </span>
                               </button>
@@ -6646,15 +6648,15 @@ remoteapplicationmode:i:0
                                 }}
                                 className={`w-full text-left px-3 py-2 rounded-xl text-xs font-semibold flex items-center justify-between transition-colors cursor-pointer ${
                                   nodeProtocolFilter === "snmp"
-                                    ? "bg-indigo-500/20 text-indigo-300 font-bold"
-                                    : "text-slate-300 hover:bg-slate-800/80 hover:text-white"
+                                    ? "bg-slate-200/90 dark:bg-slate-800/90 text-slate-900 dark:text-white font-bold border border-slate-300 dark:border-slate-700"
+                                    : "text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800/80 hover:text-slate-900 dark:hover:text-white"
                                 }`}
                               >
                                 <span className="flex items-center gap-1.5">
                                   <span className="w-2 h-2 rounded-full bg-black dark:bg-white"></span>
                                   <span>SNMP Traps</span>
                                 </span>
-                                <span className="text-[10px] px-1.5 py-0.5 rounded-full font-mono bg-slate-800 text-slate-400">
+                                <span className="text-[10px] px-1.5 py-0.5 rounded-full font-mono bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-400">
                                   {servers.filter(s => !isServerInactive(s) && s.monitoringType === "snmp" && !isUpsServer(s) && !isNtiServer(s)).length}
                                 </span>
                               </button>
@@ -6667,15 +6669,15 @@ remoteapplicationmode:i:0
                                 }}
                                 className={`w-full text-left px-3 py-2 rounded-xl text-xs font-semibold flex items-center justify-between transition-colors cursor-pointer ${
                                   nodeProtocolFilter === "zabbix"
-                                    ? "bg-indigo-500/20 text-indigo-300 font-bold"
-                                    : "text-slate-300 hover:bg-slate-800/80 hover:text-white"
+                                    ? "bg-slate-200/90 dark:bg-slate-800/90 text-slate-900 dark:text-white font-bold border border-slate-300 dark:border-slate-700"
+                                    : "text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800/80 hover:text-slate-900 dark:hover:text-white"
                                 }`}
                               >
                                 <span className="flex items-center gap-1.5">
                                   <span className="w-2 h-2 rounded-full bg-black dark:bg-white"></span>
                                   <span>Zabbix Agent</span>
                                 </span>
-                                <span className="text-[10px] px-1.5 py-0.5 rounded-full font-mono bg-slate-800 text-slate-400">
+                                <span className="text-[10px] px-1.5 py-0.5 rounded-full font-mono bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-400">
                                   {servers.filter(s => !isServerInactive(s) && (s.monitoringType === "zabbix" || s.monitoringType === "zabbix_agent") && !isUpsServer(s) && !isNtiServer(s)).length}
                                 </span>
                               </button>
@@ -6740,15 +6742,15 @@ remoteapplicationmode:i:0
                                 }}
                                 className={`w-full text-left px-3 py-2 rounded-xl text-xs font-semibold flex items-center justify-between transition-colors cursor-pointer ${
                                   nodeProtocolFilter === "all" || nodeProtocolFilter === "ping" || nodeProtocolFilter === "snmp" || nodeProtocolFilter === "zabbix"
-                                    ? "bg-indigo-500/20 text-indigo-300 font-bold"
-                                    : "text-slate-300 hover:bg-slate-800/80 hover:text-white"
+                                    ? "bg-slate-200/90 dark:bg-slate-800/90 text-slate-900 dark:text-white font-bold border border-slate-300 dark:border-slate-700"
+                                    : "text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800/80 hover:text-slate-900 dark:hover:text-white"
                                 }`}
                               >
                                 <span className="flex items-center gap-1.5">
-                                  <span className="w-2 h-2 rounded-full bg-blue-500"></span>
+                                  <span className="w-2 h-2 rounded-full bg-black dark:bg-white"></span>
                                   <span>{isId ? "Semua Status (All)" : "All Status (All)"}</span>
                                 </span>
-                                <span className="text-[10px] px-1.5 py-0.5 rounded-full font-mono bg-slate-800 text-slate-400">
+                                <span className="text-[10px] px-1.5 py-0.5 rounded-full font-mono bg-slate-300 dark:bg-slate-700 text-slate-700 dark:text-slate-300">
                                   {servers.filter(s => !isServerInactive(s) && !isUpsServer(s) && !isNtiServer(s)).length}
                                 </span>
                               </button>
