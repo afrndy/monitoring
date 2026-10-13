@@ -5102,7 +5102,7 @@ remoteapplicationmode:i:0
                 <button
                   type="button"
                   onClick={handleLogout}
-                  className="p-2 bg-rose-500/10 hover:bg-rose-500/20 active:scale-[0.98] text-rose-400 rounded-xl transition-all font-semibold border border-rose-500/25 cursor-pointer shadow-sm"
+                  className="p-2 bg-transparent hover:bg-rose-500/10 active:scale-[0.98] text-rose-600 dark:text-rose-400 rounded-xl transition-all font-semibold border border-rose-500/25 cursor-pointer shadow-sm"
                   title="Logout"
                 >
                   <LogOut className="w-4 h-4" />
@@ -5117,7 +5117,7 @@ remoteapplicationmode:i:0
                   <div className="min-w-0 flex-1">
                     <span className="text-xs font-bold text-white block truncate leading-snug">{currentUser.name}</span>
                     <span className="text-[10px] text-slate-500 block truncate leading-none mt-0.5">{currentUser.email}</span>
-                    <div className="inline-flex items-center mt-1.5 px-2 py-0.5 rounded-md text-[9px] font-semibold font-mono tracking-wide uppercase bg-blue-500/10 text-blue-300 border border-blue-500/20">
+                    <div className="inline-flex items-center mt-1.5 px-2 py-0.5 rounded-md text-[9px] font-semibold font-mono tracking-wide uppercase bg-transparent text-blue-600 dark:text-blue-400 border border-blue-500/20">
                       {currentUser.role === "super_admin" ? "SUPER ADMIN" : currentUser.role} - {currentUser.jabatan === "kasub" ? "Sub-Division Head" : currentUser.jabatan === "staf" ? "Staff" : currentUser.jabatan}
                     </div>
                   </div>
@@ -5127,10 +5127,10 @@ remoteapplicationmode:i:0
                     <button
                       type="button"
                       onClick={() => setIs2faModalOpen(true)}
-                      className={`flex-1 flex items-center justify-center gap-1.5 py-2 px-2 rounded-xl transition-all font-semibold text-[11px] border cursor-pointer shadow-sm ${
+                      className={`flex-1 flex items-center justify-center gap-1.5 py-2 px-2 rounded-xl transition-all font-semibold text-[11px] border cursor-pointer shadow-sm bg-transparent ${
                         currentUser.twoFactorEnabled
-                          ? "bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 border-emerald-500/25"
-                          : "bg-indigo-500/10 hover:bg-indigo-500/20 text-indigo-400 border-indigo-500/25"
+                          ? "hover:bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/25"
+                          : "hover:bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border-indigo-500/25"
                       }`}
                     >
                       <ShieldCheck className="w-3.5 h-3.5" />
@@ -5144,16 +5144,16 @@ remoteapplicationmode:i:0
                         setChangePassConfirm("");
                         setIsChangePassOpen(true);
                       }}
-                      className="flex-1 flex items-center justify-center gap-1.5 py-2 px-2 bg-blue-500/10 hover:bg-blue-500/20 active:scale-[0.98] text-blue-400 rounded-xl transition-all font-semibold text-[11px] border border-blue-500/25 cursor-pointer shadow-sm"
+                      className="flex-1 flex items-center justify-center gap-1.5 py-2 px-2 bg-transparent hover:bg-blue-500/10 active:scale-[0.98] text-blue-600 dark:text-blue-400 rounded-xl transition-all font-semibold text-[11px] border border-blue-500/25 cursor-pointer shadow-sm"
                     >
-                      <Key className="w-3.5 h-3.5 text-blue-400" />
+                      <Key className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" />
                       <span>{currentLanguage === "id" ? "Password" : "Password"}</span>
                     </button>
                   </div>
                   <button
                     type="button"
                     onClick={handleLogout}
-                    className="w-full flex items-center justify-center gap-1.5 py-2 px-2 bg-rose-500/10 hover:bg-rose-500/20 active:scale-[0.98] text-rose-400 rounded-xl transition-all font-semibold text-[11px] border border-rose-500/25 cursor-pointer shadow-sm"
+                    className="w-full flex items-center justify-center gap-1.5 py-2 px-2 bg-transparent hover:bg-rose-500/10 active:scale-[0.98] text-rose-600 dark:text-rose-400 rounded-xl transition-all font-semibold text-[11px] border border-rose-500/25 cursor-pointer shadow-sm"
                   >
                     <LogOut className="w-3.5 h-3.5" />
                     <span>{t("nav_logout", "Sign Out")}</span>
