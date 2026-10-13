@@ -6630,7 +6630,7 @@ remoteapplicationmode:i:0
                                 }`}
                               >
                                 <span className="flex items-center gap-1.5">
-                                  <span className="w-2 h-2 rounded-full bg-indigo-500"></span>
+                                  <span className="w-2 h-2 rounded-full bg-black dark:bg-white"></span>
                                   <span>ICMP Ping</span>
                                 </span>
                                 <span className="text-[10px] px-1.5 py-0.5 rounded-full font-mono bg-slate-800 text-slate-400">
@@ -6651,7 +6651,7 @@ remoteapplicationmode:i:0
                                 }`}
                               >
                                 <span className="flex items-center gap-1.5">
-                                  <span className="w-2 h-2 rounded-full bg-amber-500"></span>
+                                  <span className="w-2 h-2 rounded-full bg-black dark:bg-white"></span>
                                   <span>SNMP Traps</span>
                                 </span>
                                 <span className="text-[10px] px-1.5 py-0.5 rounded-full font-mono bg-slate-800 text-slate-400">
@@ -6672,7 +6672,7 @@ remoteapplicationmode:i:0
                                 }`}
                               >
                                 <span className="flex items-center gap-1.5">
-                                  <span className="w-2 h-2 rounded-full bg-emerald-500"></span>
+                                  <span className="w-2 h-2 rounded-full bg-black dark:bg-white"></span>
                                   <span>Zabbix Agent</span>
                                 </span>
                                 <span className="text-[10px] px-1.5 py-0.5 rounded-full font-mono bg-slate-800 text-slate-400">
