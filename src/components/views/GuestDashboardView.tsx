@@ -927,7 +927,7 @@ export const GuestDashboardView: React.FC<GuestDashboardViewProps> = ({
               {(selectedProtocol === "all" || selectedProtocol === "ping") && (
                 <div className="space-y-4">
                   <div className="flex items-center justify-between pb-2 border-b border-slate-800/50">
-                    <h3 className="text-xs font-extrabold text-cyan-400 uppercase tracking-wider">
+                    <h3 className="text-xs font-extrabold text-slate-900 dark:text-white uppercase tracking-wider">
                       {isId ? `1. Protokol ICMP Ping (${pingServers.length} Node)` : `1. ICMP Ping Protocol (${pingServers.length} Nodes)`}
                     </h3>
                     <span className="text-[11px] text-slate-500">{isId ? "Memantau Latensi & Keterjangkauan ICMP" : "Monitors ICMP Latency & Reachability"}</span>
