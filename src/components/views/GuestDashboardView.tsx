@@ -1083,7 +1083,7 @@ export const GuestDashboardView: React.FC<GuestDashboardViewProps> = ({
               {(selectedProtocol === "all" || selectedProtocol === "zabbix") && (
                 <div className="space-y-4">
                   <div className="flex items-center justify-between pb-2 border-b border-slate-800/50">
-                    <h3 className="text-xs font-extrabold text-rose-400 uppercase tracking-wider flex items-center gap-2">
+                    <h3 className="text-xs font-extrabold text-slate-900 dark:text-white uppercase tracking-wider flex items-center gap-2">
                       <ZabbixLogo className="w-4 h-4" />
                       {isId ? `2. Protokol Zabbix Agent (${zabbixServers.length} Node)` : `2. Zabbix Agent Protocol (${zabbixServers.length} Nodes)`}
                     </h3>
@@ -1116,7 +1116,7 @@ export const GuestDashboardView: React.FC<GuestDashboardViewProps> = ({
                                     <span className="px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider bg-slate-800 text-slate-300 border border-slate-700">
                                       {srv.group || "GENERAL"}
                                     </span>
-                                    <span className="px-1.5 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider bg-rose-500/15 text-rose-400 border border-rose-500/30">
+                                    <span className="text-[10px] font-bold uppercase tracking-wider text-slate-900 dark:text-white">
                                       ZABBIX AGENT
                                     </span>
                                   </div>
@@ -1255,7 +1255,7 @@ export const GuestDashboardView: React.FC<GuestDashboardViewProps> = ({
               {(selectedProtocol === "all" || selectedProtocol === "snmp") && (
                 <div className="space-y-4">
                   <div className="flex items-center justify-between pb-2 border-b border-slate-800/50">
-                    <h3 className="text-xs font-extrabold text-emerald-400 uppercase tracking-wider flex items-center gap-2">
+                    <h3 className="text-xs font-extrabold text-slate-900 dark:text-white uppercase tracking-wider flex items-center gap-2">
                       <Radio className="w-4 h-4 text-emerald-400" />
                       {isId ? `3. Protokol SNMP Traps (${snmpServers.length} Node)` : `3. SNMP Traps Protocol (${snmpServers.length} Nodes)`}
                     </h3>
@@ -1288,7 +1288,7 @@ export const GuestDashboardView: React.FC<GuestDashboardViewProps> = ({
                                     <span className="px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider bg-slate-800 text-slate-300 border border-slate-700">
                                       {srv.group || "GENERAL"}
                                     </span>
-                                    <span className="px-1.5 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 flex items-center gap-1">
+                                    <span className="text-[10px] font-bold uppercase tracking-wider text-slate-900 dark:text-white flex items-center gap-1">
                                       <Radio className="w-3.5 h-3.5" /> SNMP
                                     </span>
                                   </div>
