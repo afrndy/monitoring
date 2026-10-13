@@ -948,7 +948,7 @@ export const GuestDashboardView: React.FC<GuestDashboardViewProps> = ({
                                     <span className="px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider bg-slate-800 text-slate-300 border border-slate-700">
                                       {srv.group || "GENERAL"}
                                     </span>
-                                    <span className="px-1.5 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider text-cyan-400 border border-cyan-500/30">
+                                    <span className="text-[10px] font-bold uppercase tracking-wider text-cyan-400">
                                       PING
                                     </span>
                                   </div>
@@ -1030,8 +1030,8 @@ export const GuestDashboardView: React.FC<GuestDashboardViewProps> = ({
                               </div>
 
                               <div className="border-t border-slate-800/80 pt-3 space-y-3 mt-3">
-                                <div className="bg-cyan-500/5 p-3 rounded-2xl border border-cyan-500/20 flex items-center justify-between text-xs">
-                                  <span className="text-slate-300 font-semibold">
+                                <div className="flex items-center justify-between text-xs">
+                                  <span className="text-slate-400 font-medium">
                                     {isId ? "Latensi Jaringan (Ping)" : "Network Latency (Ping)"}
                                   </span>
                                   <span className="font-mono font-bold text-cyan-400">
