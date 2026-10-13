@@ -1162,11 +1162,11 @@ export const GuestDashboardView: React.FC<GuestDashboardViewProps> = ({
                                 {/* 1. CPU */}
                                 <div className="space-y-1">
                                   <div className="flex justify-between items-center text-[11px]">
-                                    <span className="text-slate-400 flex items-center gap-1.5 font-medium">
-                                      <Cpu className="w-3.5 h-3.5 text-blue-400" />
+                                    <span className="text-slate-900 dark:text-white flex items-center gap-1.5 font-medium">
+                                      <Cpu className="w-3.5 h-3.5 text-slate-900 dark:text-white" />
                                       {isId ? "Prosesor (CPU)" : "Processor (CPU)"}
                                     </span>
-                                    <span className="font-mono font-bold text-blue-300">{srv.cpu}%</span>
+                                    <span className="font-mono font-bold text-slate-900 dark:text-white">{srv.cpu}%</span>
                                   </div>
                                   <div className="w-full h-2 bg-slate-800 rounded-full overflow-hidden">
                                     <div 
@@ -1185,11 +1185,11 @@ export const GuestDashboardView: React.FC<GuestDashboardViewProps> = ({
                                 {/* 2. RAM */}
                                 <div className="space-y-1">
                                   <div className="flex justify-between items-center text-[11px]">
-                                    <span className="text-slate-400 flex items-center gap-1.5 font-medium">
-                                      <Activity className="w-3.5 h-3.5 text-emerald-400" />
+                                    <span className="text-slate-900 dark:text-white flex items-center gap-1.5 font-medium">
+                                      <Activity className="w-3.5 h-3.5 text-slate-900 dark:text-white" />
                                       {isId ? "Memori (RAM)" : "Memory (RAM)"}
                                     </span>
-                                    <span className="font-mono font-bold text-emerald-300">{srv.ram}%</span>
+                                    <span className="font-mono font-bold text-slate-900 dark:text-white">{srv.ram}%</span>
                                   </div>
                                   <div className="w-full h-2 bg-slate-800 rounded-full overflow-hidden">
                                     <div 
@@ -1208,11 +1208,11 @@ export const GuestDashboardView: React.FC<GuestDashboardViewProps> = ({
                                 {/* 3. Disk */}
                                 <div className="space-y-1">
                                   <div className="flex justify-between items-center text-[11px]">
-                                    <span className="text-slate-400 flex items-center gap-1.5 font-medium">
-                                      <HardDrive className="w-3.5 h-3.5 text-amber-400" />
+                                    <span className="text-slate-900 dark:text-white flex items-center gap-1.5 font-medium">
+                                      <HardDrive className="w-3.5 h-3.5 text-slate-900 dark:text-white" />
                                       {isId ? "Penyimpanan Disk" : "Disk Storage"}
                                     </span>
-                                    <span className="font-mono font-bold text-amber-300">{srv.disk}%</span>
+                                    <span className="font-mono font-bold text-slate-900 dark:text-white">{srv.disk}%</span>
                                   </div>
                                   <div className="w-full h-2 bg-slate-800 rounded-full overflow-hidden">
                                     <div 
@@ -1334,11 +1334,11 @@ export const GuestDashboardView: React.FC<GuestDashboardViewProps> = ({
                                 {/* 1. CPU */}
                                 <div className="space-y-1">
                                   <div className="flex justify-between items-center text-[11px]">
-                                    <span className="text-slate-400 flex items-center gap-1.5 font-medium">
-                                      <Cpu className="w-3.5 h-3.5 text-blue-400" />
+                                    <span className="text-slate-900 dark:text-white flex items-center gap-1.5 font-medium">
+                                      <Cpu className="w-3.5 h-3.5 text-slate-900 dark:text-white" />
                                       {isId ? "Prosesor (CPU)" : "Processor (CPU)"}
                                     </span>
-                                    <span className="font-mono font-bold text-blue-300">{srv.cpu}%</span>
+                                    <span className="font-mono font-bold text-slate-900 dark:text-white">{srv.cpu}%</span>
                                   </div>
                                   <div className="w-full h-2 bg-slate-800 rounded-full overflow-hidden">
                                     <div 
@@ -1357,11 +1357,11 @@ export const GuestDashboardView: React.FC<GuestDashboardViewProps> = ({
                                 {/* 2. RAM */}
                                 <div className="space-y-1">
                                   <div className="flex justify-between items-center text-[11px]">
-                                    <span className="text-slate-400 flex items-center gap-1.5 font-medium">
-                                      <Activity className="w-3.5 h-3.5 text-emerald-400" />
+                                    <span className="text-slate-900 dark:text-white flex items-center gap-1.5 font-medium">
+                                      <Activity className="w-3.5 h-3.5 text-slate-900 dark:text-white" />
                                       {isId ? "Memori (RAM)" : "Memory (RAM)"}
                                     </span>
-                                    <span className="font-mono font-bold text-emerald-300">{srv.ram}%</span>
+                                    <span className="font-mono font-bold text-slate-900 dark:text-white">{srv.ram}%</span>
                                   </div>
                                   <div className="w-full h-2 bg-slate-800 rounded-full overflow-hidden">
                                     <div 
@@ -1380,11 +1380,11 @@ export const GuestDashboardView: React.FC<GuestDashboardViewProps> = ({
                                 {/* 3. Disk */}
                                 <div className="space-y-1">
                                   <div className="flex justify-between items-center text-[11px]">
-                                    <span className="text-slate-400 flex items-center gap-1.5 font-medium">
-                                      <HardDrive className="w-3.5 h-3.5 text-amber-400" />
+                                    <span className="text-slate-900 dark:text-white flex items-center gap-1.5 font-medium">
+                                      <HardDrive className="w-3.5 h-3.5 text-slate-900 dark:text-white" />
                                       {isId ? "Penyimpanan Disk" : "Disk Storage"}
                                     </span>
-                                    <span className="font-mono font-bold text-amber-300">{srv.disk}%</span>
+                                    <span className="font-mono font-bold text-slate-900 dark:text-white">{srv.disk}%</span>
                                   </div>
                                   <div className="w-full h-2 bg-slate-800 rounded-full overflow-hidden">
                                     <div 
