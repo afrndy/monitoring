@@ -280,7 +280,7 @@ export const GroupsManagementTab: React.FC<GroupsManagementTabProps> = ({
               <button
                 type="submit"
                 disabled={actionLoading}
-                className="flex-1 bg-cyan-600 hover:bg-cyan-500 text-white font-bold py-2.5 px-4 rounded-xl text-xs transition-all cursor-pointer shadow-lg shadow-cyan-600/10 active:scale-95 disabled:opacity-50 font-sans"
+                className="flex-1 bg-blue-600 hover:bg-blue-500 text-white font-bold py-2.5 px-4 rounded-xl text-xs transition-all cursor-pointer shadow-lg shadow-blue-600/10 active:scale-95 disabled:opacity-50 font-sans"
               >
                 {actionLoading ? (isId ? "Memproses..." : "Processing...") : editingLocation ? (isId ? "Simpan Perubahan" : "Save Changes") : (isId ? "Simpan Lokasi" : "Save Location")}
               </button>
@@ -406,7 +406,7 @@ export const GroupsManagementTab: React.FC<GroupsManagementTabProps> = ({
               <button
                 type="submit"
                 disabled={actionLoading}
-                className="flex-1 bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-2.5 px-4 rounded-xl text-xs transition-all cursor-pointer shadow-lg shadow-emerald-600/10 active:scale-95 disabled:opacity-50 font-sans"
+                className="flex-1 bg-blue-600 hover:bg-blue-500 text-white font-bold py-2.5 px-4 rounded-xl text-xs transition-all cursor-pointer shadow-lg shadow-blue-600/10 active:scale-95 disabled:opacity-50 font-sans"
               >
                 {actionLoading ? (isId ? "Memproses..." : "Processing...") : editingOs ? (isId ? "Simpan Perubahan" : "Save Changes") : (isId ? "Simpan OS" : "Save OS")}
               </button>
