@@ -1134,7 +1134,7 @@ export default function App() {
     const currentEdit = (editingServer?.operatingSystem ? [editingServer.operatingSystem] : []);
     const combined = Array.from(new Set([...fromDb, ...currentEdit])).filter(Boolean);
     return [
-      { label: isId ? "-- Pilih Sistem Operasi --" : "-- Select Operating System --", value: "" },
+      { label: isId ? "Pilih Sistem Operasi" : "Select Operating System", value: "" },
       ...combined.map(osName => ({ label: osName, value: osName }))
     ];
   }, [osList, editingServer, isId]);
@@ -1144,7 +1144,7 @@ export default function App() {
     const currentEdit = (editingServer?.location ? [editingServer.location] : []);
     const combined = Array.from(new Set([...fromDb, ...currentEdit])).filter(Boolean);
     return [
-      { label: isId ? "-- Pilih Lokasi --" : "-- Select Location --", value: "" },
+      { label: isId ? "Pilih Lokasi" : "Select Location", value: "" },
       ...combined.map(locName => ({ label: locName, value: locName }))
     ];
   }, [locations, editingServer, isId]);
@@ -8104,7 +8104,7 @@ remoteapplicationmode:i:0
                         value={newServerOs}
                         onChange={(val) => setNewServerOs(val)}
                         options={allOsOptions}
-                        placeholder="Select Operating System..."
+                        placeholder={isId ? "Pilih Sistem Operasi..." : "Select Operating System..."}
                       />
                     </div>
 
@@ -8478,7 +8478,7 @@ remoteapplicationmode:i:0
                         value={editServerOs}
                         onChange={(val) => setEditServerOs(val)}
                         options={allOsOptions}
-                        placeholder="Select Operating System..."
+                        placeholder={isId ? "Pilih Sistem Operasi..." : "Select Operating System..."}
                       />
                     </div>
 
