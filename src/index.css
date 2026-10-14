@@ -458,6 +458,18 @@ html.light aside button:hover {
   color: #000000;
 }
 
+html.light aside button.btn-sidebar-logout,
+html.light aside button.btn-sidebar-logout:hover,
+html.light aside button.btn-sidebar-logout * {
+  color: #e11d48 !important;
+}
+
+html.dark aside button.btn-sidebar-logout,
+html.dark aside button.btn-sidebar-logout:hover,
+html.dark aside button.btn-sidebar-logout * {
+  color: #fb7185 !important;
+}
+
 /* Pure Crisp White Cards, Panels & Modals */
 html.light .node-protocol-card,
 html.light .bg-\[\#161b22\],

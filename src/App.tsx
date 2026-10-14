@@ -5102,10 +5102,10 @@ remoteapplicationmode:i:0
                 <button
                   type="button"
                   onClick={handleLogout}
-                  className="p-2 bg-transparent hover:bg-rose-500/10 active:scale-[0.98] text-rose-600 dark:text-rose-400 rounded-xl transition-all font-semibold border border-rose-500/25 cursor-pointer shadow-sm"
+                  className="btn-sidebar-logout p-2 bg-transparent hover:bg-rose-500/10 active:scale-[0.98] !text-rose-600 dark:!text-rose-400 rounded-xl transition-all font-semibold border border-rose-500/25 cursor-pointer shadow-sm"
                   title="Logout"
                 >
-                  <LogOut className="w-4 h-4" />
+                  <LogOut className="w-4 h-4 !text-rose-600 dark:!text-rose-400" />
                 </button>
               </div>
             ) : (
@@ -5153,10 +5153,10 @@ remoteapplicationmode:i:0
                   <button
                     type="button"
                     onClick={handleLogout}
-                    className="w-full flex items-center justify-center gap-1.5 py-2 px-2 bg-transparent hover:bg-rose-500/10 active:scale-[0.98] text-rose-600 dark:text-rose-400 rounded-xl transition-all font-semibold text-[11px] border border-rose-500/25 cursor-pointer shadow-sm"
+                    className="btn-sidebar-logout w-full flex items-center justify-center gap-1.5 py-2 px-2 bg-transparent hover:bg-rose-500/10 active:scale-[0.98] !text-rose-600 dark:!text-rose-400 hover:!text-rose-500 rounded-xl transition-all font-bold text-[11px] border border-rose-500/30 cursor-pointer shadow-sm"
                   >
-                    <LogOut className="w-3.5 h-3.5" />
-                    <span>{t("nav_logout", "Sign Out")}</span>
+                    <LogOut className="w-3.5 h-3.5 !text-rose-600 dark:!text-rose-400" />
+                    <span className="!text-rose-600 dark:!text-rose-400 font-bold">{t("nav_logout", "Logout")}</span>
                   </button>
                 </div>
               </div>
