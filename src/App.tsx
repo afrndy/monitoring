@@ -5394,9 +5394,8 @@ remoteapplicationmode:i:0
 
 
         {successMsg && (
-          <div id="success-banner" className="bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 p-4 rounded-xl flex items-center gap-3">
-            <CheckCircle2 className="w-5 h-5 shrink-0" />
-            <p className="text-sm">{successMsg}</p>
+          <div id="success-banner" className="py-1 px-0.5 text-emerald-600 dark:text-emerald-400 font-semibold text-sm">
+            <p>{successMsg}</p>
           </div>
         )}
 
