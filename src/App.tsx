@@ -8552,8 +8552,7 @@ remoteapplicationmode:i:0
                   className="mt-0.5 w-4.5 h-4.5 rounded border-slate-700 bg-slate-900 text-indigo-500 focus:ring-indigo-500 focus:ring-offset-slate-900 cursor-pointer shrink-0"
                 />
                 <label htmlFor="edit-server-inactive-checkbox" className="text-xs cursor-pointer select-none">
-                  <span className="font-extrabold text-slate-200 block flex items-center gap-1.5">
-                    <Power className="w-3.5 h-3.5 text-slate-400" />
+                  <span className="font-extrabold text-slate-200 block">
                     Mark as Inactive Node (Deactivated)
                   </span>
                   <span className="text-[10px] text-slate-400 block leading-tight mt-0.5">
