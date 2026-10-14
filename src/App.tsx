@@ -6316,23 +6316,23 @@ remoteapplicationmode:i:0
                                     <div className="grid grid-cols-3 gap-2 text-center pt-2 border-t border-slate-800/40">
                                       <div>
                                         <span className="text-[9px] text-slate-500 block">CPU</span>
-                                        <span className={`text-xs font-bold font-mono ${srv.cpu > 80 ? 'text-rose-400' : 'text-slate-300'}`}>{srv.cpu}%</span>
+                                        <span className={`text-xs font-bold font-mono ${srv.cpu > 80 ? 'text-rose-500 dark:text-rose-400' : srv.cpu > 60 ? 'text-amber-500 dark:text-amber-400' : 'text-slate-900 dark:text-slate-300'}`}>{srv.cpu}%</span>
                                         <div className="w-full bg-slate-800 h-1 rounded-full mt-1 overflow-hidden">
-                                          <div className={`h-full rounded-full ${srv.cpu > 80 ? 'bg-rose-500' : 'bg-indigo-500'}`} style={{width: `${srv.cpu}%`}}></div>
+                                          <div className={`h-full rounded-full transition-all duration-300 ${srv.cpu > 80 ? 'bg-rose-500' : srv.cpu > 60 ? 'bg-amber-500' : 'bg-emerald-500'}`} style={{width: `${srv.cpu}%`}}></div>
                                         </div>
                                       </div>
                                       <div>
                                         <span className="text-[9px] text-slate-500 block">RAM</span>
-                                        <span className={`text-xs font-bold font-mono ${srv.ram > 80 ? 'text-rose-400' : 'text-slate-300'}`}>{srv.ram}%</span>
+                                        <span className={`text-xs font-bold font-mono ${srv.ram > 80 ? 'text-rose-500 dark:text-rose-400' : srv.ram > 60 ? 'text-amber-500 dark:text-amber-400' : 'text-slate-900 dark:text-slate-300'}`}>{srv.ram}%</span>
                                         <div className="w-full bg-slate-800 h-1 rounded-full mt-1 overflow-hidden">
-                                          <div className={`h-full rounded-full ${srv.ram > 80 ? 'bg-rose-500' : 'bg-purple-500'}`} style={{width: `${srv.ram}%`}}></div>
+                                          <div className={`h-full rounded-full transition-all duration-300 ${srv.ram > 80 ? 'bg-rose-500' : srv.ram > 60 ? 'bg-amber-500' : 'bg-emerald-500'}`} style={{width: `${srv.ram}%`}}></div>
                                         </div>
                                       </div>
                                       <div>
                                         <span className="text-[9px] text-slate-500 block">DISK</span>
-                                        <span className="text-xs font-bold font-mono text-slate-300">{srv.disk}%</span>
+                                        <span className={`text-xs font-bold font-mono ${srv.disk > 80 ? 'text-rose-500 dark:text-rose-400' : srv.disk > 60 ? 'text-amber-500 dark:text-amber-400' : 'text-slate-900 dark:text-slate-300'}`}>{srv.disk}%</span>
                                         <div className="w-full bg-slate-800 h-1 rounded-full mt-1 overflow-hidden">
-                                          <div className="bg-emerald-500 h-full rounded-full" style={{width: `${srv.disk}%`}}></div>
+                                          <div className={`h-full rounded-full transition-all duration-300 ${srv.disk > 80 ? 'bg-rose-500' : srv.disk > 60 ? 'bg-amber-500' : 'bg-emerald-500'}`} style={{width: `${srv.disk}%`}}></div>
                                         </div>
                                       </div>
                                     </div>
