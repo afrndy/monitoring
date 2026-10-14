@@ -8306,9 +8306,8 @@ remoteapplicationmode:i:0
                           ? (isId ? "Nama Server sudah terdaftar dalam sistem" : "Server name is already registered in the system")
                           : ""
                       }
-                      className="px-5 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-xs font-bold cursor-pointer disabled:cursor-not-allowed flex items-center gap-1.5 disabled:opacity-50 shadow-md shadow-emerald-600/30 transition-all active:scale-95 animate-fade-in"
+                      className="px-5 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-xs font-bold cursor-pointer disabled:cursor-not-allowed flex items-center justify-center disabled:opacity-50 shadow-md shadow-emerald-600/30 transition-all active:scale-95 animate-fade-in"
                     >
-                      <CheckCircle2 className="w-3.5 h-3.5" />
                       <span>{actionLoading ? (isId ? "Menyimpan..." : "Saving...") : (isId ? "Simpan Node" : "Save Node")}</span>
                     </button>
                   ) : (
@@ -8721,9 +8720,8 @@ remoteapplicationmode:i:0
                           ? (isId ? "Nama Server sudah digunakan oleh node server lain" : "Server name is already registered on another node")
                           : ""
                       }
-                      className="px-5 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-xs font-bold cursor-pointer disabled:cursor-not-allowed flex items-center gap-1.5 disabled:opacity-50 shadow-md shadow-emerald-600/30 transition-all active:scale-95 animate-fade-in"
+                      className="px-5 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-xs font-bold cursor-pointer disabled:cursor-not-allowed flex items-center justify-center disabled:opacity-50 shadow-md shadow-emerald-600/30 transition-all active:scale-95 animate-fade-in"
                     >
-                      <CheckCircle2 className="w-3.5 h-3.5" />
                       <span>{actionLoading ? (isId ? "Menyimpan..." : "Saving...") : (isId ? "Simpan Perubahan" : "Save Changes")}</span>
                     </button>
                   ) : (
