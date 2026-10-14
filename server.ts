@@ -1402,7 +1402,7 @@ async function updateSystemMetrics() {
             srv.latency = ping.latency;
             srv.lastChecked = new Date().toISOString();
             if (!srv.ping_history) srv.ping_history = [];
-            srv.ping_history = [...srv.ping_history, ping.isOnline].slice(-15);
+            srv.ping_history = [...srv.ping_history, ping.isOnline].slice(-30);
 
             if (!isOffline) {
               // Apply live Zabbix metrics or dynamic realistic telemetry

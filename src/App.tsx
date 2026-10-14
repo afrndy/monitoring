@@ -153,6 +153,7 @@ import {
   getServerServiceBadges
 } from "./components/common/ServerHelpers";
 import { LatencySparkline } from "./components/common/LatencySparkline";
+import { PingUptimeBars } from "./components/common/PingUptimeBars";
 import { MultipleRadialBarChart } from "./components/common/MultipleRadialBarChart";
 import { CustomAngleCircleChart } from "./components/common/CustomAngleCircleChart";
 
@@ -6372,20 +6373,18 @@ remoteapplicationmode:i:0
 
                                   {/* Ping Stick - Uptime Indicator */}
                                   <div className="mt-2 pt-2 border-t border-slate-800/40">
-                                    <span className="text-[9px] font-semibold text-slate-500 uppercase tracking-wider block mb-2">PING</span>
-                                    <div className="w-full grid grid-cols-[repeat(auto-fit,minmax(3px,1fr))] gap-[2px] items-center overflow-hidden">
-                                      {(srv.ping_history || Array(45).fill(true)).slice(-45).map((isOnline, index) => (
-                                        <div
-                                          key={index}
-                                          className={`h-4 rounded-sm ${
-                                            isOnline 
-                                              ? 'bg-emerald-500' 
-                                              : 'bg-rose-500'
-                                          }`}
-                                          title={isOnline ? 'Online' : 'Offline'}
-                                        />
-                                      ))}
-                                    </div>
+                                    <span className="text-[9px] font-semibold text-slate-500 uppercase tracking-wider block mb-1">PING</span>
+                                    <PingUptimeBars
+                                      history={srv.ping_history}
+                                      lastChecked={srv.lastChecked}
+                                      count={30}
+                                      status={srv.status}
+                                      latency={srv.latency}
+                                      barHeightClass="h-4"
+                                      showLabels={true}
+                                      theme={theme}
+                                      isId={isId}
+                                    />
                                     {/* Latency Sparkline Chart - High Performance Native Vector Chart */}
                                    {(srv.monitoringType === "ping" || (srv.monitoringType as string) === "icmp_ping") && (
                                      <LatencySparkline

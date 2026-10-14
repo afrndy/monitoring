@@ -14,6 +14,7 @@ import {
 import { SpeedometerGauge } from "../common/SpeedometerGauge";
 import { MultipleRadialBarChart } from "../common/MultipleRadialBarChart";
 import { CustomAngleCircleChart } from "../common/CustomAngleCircleChart";
+import { PingUptimeBars } from "../common/PingUptimeBars";
 import { ZabbixLogo } from "../common/ZabbixLogo";
 import {
   Moon,
@@ -1048,22 +1049,22 @@ export const GuestDashboardView: React.FC<GuestDashboardViewProps> = ({
                                   </span>
                                 </div>
 
-                                <div className="pt-2 border-t border-slate-800/40 space-y-1.5">
+                                <div className="pt-2 border-t border-slate-800/40 space-y-1">
                                   <div className="flex justify-between items-center text-[10px] text-slate-400 font-medium">
                                     <span className="font-bold text-slate-300 tracking-wider">PING</span>
                                     <span className="text-emerald-400 font-semibold">{isId ? "Waktu Nyata" : "Real-time"}</span>
                                   </div>
-                                  <div className="w-full grid grid-cols-[repeat(auto-fit,minmax(3px,1fr))] gap-[2px] items-center overflow-hidden">
-                                    {(srv.ping_history || Array(30).fill(true)).slice(-30).map((isOnline, index) => (
-                                      <div
-                                        key={index}
-                                        className={`h-3.5 rounded-sm ${
-                                          isOnline ? "bg-emerald-500" : "bg-rose-500"
-                                        }`}
-                                        title={isOnline ? (isId ? "Online" : "Online") : (isId ? "Offline" : "Offline")}
-                                      />
-                                    ))}
-                                  </div>
+                                  <PingUptimeBars
+                                    history={srv.ping_history}
+                                    lastChecked={srv.lastChecked}
+                                    count={30}
+                                    status={srv.status}
+                                    latency={srv.latency}
+                                    barHeightClass="h-3.5"
+                                    showLabels={true}
+                                    theme="dark"
+                                    isId={isId}
+                                  />
                                 </div>
                               </div>
                             </div>
