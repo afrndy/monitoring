@@ -872,7 +872,13 @@ export async function updateSecurityPolicy(policy: { enforce2faSuperAdmin: boole
 }
 
 // Security Shield & Brute-Force Jailed IPs APIs
-export async function getSecurityAudit(): Promise<{ success: boolean; auditLogs: any[]; bannedIps: any[] }> {
+export async function getSecurityAudit(): Promise<{ 
+  success: boolean; 
+  auditLogs: any[]; 
+  bannedIps: any[]; 
+  stats?: { totalAttempts: number; successCount: number; failedCount: number; blockedCount: number };
+  recentAttempts?: any[];
+}> {
   const res = await fetch("/api/security/login-audit");
   if (!res.ok) throw new Error("Gagal memuat audit log keamanan");
   return res.json();
