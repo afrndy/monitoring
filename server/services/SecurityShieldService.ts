@@ -20,11 +20,24 @@ export interface BannedIpRecord {
   failedCount: number;
 }
 
+export interface SecurityStats {
+  totalAttempts: number;
+  successCount: number;
+  failedCount: number;
+  blockedCount: number;
+}
+
 export class SecurityShieldService {
   private static instance: SecurityShieldService;
   private loginHistory: LoginAuditRecord[] = [];
   private bannedIps: Map<string, BannedIpRecord> = new Map();
   private failedAttempts: Map<string, { count: number; firstAttemptAt: number }> = new Map();
+  private stats: SecurityStats = {
+    totalAttempts: 0,
+    successCount: 0,
+    failedCount: 0,
+    blockedCount: 0
+  };
 
   constructor() {
     this.loadFromDb();
@@ -42,43 +55,77 @@ export class SecurityShieldService {
       const db = DatabaseService.getInstance().getData();
       if (Array.isArray(db.loginAuditHistory) && db.loginAuditHistory.length > 0) {
         this.loginHistory = [...db.loginAuditHistory];
-        return;
+      }
+      if (db.securityStats && typeof db.securityStats === "object") {
+        this.stats = {
+          totalAttempts: Math.max(0, Number(db.securityStats.totalAttempts) || 0),
+          successCount: Math.max(0, Number(db.securityStats.successCount) || 0),
+          failedCount: Math.max(0, Number(db.securityStats.failedCount) || 0),
+          blockedCount: Math.max(0, Number(db.securityStats.blockedCount) || 0)
+        };
       }
     } catch (_) {}
 
     try {
       const dataDir = path.join(process.cwd(), "data");
-      const runtimeDbPath = path.join(dataDir, "runtime_db.json");
-      const seedPath = path.join(process.cwd(), "db.json");
-      const targetPath = fs.existsSync(runtimeDbPath) ? runtimeDbPath : seedPath;
-      if (fs.existsSync(targetPath)) {
-        const raw = fs.readFileSync(targetPath, "utf8");
-        const parsed = JSON.parse(raw);
-        if (Array.isArray(parsed.loginAuditHistory) && parsed.loginAuditHistory.length > 0) {
-          this.loginHistory = [...parsed.loginAuditHistory];
+      const candidatePaths = [
+        path.join(dataDir, "runtime_db.json"),
+        path.join(dataDir, "db_persistent_backup.json"),
+        path.join(process.cwd(), "backups", "db-snapshot-latest.json"),
+        path.join(process.cwd(), "db.json")
+      ];
+      for (const targetPath of candidatePaths) {
+        if (fs.existsSync(targetPath)) {
+          const raw = fs.readFileSync(targetPath, "utf8");
+          const parsed = JSON.parse(raw);
+          if (this.loginHistory.length === 0 && Array.isArray(parsed.loginAuditHistory) && parsed.loginAuditHistory.length > 0) {
+            this.loginHistory = [...parsed.loginAuditHistory];
+          }
+          if (this.stats.totalAttempts === 0 && parsed.securityStats && typeof parsed.securityStats === "object") {
+            this.stats = {
+              totalAttempts: Math.max(0, Number(parsed.securityStats.totalAttempts) || 0),
+              successCount: Math.max(0, Number(parsed.securityStats.successCount) || 0),
+              failedCount: Math.max(0, Number(parsed.securityStats.failedCount) || 0),
+              blockedCount: Math.max(0, Number(parsed.securityStats.blockedCount) || 0)
+            };
+          }
         }
       }
     } catch (_) {}
+
+    // Ensure cumulative counts are at least as large as the loaded history
+    const histSuccess = this.loginHistory.filter(l => l.status === "success").length;
+    const histFailed = this.loginHistory.filter(l => l.status === "failed").length;
+    const histBlocked = this.loginHistory.filter(l => l.status === "blocked").length;
+    this.stats.totalAttempts = Math.max(this.stats.totalAttempts, this.loginHistory.length);
+    this.stats.successCount = Math.max(this.stats.successCount, histSuccess);
+    this.stats.failedCount = Math.max(this.stats.failedCount, histFailed);
+    this.stats.blockedCount = Math.max(this.stats.blockedCount, histBlocked);
   }
 
   private saveToDb(): void {
     try {
       const dbService = DatabaseService.getInstance();
       const db = dbService.getData();
-      db.loginAuditHistory = this.loginHistory.slice(0, 200);
+      db.loginAuditHistory = this.loginHistory.slice(0, 500);
+      db.securityStats = { ...this.stats };
       dbService.saveData(db);
     } catch (_) {}
 
     try {
       const dataDir = path.join(process.cwd(), "data");
-      const runtimeDbPath = path.join(dataDir, "runtime_db.json");
-      const seedPath = path.join(process.cwd(), "db.json");
-      const targetPath = fs.existsSync(runtimeDbPath) ? runtimeDbPath : seedPath;
-      if (fs.existsSync(targetPath)) {
-        const raw = fs.readFileSync(targetPath, "utf8");
-        const parsed = JSON.parse(raw);
-        parsed.loginAuditHistory = this.loginHistory.slice(0, 200);
-        fs.writeFileSync(targetPath, JSON.stringify(parsed, null, 2));
+      const targetPaths = [
+        path.join(dataDir, "runtime_db.json"),
+        path.join(dataDir, "db_persistent_backup.json")
+      ];
+      for (const targetPath of targetPaths) {
+        if (fs.existsSync(targetPath)) {
+          const raw = fs.readFileSync(targetPath, "utf8");
+          const parsed = JSON.parse(raw);
+          parsed.loginAuditHistory = this.loginHistory.slice(0, 500);
+          parsed.securityStats = { ...this.stats };
+          fs.writeFileSync(targetPath, JSON.stringify(parsed, null, 2));
+        }
       }
     } catch (_) {}
   }
@@ -137,18 +184,24 @@ export class SecurityShieldService {
       timestamp: new Date().toISOString()
     };
 
-    // Store in circular buffer (max 200 records)
+    // Increment continuous cumulative attempt counter
+    this.stats.totalAttempts++;
+
+    // Store in circular buffer (max 500 records)
     this.loginHistory.unshift(auditItem);
-    if (this.loginHistory.length > 200) {
+    if (this.loginHistory.length > 500) {
       this.loginHistory.pop();
     }
 
     if (status === "success") {
+      this.stats.successCount++;
       // Clear failed count on successful login
       this.failedAttempts.delete(cleanIp);
       this.saveToDb();
       return { banned: false, record: auditItem };
     }
+
+    this.stats.failedCount++;
 
     // Process failed attempt
     const attempt = this.failedAttempts.get(cleanIp) || { count: 0, firstAttemptAt: now };
@@ -163,6 +216,7 @@ export class SecurityShieldService {
 
     // Auto-Jail threshold: >= 5 failed attempts in 5 minutes
     if (attempt.count >= 5) {
+      this.stats.blockedCount++;
       this.banIp(cleanIp, 30, `Terdeteksi ${attempt.count} kali kegagalan login berturut-turut (Brute-force Shield)`);
       auditItem.status = "blocked";
       this.saveToDb();
@@ -260,13 +314,17 @@ export class SecurityShieldService {
     return activeBans;
   }
 
+  public getStats(): SecurityStats {
+    return { ...this.stats };
+  }
+
   /**
-   * Get all active bans and recent login attempts
+   * Get all active bans and recent login attempts with continuous cumulative stats
    */
   public getSecuritySummary(): {
     bannedIps: BannedIpRecord[];
     recentAttempts: LoginAuditRecord[];
-    stats: { totalAttempts: number; failedCount: number; blockedCount: number };
+    stats: { totalAttempts: number; successCount: number; failedCount: number; blockedCount: number };
   } {
     // Clean expired bans
     const now = Date.now();
@@ -279,15 +337,13 @@ export class SecurityShieldService {
       }
     });
 
-    const failedCount = this.loginHistory.filter((r) => r.status === "failed").length;
-    const blockedCount = this.loginHistory.filter((r) => r.status === "blocked").length;
-
     return {
       bannedIps: activeBans,
-      recentAttempts: this.loginHistory.slice(0, 50),
+      recentAttempts: this.loginHistory.slice(0, 100),
       stats: {
-        totalAttempts: this.loginHistory.length,
-        failedCount,
+        totalAttempts: Math.max(this.stats.totalAttempts, this.loginHistory.length),
+        successCount: Math.max(this.stats.successCount, this.loginHistory.filter(l => l.status === "success").length),
+        failedCount: Math.max(this.stats.failedCount, this.loginHistory.filter(l => l.status === "failed").length),
         blockedCount: activeBans.length
       }
     };

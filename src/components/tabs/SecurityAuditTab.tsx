@@ -32,6 +32,7 @@ export const SecurityAuditTab: React.FC<SecurityAuditTabProps> = ({ currentLangu
 
   const [auditLogs, setAuditLogs] = useState<LoginAuditRecord[]>([]);
   const [bannedIps, setBannedIps] = useState<BannedIpRecord[]>([]);
+  const [stats, setStats] = useState<{ totalAttempts: number; successCount?: number; failedCount?: number; blockedCount?: number } | null>(null);
   const [loading, setLoading] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<"all" | "success" | "failed" | "blocked">("all");
@@ -65,6 +66,9 @@ export const SecurityAuditTab: React.FC<SecurityAuditTabProps> = ({ currentLangu
         const logs = auditRes.value.auditLogs || (auditRes.value as any).recentAttempts || [];
         setAuditLogs(logs);
         setBannedIps(auditRes.value.bannedIps || []);
+        if (auditRes.value.stats) {
+          setStats(auditRes.value.stats);
+        }
       }
       if (policyRes.status === "fulfilled" && policyRes.value.success) {
         setSecurityPolicy(policyRes.value.policy);
@@ -176,9 +180,13 @@ export const SecurityAuditTab: React.FC<SecurityAuditTabProps> = ({ currentLangu
     return matchesSearch && matchesStatus;
   });
 
-  const totalLogins = auditLogs.length;
-  const successLogins = auditLogs.filter(l => l.status === "success").length;
-  const failedLogins = auditLogs.filter(l => l.status === "failed").length;
+  const totalLogins = stats ? Math.max(stats.totalAttempts, auditLogs.length) : auditLogs.length;
+  const successLogins = stats && typeof stats.successCount === "number"
+    ? Math.max(stats.successCount, auditLogs.filter(l => l.status === "success").length)
+    : auditLogs.filter(l => l.status === "success").length;
+  const failedLogins = stats && typeof stats.failedCount === "number"
+    ? Math.max(stats.failedCount, auditLogs.filter(l => l.status === "failed").length)
+    : auditLogs.filter(l => l.status === "failed").length;
 
   return (
     <div className="space-y-6">
@@ -211,7 +219,7 @@ export const SecurityAuditTab: React.FC<SecurityAuditTabProps> = ({ currentLangu
             </div>
             <div className="text-2xl font-black text-slate-900 dark:text-white font-mono mt-0.5">{totalLogins}</div>
             <div className="text-[11px] text-slate-400 dark:text-slate-500">
-              {isId ? "Audit session buffer (200 max)" : "Audit session buffer (200 max)"}
+              {isId ? "Akumulatif (Buffer audit: 500 riwayat)" : "Cumulative (Audit buffer: 500 history)"}
             </div>
           </div>
         </div>

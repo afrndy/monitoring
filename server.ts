@@ -516,6 +516,8 @@ interface DBState {
   downtimeHistories?: DowntimeHistory[];
   bandwidthHistory?: BandwidthTestResult[];
   settings?: SystemSettings;
+  loginAuditHistory?: any[];
+  securityStats?: any;
 }
 
 let memoryDB: DBState | null = null;
@@ -560,6 +562,12 @@ function tryRecoverDataFromAnySource(parsed: DBState): boolean {
       if (sqliteData.syncHistories && Array.isArray(sqliteData.syncHistories)) parsed.syncHistories = sqliteData.syncHistories;
       if (sqliteData.settings || (sqliteData as any).systemSettings) {
         parsed.settings = sqliteData.settings || (sqliteData as any).systemSettings;
+      }
+      if (sqliteData.loginAuditHistory && Array.isArray(sqliteData.loginAuditHistory) && sqliteData.loginAuditHistory.length > 0) {
+        parsed.loginAuditHistory = sqliteData.loginAuditHistory as any;
+      }
+      if (sqliteData.securityStats) {
+        parsed.securityStats = sqliteData.securityStats as any;
       }
       restoredSomething = true;
     }
@@ -652,6 +660,12 @@ function tryRecoverDataFromAnySource(parsed: DBState): boolean {
         if (backupData.settings || backupData.systemSettings) {
           parsed.settings = backupData.settings || backupData.systemSettings;
         }
+        if (backupData.loginAuditHistory && Array.isArray(backupData.loginAuditHistory) && backupData.loginAuditHistory.length > 0 && (!parsed.loginAuditHistory || parsed.loginAuditHistory.length === 0)) {
+          parsed.loginAuditHistory = backupData.loginAuditHistory;
+        }
+        if (backupData.securityStats && !parsed.securityStats) {
+          parsed.securityStats = backupData.securityStats;
+        }
         return true;
       }
     } catch (_) {}
@@ -693,6 +707,12 @@ function getDB(): DBState {
       if (!parsed.servers) parsed.servers = [];
       if (!parsed.locations || !Array.isArray(parsed.locations)) {
         parsed.locations = [...DEFAULT_LOCATIONS];
+      }
+      if (!parsed.loginAuditHistory || !Array.isArray(parsed.loginAuditHistory) || parsed.loginAuditHistory.length === 0) {
+        parsed.loginAuditHistory = SecurityShieldService.getInstance().getLoginAuditHistory();
+      }
+      if (!parsed.securityStats) {
+        parsed.securityStats = SecurityShieldService.getInstance().getStats();
       }
       
       let needsSave = false;
@@ -872,6 +892,18 @@ function saveDBImmediate(data: DBState) {
   if (data.downtimeHistories && data.downtimeHistories.length > 600) {
     data.downtimeHistories = data.downtimeHistories.slice(-500);
   }
+
+  // Ensure Security Shield audit history & continuous stats are synchronized
+  try {
+    const shield = SecurityShieldService.getInstance();
+    const shieldHistory = shield.getLoginAuditHistory();
+    if (shieldHistory && shieldHistory.length > 0) {
+      data.loginAuditHistory = shieldHistory.slice(0, 500);
+    } else if (!data.loginAuditHistory) {
+      data.loginAuditHistory = [];
+    }
+    data.securityStats = shield.getStats();
+  } catch (_) {}
 
   // Synchronize to SQLite in data/ directory
   try {
