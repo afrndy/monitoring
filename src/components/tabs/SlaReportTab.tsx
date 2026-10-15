@@ -78,6 +78,56 @@ export const SlaReportTab: React.FC<SlaReportTabProps> = ({
   const isId = activeLang === "id";
   const [isGroupDropdownOpen, setIsGroupDropdownOpen] = useState(false);
 
+  // Dynamically detect which preset matches current selected start and end dates
+  const detectPreset = (): "this_month" | "last_month" | "last_30_days" | "this_year" | "custom" => {
+    const now = new Date();
+    const year = now.getFullYear();
+    const month = String(now.getMonth() + 1).padStart(2, "0");
+    const today = String(now.getDate()).padStart(2, "0");
+    const lastDayThisMonth = String(new Date(year, now.getMonth() + 1, 0).getDate()).padStart(2, "0");
+
+    // This month (either from 1st to today, or from 1st to end of current month)
+    if (selectedSlaStartDate === `${year}-${month}-01` && (selectedSlaEndDate === `${year}-${month}-${today}` || selectedSlaEndDate === `${year}-${month}-${lastDayThisMonth}`)) {
+      return "this_month";
+    }
+
+    // Last month
+    const prevMonthDate = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+    const pYear = prevMonthDate.getFullYear();
+    const pMonth = String(prevMonthDate.getMonth() + 1).padStart(2, "0");
+    const pLastDay = String(new Date(pYear, prevMonthDate.getMonth() + 1, 0).getDate()).padStart(2, "0");
+    if (selectedSlaStartDate === `${pYear}-${pMonth}-01` && selectedSlaEndDate === `${pYear}-${pMonth}-${pLastDay}`) {
+      return "last_month";
+    }
+
+    // This year
+    if (selectedSlaStartDate === `${year}-01-01` && selectedSlaEndDate === `${year}-12-31`) {
+      return "this_year";
+    }
+
+    // Last 30 days
+    const dEnd = new Date();
+    const dStart = new Date();
+    dStart.setDate(dEnd.getDate() - 30);
+    const formatDate = (d: Date) => d.toISOString().split("T")[0];
+    if (selectedSlaStartDate === formatDate(dStart) && selectedSlaEndDate === formatDate(dEnd)) {
+      return "last_30_days";
+    }
+
+    return "custom";
+  };
+
+  const activePreset = detectPreset();
+
+  const getPresetBtnClass = (preset: "this_month" | "last_month" | "last_30_days" | "this_year") => {
+    const isActive = activePreset === preset;
+    return `text-[11px] px-2.5 py-1 rounded-lg font-medium transition-all cursor-pointer border ${
+      isActive
+        ? "bg-blue-600 text-white font-bold border-blue-500 shadow-md shadow-blue-500/25"
+        : "bg-slate-800 text-slate-300 hover:bg-slate-700 hover:text-white border-slate-700"
+    }`;
+  };
+
   return (
     <div id="tab-sla-content" className="space-y-6">
       {/* PDF Generation Guide Card */}
@@ -124,7 +174,7 @@ export const SlaReportTab: React.FC<SlaReportTabProps> = ({
                 setSelectedSlaStartDate(`${year}-${month}-01`);
                 setSelectedSlaEndDate(`${year}-${month}-${today}`);
               }}
-              className="text-[11px] bg-blue-500/10 text-blue-400 hover:bg-blue-500/20 px-2.5 py-1 rounded-lg font-medium transition-colors cursor-pointer border border-blue-500/20"
+              className={getPresetBtnClass("this_month")}
             >
               {isId ? "Bulan Ini" : "This Month"}
             </button>
@@ -141,7 +191,7 @@ export const SlaReportTab: React.FC<SlaReportTabProps> = ({
                 setSelectedSlaStartDate(`${year}-${month}-01`);
                 setSelectedSlaEndDate(`${year}-${month}-${String(lastDay).padStart(2, "0")}`);
               }}
-              className="text-[11px] bg-slate-800 text-slate-300 hover:bg-slate-700 px-2.5 py-1 rounded-lg font-medium transition-colors cursor-pointer border border-slate-700"
+              className={getPresetBtnClass("last_month")}
             >
               {isId ? "Bulan Lalu" : "Last Month"}
             </button>
@@ -155,7 +205,7 @@ export const SlaReportTab: React.FC<SlaReportTabProps> = ({
                 setSelectedSlaStartDate(formatDate(start));
                 setSelectedSlaEndDate(formatDate(end));
               }}
-              className="text-[11px] bg-slate-800 text-slate-300 hover:bg-slate-700 px-2.5 py-1 rounded-lg font-medium transition-colors cursor-pointer border border-slate-700"
+              className={getPresetBtnClass("last_30_days")}
             >
               {isId ? "30 Hari Terakhir" : "Last 30 Days"}
             </button>
@@ -167,7 +217,7 @@ export const SlaReportTab: React.FC<SlaReportTabProps> = ({
                 setSelectedSlaStartDate(`${year}-01-01`);
                 setSelectedSlaEndDate(`${year}-12-31`);
               }}
-              className="text-[11px] bg-slate-800 text-slate-300 hover:bg-slate-700 px-2.5 py-1 rounded-lg font-medium transition-colors cursor-pointer border border-slate-700"
+              className={getPresetBtnClass("this_year")}
             >
               {isId ? "Tahun Ini" : "This Year"}
             </button>
