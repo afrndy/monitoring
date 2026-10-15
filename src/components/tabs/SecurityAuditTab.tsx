@@ -6,14 +6,12 @@ import {
   Lock, 
   Unlock, 
   AlertTriangle, 
-  RefreshCw, 
   Clock, 
   UserX, 
-  Send, 
   CheckCircle2, 
   XCircle
 } from "lucide-react";
-import { getSecurityAudit, unbanIp, banIp, sendReportDigest, getSecurityPolicy, updateSecurityPolicy } from "../../lib/api";
+import { getSecurityAudit, unbanIp, banIp, getSecurityPolicy, updateSecurityPolicy } from "../../lib/api";
 import { LoginAuditRecord, BannedIpRecord, SecurityPolicy } from "../../types";
 import { useLanguage } from "../../i18n";
 
@@ -46,8 +44,6 @@ export const SecurityAuditTab: React.FC<SecurityAuditTabProps> = ({ currentLangu
   const [manualBanReason, setManualBanReason] = useState(isId ? "Pemblokiran Manual Administrator" : "Manual Administrator Jail");
   const [manualBanDuration, setManualBanDuration] = useState(30);
 
-  // Digest Trigger state
-  const [sendingDigest, setSendingDigest] = useState(false);
 
   const fetchAuditData = async () => {
     try {
@@ -144,26 +140,6 @@ export const SecurityAuditTab: React.FC<SecurityAuditTabProps> = ({ currentLangu
     }
   };
 
-  const handleTriggerDigest = async (period: "on_demand" | "weekly") => {
-    try {
-      setSendingDigest(true);
-      const res = await sendReportDigest(period);
-      if (res.success) {
-        setNotification({ 
-          type: "success", 
-          message: isId 
-            ? "Laporan SLA Digest berhasil dikirim ke Telegram & Email!" 
-            : "SLA Digest Report successfully dispatched to Telegram & Email!" 
-        });
-      } else {
-        setNotification({ type: "error", message: isId ? "Gagal mengirimkan SLA digest report" : "Failed to send SLA digest report" });
-      }
-    } catch (err: any) {
-      setNotification({ type: "error", message: err.message || (isId ? "Gagal mengirim digest report" : "Failed to send digest report") });
-    } finally {
-      setSendingDigest(false);
-    }
-  };
 
 
   const totalLogins = stats ? Math.max(stats.totalAttempts, auditLogs.length) : auditLogs.length;
@@ -350,39 +326,6 @@ export const SecurityAuditTab: React.FC<SecurityAuditTabProps> = ({ currentLangu
         </div>
       </div>
 
-      {/* Action Bar & Controls */}
-      <div className="p-4 bg-white dark:bg-[#141416] rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm flex flex-wrap items-center justify-between gap-4 transition-colors">
-        <div className="flex flex-wrap items-center gap-2.5">
-          <button
-            onClick={() => setShowBanModal(true)}
-            className="px-4 py-2 bg-rose-600 hover:bg-rose-500 text-white rounded-xl text-xs font-bold transition flex items-center gap-2 shadow-md shadow-rose-600/20 cursor-pointer active:scale-95"
-          >
-            <Lock className="w-4 h-4" />
-            <span>{isId ? "Blokir IP Manual" : "Manual IP Jail"}</span>
-          </button>
-          
-          <button
-            onClick={() => handleTriggerDigest("on_demand")}
-            disabled={sendingDigest}
-            className="px-4 py-2 bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-white rounded-xl text-xs font-bold transition flex items-center gap-2 shadow-md shadow-indigo-600/20 cursor-pointer active:scale-95"
-          >
-            {sendingDigest ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
-            <span>{isId ? "Kirim SLA Report Digest Sekarang" : "Send SLA Report Digest Now"}</span>
-          </button>
-        </div>
-
-        <div className="flex items-center gap-3">
-          <button
-            onClick={fetchAuditData}
-            disabled={loading}
-            className="px-3.5 py-2 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 border border-slate-300 dark:border-slate-700 rounded-xl text-xs font-bold transition flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
-            title={isId ? "Segarkan Data" : "Refresh Data"}
-          >
-            <RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin" : ""}`} />
-            <span>Refresh</span>
-          </button>
-        </div>
-      </div>
 
       {/* Jailed / Banned IPs Table */}
       {bannedIps.length > 0 && (
