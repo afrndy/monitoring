@@ -13,7 +13,7 @@ export class SlaController {
       const downtimeHistory = db.downtimeHistory || [];
 
       const report = servers.map((server: any) => {
-        const serverDowntimes = downtimeHistory.filter((d: any) => d.serverId === server.id);
+        const serverDowntimes = downtimeHistory.filter((d: any) => d.serverId === server.id && !d.isMaintenance);
         const serverExclusions = exclusions.filter((e: any) => e.serverId === server.id && e.status === "approved");
 
         const totalDownSeconds = serverDowntimes.reduce((acc: number, d: any) => acc + (d.durationSeconds || 0), 0);

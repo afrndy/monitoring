@@ -18,6 +18,8 @@ export interface Server {
   createdAt?: string;
   incidentComment?: string;
   isInactive?: boolean;
+  isUnderMaintenance?: boolean;
+  maintenanceTitle?: string;
   is_ssh_active?: boolean;
   is_rdp_active?: boolean;
   isLiveTelemetry?: boolean;
@@ -145,6 +147,7 @@ export interface DowntimeHistory {
   durationMinutes?: number;
   status: 'ongoing' | 'resolved';
   incidentReason?: string;
+  isMaintenance?: boolean;
   resolvedBy?: string;
   createdAt: string;
 }

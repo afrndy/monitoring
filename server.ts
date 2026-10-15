@@ -18,7 +18,7 @@ import { createRequire } from "module";
 import { WebSocketServer, WebSocket } from "ws";
 import { Client as SshClient } from "ssh2";
 import { createServer as createViteServer } from "vite";
-import { Server, ServerLog, CronJob, ExclusionRequest, AuditLog, AppUser, CustomGroup, OperatingSystem, ServerLocation, DowntimeHistory } from "./src/types";
+import { Server, ServerLog, CronJob, ExclusionRequest, AuditLog, AppUser, CustomGroup, OperatingSystem, ServerLocation, DowntimeHistory, MaintenanceWindow } from "./src/types";
 import { fetchLiveNti } from "./src/lib/ntiPoller";
 import { fetchLiveApcUps } from "./src/lib/upsPoller";
 
@@ -33,6 +33,7 @@ import { SnmpService } from "./server/services/SnmpService";
 import { ZabbixService } from "./server/services/ZabbixService";
 import { BandwidthSpeedtestService } from "./server/services/BandwidthSpeedtestService";
 import { TotpService } from "./server/services/TotpService";
+import { MaintenanceService } from "./server/services/MaintenanceService";
 import helmet from "helmet";
 import { requireAuth, requireRole, optionalAuth } from "./server/middlewares/authMiddleware";
 import { terminalRateLimiter, dbQueryRateLimiter, authRateLimiter, apiGeneralRateLimiter } from "./server/middlewares/rateLimiter";
@@ -91,6 +92,7 @@ const DB_FILE = process.env.DB_PATH || path.join(DATA_DIR, "runtime_db.json");
 
 const backupService = new BackupService();
 const sslScannerService = new SslScannerService();
+const maintenanceService = MaintenanceService.getInstance();
 
 // API Configuration for Agent Installation
 const API_ID = process.env.API_ID || "serverguard-agent";
@@ -518,6 +520,7 @@ interface DBState {
   settings?: SystemSettings;
   loginAuditHistory?: any[];
   securityStats?: any;
+  maintenanceWindows?: MaintenanceWindow[];
 }
 
 let memoryDB: DBState | null = null;
@@ -1374,6 +1377,14 @@ async function updateSystemMetrics() {
     const activeServers = currentDB.servers.filter(s => !s.isInactive);
     const tgSettings = currentDB.settings?.notifications?.telegram;
     const webhookSettings = currentDB.settings?.notifications?.webhook;
+
+    // Automatically synchronize maintenance window lifecycle (scheduled -> active -> completed)
+    if (currentDB.maintenanceWindows && currentDB.maintenanceWindows.length > 0) {
+      const { updated, windows: syncedWindows } = maintenanceService.syncWindowStatuses(currentDB.maintenanceWindows);
+      if (updated) {
+        currentDB.maintenanceWindows = syncedWindows;
+      }
+    }
     
     // Process 12 servers in parallel per chunk for instant non-blocking execution
     const batchSize = 12;
@@ -1481,6 +1492,16 @@ async function updateSystemMetrics() {
               srv.networkRxMbps = 0;
             }
 
+            // Evaluate if server is covered by an active maintenance window
+            const activeMaintWindow = maintenanceService.getActiveWindow(srv.id, currentDB.maintenanceWindows || []);
+            const inMaintenance = Boolean(activeMaintWindow);
+            srv.isUnderMaintenance = inMaintenance;
+            if (inMaintenance) {
+              srv.maintenanceTitle = activeMaintWindow?.title;
+            } else {
+              delete srv.maintenanceTitle;
+            }
+
             if (isOffline) {
               if (!srv.downSince) {
                 srv.downSince = new Date().toISOString();
@@ -1503,7 +1524,10 @@ async function updateSystemMetrics() {
                   monitoringType: srv.monitoringType || "ping",
                   startTime: started,
                   status: "ongoing",
-                  incidentReason: "Host unreachable / Network ping timeout",
+                  incidentReason: inMaintenance 
+                    ? `[Planned Maintenance] ${activeMaintWindow?.title || 'System Maintenance'}` 
+                    : "Host unreachable / Network ping timeout",
+                  isMaintenance: inMaintenance,
                   durationMinutes: Math.floor(diffMs / 60000),
                   createdAt: started
                 });
@@ -1511,10 +1535,13 @@ async function updateSystemMetrics() {
                 const started = existingOngoing.startTime || srv.downSince || new Date().toISOString();
                 const diffMs = Math.max(0, Date.now() - new Date(started).getTime());
                 existingOngoing.durationMinutes = Math.floor(diffMs / 60000);
+                if (inMaintenance) {
+                  existingOngoing.isMaintenance = true;
+                }
               }
 
-              // Dispatch Telegram Alert on Down transition
-              if (prevStatus === "online" && tgSettings?.enabled && tgSettings?.notifyOnDown) {
+              // Dispatch Telegram Alert on Down transition (MUTED / PAUSED during active maintenance)
+              if (prevStatus === "online" && !inMaintenance && tgSettings?.enabled && tgSettings?.notifyOnDown) {
                 const protocolDesc = srv.monitoringType === "snmp" ? "SNMP Agent (UDP 161)" : (srv.monitoringType === "zabbix" || srv.monitoringType === "zabbix_agent") ? "Zabbix Agent (TCP 10050)" : "ICMP Ping";
                 const text = `🚨 <b>NODE ALERT: SERVER DOWN</b>\n\n` +
                   `🖥️ <b>Server:</b> ${srv.name}\n` +
@@ -1524,8 +1551,8 @@ async function updateSystemMetrics() {
                   `⚠️ <i>Host unreachable via ${protocolDesc}. Immediate investigation recommended.</i>`;
                 sendTelegramAlert(tgSettings.botToken, tgSettings.chatId, text).catch(() => {});
               }
-              // Dispatch Generic Webhook on Down transition
-              if (prevStatus === "online" && webhookSettings?.enabled && webhookSettings?.webhookUrl) {
+              // Dispatch Generic Webhook on Down transition (MUTED / PAUSED during active maintenance)
+              if (prevStatus === "online" && !inMaintenance && webhookSettings?.enabled && webhookSettings?.webhookUrl) {
                 sendWebhookAlert(webhookSettings.webhookUrl, {
                   event: "NODE_DOWN",
                   server: { id: srv.id, name: srv.name, ip: srv.ip, group: srv.group },
@@ -1549,8 +1576,8 @@ async function updateSystemMetrics() {
                   }
                 }
                 srv.downSince = undefined;
-                // Dispatch Telegram Alert on Recovery transition
-                if (prevStatus === "offline" && tgSettings?.enabled && tgSettings?.notifyOnRecovery) {
+                // Dispatch Telegram Alert on Recovery transition (MUTED if in maintenance)
+                if (prevStatus === "offline" && !inMaintenance && tgSettings?.enabled && tgSettings?.notifyOnRecovery) {
                   const text = `✅ <b>NODE RECOVERY: SERVER ONLINE</b>\n\n` +
                     `🖥️ <b>Server:</b> ${srv.name}\n` +
                     `🌐 <b>Host/IP:</b> <code>${srv.ip}</code>\n` +
@@ -1558,8 +1585,8 @@ async function updateSystemMetrics() {
                     `⏰ <b>Recovered At:</b> ${new Date().toLocaleString('en-US')}`;
                   sendTelegramAlert(tgSettings.botToken, tgSettings.chatId, text).catch(() => {});
                 }
-                // Dispatch Generic Webhook on Recovery transition
-                if (prevStatus === "offline" && webhookSettings?.enabled && webhookSettings?.webhookUrl) {
+                // Dispatch Generic Webhook on Recovery transition (MUTED if in maintenance)
+                if (prevStatus === "offline" && !inMaintenance && webhookSettings?.enabled && webhookSettings?.webhookUrl) {
                   sendWebhookAlert(webhookSettings.webhookUrl, {
                     event: "NODE_RECOVERY",
                     server: { id: srv.id, name: srv.name, ip: srv.ip, latency: srv.latency },
