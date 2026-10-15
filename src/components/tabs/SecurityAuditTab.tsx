@@ -8,13 +8,10 @@ import {
   AlertTriangle, 
   RefreshCw, 
   Clock, 
-  Search, 
   UserX, 
-  FileText, 
   Send, 
   CheckCircle2, 
-  XCircle,
-  Laptop
+  XCircle
 } from "lucide-react";
 import { getSecurityAudit, unbanIp, banIp, sendReportDigest, getSecurityPolicy, updateSecurityPolicy } from "../../lib/api";
 import { LoginAuditRecord, BannedIpRecord, SecurityPolicy } from "../../types";
@@ -34,8 +31,6 @@ export const SecurityAuditTab: React.FC<SecurityAuditTabProps> = ({ currentLangu
   const [bannedIps, setBannedIps] = useState<BannedIpRecord[]>([]);
   const [stats, setStats] = useState<{ totalAttempts: number; successCount?: number; failedCount?: number; blockedCount?: number } | null>(null);
   const [loading, setLoading] = useState(false);
-  const [searchQuery, setSearchQuery] = useState("");
-  const [statusFilter, setStatusFilter] = useState<"all" | "success" | "failed" | "blocked">("all");
   const [notification, setNotification] = useState<{ type: "success" | "error"; message: string } | null>(null);
 
   // 2FA Security Policy state
@@ -170,15 +165,6 @@ export const SecurityAuditTab: React.FC<SecurityAuditTabProps> = ({ currentLangu
     }
   };
 
-  // Filtered audit logs
-  const filteredLogs = auditLogs.filter((log) => {
-    const matchesSearch = 
-      (log.username || "").toLowerCase().includes(searchQuery.toLowerCase()) ||
-      (log.ip || "").includes(searchQuery) ||
-      (log.reason || "").toLowerCase().includes(searchQuery.toLowerCase());
-    const matchesStatus = statusFilter === "all" || log.status === statusFilter;
-    return matchesSearch && matchesStatus;
-  });
 
   const totalLogins = stats ? Math.max(stats.totalAttempts, auditLogs.length) : auditLogs.length;
   const successLogins = stats && typeof stats.successCount === "number"
@@ -463,114 +449,6 @@ export const SecurityAuditTab: React.FC<SecurityAuditTabProps> = ({ currentLangu
         </div>
       )}
 
-      {/* Audit Log Table Section */}
-      <div className="bg-white dark:bg-[#141416] rounded-2xl border border-slate-200 dark:border-slate-800 overflow-hidden shadow-sm transition-colors">
-        <div className="px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-4">
-          <div>
-            <h3 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
-              <FileText className="w-4 h-4 text-indigo-500" />
-              {isId ? "Log Audit Keamanan & Akses Login" : "Security & Authentication Audit Log"}
-            </h3>
-            <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-              {isId 
-                ? "Riwayat autentikasi real-time dengan pelacakan brute-force & audit trail" 
-                : "Real-time authentication history with brute-force tracking & audit trail"}
-            </p>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-3">
-            {/* Search Input */}
-            <div className="relative">
-              <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-              <input
-                type="text"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder={isId ? "Cari user, IP, atau keterangan..." : "Search user, IP, or reason..."}
-                className="pl-9 pr-4 py-1.5 bg-slate-100 dark:bg-[#1a1a1e] border border-slate-300 dark:border-slate-700 rounded-xl text-xs text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500 w-60 font-medium font-mono"
-              />
-            </div>
-
-            {/* Status Filter */}
-            <div className="flex items-center bg-slate-100 dark:bg-slate-800 p-1 rounded-xl border border-slate-200 dark:border-slate-700">
-              {(["all", "success", "failed", "blocked"] as const).map((st) => (
-                <button
-                  key={st}
-                  onClick={() => setStatusFilter(st)}
-                  className={`px-3 py-1 rounded-lg text-xs font-bold capitalize transition cursor-pointer ${
-                    statusFilter === st
-                      ? "bg-white dark:bg-slate-700 text-indigo-600 dark:text-white shadow-sm"
-                      : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200"
-                  }`}
-                >
-                  {st === "all" ? (isId ? "Semua" : "All") : st === "success" ? (isId ? "Success" : "Success") : st === "failed" ? (isId ? "Failed" : "Failed") : (isId ? "Blocked" : "Blocked")}
-                </button>
-              ))}
-            </div>
-          </div>
-        </div>
-
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs">
-            <thead className="bg-slate-50 dark:bg-slate-900/50 text-slate-500 dark:text-slate-400 font-semibold border-b border-slate-200 dark:border-slate-800">
-              <tr>
-                <th className="px-6 py-3">{isId ? "Waktu (WIB)" : "Timestamp"}</th>
-                <th className="px-6 py-3">Username</th>
-                <th className="px-6 py-3">IP Address</th>
-                <th className="px-6 py-3">Status</th>
-                <th className="px-6 py-3">{isId ? "Keterangan / Reason" : "Reason / Details"}</th>
-                <th className="px-6 py-3">{isId ? "Device / User Agent" : "Device / User Agent"}</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100 dark:divide-slate-800/60">
-              {filteredLogs.length === 0 ? (
-                <tr>
-                  <td colSpan={6} className="px-6 py-8 text-center text-slate-500 dark:text-slate-400 font-medium">
-                    {isId ? "Belum ada catatan log audit yang sesuai." : "No matching security audit log records found."}
-                  </td>
-                </tr>
-              ) : (
-                filteredLogs.map((log) => (
-                  <tr key={log.id} className="hover:bg-slate-50/50 dark:hover:bg-slate-900/20 transition">
-                    <td className="px-6 py-3 font-mono text-slate-500 dark:text-slate-400">
-                      {new Date(log.timestamp).toLocaleString(isId ? "id-ID" : "en-US")}
-                    </td>
-                    <td className="px-6 py-3 font-bold text-slate-900 dark:text-white font-mono">
-                      {log.username}
-                    </td>
-                    <td className="px-6 py-3 font-mono text-slate-600 dark:text-slate-300">
-                      {log.ip}
-                    </td>
-                    <td className="px-6 py-3">
-                      <span className={`inline-flex items-center gap-1.5 text-[11px] font-bold ${
-                        log.status === "success"
-                          ? "text-emerald-600 dark:text-emerald-400"
-                          : log.status === "failed"
-                          ? "text-amber-600 dark:text-amber-400"
-                          : "text-rose-600 dark:text-rose-400"
-                      }`}>
-                        {log.status === "success" && <CheckCircle2 className="w-3.5 h-3.5" />}
-                        {log.status === "failed" && <AlertTriangle className="w-3.5 h-3.5" />}
-                        {log.status === "blocked" && <XCircle className="w-3.5 h-3.5" />}
-                        {log.status.toUpperCase()}
-                      </span>
-                    </td>
-                    <td className="px-6 py-3 text-slate-600 dark:text-slate-300">
-                      {log.reason || "-"}
-                    </td>
-                    <td className="px-6 py-3 text-slate-400 dark:text-slate-500 font-mono text-[11px] max-w-xs truncate" title={log.userAgent}>
-                      <span className="inline-flex items-center gap-1">
-                        <Laptop className="w-3.5 h-3.5 shrink-0" />
-                        {log.userAgent || "Unknown Client"}
-                      </span>
-                    </td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
-      </div>
 
       {/* Manual Ban Modal */}
       {showBanModal && (
