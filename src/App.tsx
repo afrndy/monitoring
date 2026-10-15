@@ -5361,30 +5361,6 @@ remoteapplicationmode:i:0
           </div>
         </header>
 
-        {/* ANOMALY DETECTION ALERT BANNER */}
-        {anomalies.length > 0 && (
-          <div className="p-4 rounded-2xl bg-purple-950/30 border border-purple-500/40 text-purple-200 text-xs flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 shadow-lg shadow-purple-950/40">
-            <div className="flex items-center gap-3">
-              <div className="w-8 h-8 rounded-xl bg-purple-500/20 border border-purple-500/30 flex items-center justify-center text-purple-400 shrink-0">
-                <Zap className="w-4 h-4" />
-              </div>
-              <div>
-                <span className="font-bold text-white block text-sm">
-                  🧠 Heuristic Anomaly Warning: {anomalies[0]?.title}
-                </span>
-                <span className="text-purple-300/80 text-xs">
-                  Node <strong className="text-white">{anomalies[0]?.serverName}</strong>: {anomalies[0]?.description} (Rekomendasi: {anomalies[0]?.recommendation})
-                </span>
-              </div>
-            </div>
-            <div className="flex items-center gap-2 self-end sm:self-center">
-              <span className="px-2.5 py-1 rounded-lg text-[10px] font-bold uppercase bg-purple-500/20 text-purple-300 border border-purple-500/30">
-                {anomalies[0]?.severity || "Warning"}
-              </span>
-            </div>
-          </div>
-        )}
-
         {/* BANNERS FOR ERROR OR SUCCESS MESSAGE */}
         {errorMsg && (
           <div id="error-banner" className="bg-rose-500/10 border border-rose-500/20 text-rose-400 p-4 rounded-xl flex items-center gap-3">
