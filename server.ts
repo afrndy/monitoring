@@ -76,7 +76,7 @@ app.use(express.json({ limit: "50mb" }));
 app.use(express.urlencoded({ extended: true, limit: "50mb" }));
 
 // Initialize Full OOP ServerApp Architecture
-const oopServerApp = new ServerApp();
+const oopServerApp = new ServerApp(() => getDB(), (d) => saveDB(d, true));
 oopServerApp.registerRoutes(app);
 
 const PORT = Number(process.env.PORT) || 3000;
@@ -711,6 +711,9 @@ function getDB(): DBState {
       if (!parsed.locations || !Array.isArray(parsed.locations)) {
         parsed.locations = [...DEFAULT_LOCATIONS];
       }
+      if (!parsed.maintenanceWindows || !Array.isArray(parsed.maintenanceWindows)) {
+        parsed.maintenanceWindows = [];
+      }
       if (!parsed.loginAuditHistory || !Array.isArray(parsed.loginAuditHistory) || parsed.loginAuditHistory.length === 0) {
         parsed.loginAuditHistory = SecurityShieldService.getInstance().getLoginAuditHistory();
       }
@@ -875,6 +878,7 @@ function getDB(): DBState {
     operatingSystems: [...DEFAULT_OPERATING_SYSTEMS],
     locations: [...DEFAULT_LOCATIONS],
     downtimeHistories: [],
+    maintenanceWindows: [],
     settings: DEFAULT_SETTINGS
   };
 
@@ -894,6 +898,9 @@ function saveDBImmediate(data: DBState) {
   }
   if (data.downtimeHistories && data.downtimeHistories.length > 600) {
     data.downtimeHistories = data.downtimeHistories.slice(-500);
+  }
+  if (!data.maintenanceWindows || !Array.isArray(data.maintenanceWindows)) {
+    data.maintenanceWindows = [];
   }
 
   // Ensure Security Shield audit history & continuous stats are synchronized

@@ -74,6 +74,8 @@ export class MaintenanceController {
       db.maintenanceWindows.unshift(newWindow);
       this.saveDb(db);
 
+      console.log(`[MAINTENANCE] Created maintenance window "${newWindow.title}" (${newWindow.id}). Total windows: ${db.maintenanceWindows.length}`);
+
       return res.status(201).json({ success: true, window: newWindow });
     } catch (err: any) {
       return res.status(500).json({ success: false, error: err.message });

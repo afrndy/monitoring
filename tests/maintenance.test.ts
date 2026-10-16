@@ -70,3 +70,69 @@ describe("MaintenanceService", () => {
     expect(synced[0].status).toBe("completed");
   });
 });
+
+import { MaintenanceController } from "../server/controllers/MaintenanceController";
+
+describe("MaintenanceController Persistence", () => {
+  it("should create and persist maintenance windows in shared database state without loss", () => {
+    const mockDb: any = {
+      servers: [{ id: "srv-1", name: "App Server" }],
+      maintenanceWindows: []
+    };
+
+    let saveCalled = false;
+    const getDb = () => mockDb;
+    const saveDb = (data: any) => {
+      saveCalled = true;
+      Object.assign(mockDb, data);
+    };
+
+    const controller = new MaintenanceController(getDb, saveDb);
+
+    const req: any = {
+      body: {
+        title: "UPS Battery Replacement",
+        description: "Scheduled battery replacement",
+        serverIds: ["srv-1"],
+        startTime: new Date(Date.now() - 1000).toISOString(),
+        endTime: new Date(Date.now() + 3600000).toISOString()
+      },
+      user: { name: "Operator" }
+    };
+
+    let statusCode = 0;
+    let jsonResult: any = null;
+    const res: any = {
+      status: (code: number) => {
+        statusCode = code;
+        return res;
+      },
+      json: (data: any) => {
+        jsonResult = data;
+        return res;
+      }
+    };
+
+    controller.createWindow(req, res);
+
+    expect(statusCode).toBe(201);
+    expect(jsonResult.success).toBe(true);
+    expect(jsonResult.window.title).toBe("UPS Battery Replacement");
+    expect(saveCalled).toBe(true);
+    expect(mockDb.maintenanceWindows.length).toBe(1);
+    expect(mockDb.maintenanceWindows[0].title).toBe("UPS Battery Replacement");
+
+    // Test GET windows
+    let getResult: any = null;
+    const getRes: any = {
+      json: (data: any) => {
+        getResult = data;
+        return getRes;
+      }
+    };
+    controller.getWindows({} as any, getRes);
+    expect(getResult.success).toBe(true);
+    expect(getResult.windows.length).toBe(1);
+    expect(getResult.windows[0].id).toBe(jsonResult.window.id);
+  });
+});

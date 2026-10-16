@@ -17,6 +17,7 @@ export interface DatabaseSchema {
   operatingSystems?: any[];
   locations?: any[];
   systemSettings: any;
+  maintenanceWindows?: any[];
   [key: string]: any;
 }
 
@@ -137,7 +138,8 @@ export class DatabaseService {
       osList: [],
       operatingSystems: [],
       locations: [],
-      systemSettings: {}
+      systemSettings: {},
+      maintenanceWindows: []
     };
 
     let result: DatabaseSchema = schema;
@@ -162,6 +164,10 @@ export class DatabaseService {
       } catch (e) {
         console.error("[DB Read Error JSON]", e);
       }
+    }
+
+    if (!result.maintenanceWindows || !Array.isArray(result.maintenanceWindows)) {
+      result.maintenanceWindows = [];
     }
 
     // Synchronize operatingSystems and osList naming
@@ -218,6 +224,10 @@ export class DatabaseService {
         data.systemSettings = data.settings;
       } else if (data.systemSettings && !data.settings) {
         data.settings = data.systemSettings;
+      }
+
+      if (!data.maintenanceWindows || !Array.isArray(data.maintenanceWindows)) {
+        data.maintenanceWindows = [];
       }
 
       const jsonStr = JSON.stringify(data, null, 2);
