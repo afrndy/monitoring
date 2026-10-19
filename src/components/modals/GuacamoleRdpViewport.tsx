@@ -502,13 +502,13 @@ export const GuacamoleRdpViewport: React.FC<GuacamoleRdpViewportProps> = ({
         setAuthFailed(true);
         const code = typeof error === "object" ? error?.code : null;
         if (code === 512 || code === 0x0200) {
-          setErrorMessage("Autentikasi RDP Gagal: Username atau password ditolak oleh Windows Server target. Klik 'Ubah Kredensial' untuk memasukkan ulang.");
+          setErrorMessage("Autentikasi RDP Gagal: Username atau password ditolak oleh Windows Server target.");
         } else if (code === 514 || code === 0x0202) {
           setErrorMessage(`Connection Timeout (Code 514): Windows Server (${cleanIp}:3389) tidak merespons. Pastikan Remote Desktop aktif di server dan port 3389 tidak terhalang Windows Firewall.`);
         } else if (code === 519 || code === 0x0207) {
-          setErrorMessage(`Target Server ${cleanIp}:3389 tidak dapat dijangkau (Upstream Unavailable). Pastikan jaringan terhubung atau gunakan tombol Download .RDP di bawah.`);
+          setErrorMessage(`Target Server ${cleanIp}:3389 tidak dapat dijangkau (Upstream Unavailable). Pastikan jaringan terhubung.`);
         } else {
-          setErrorMessage(`WebSocket Tunnel Guacamole: Koneksi gateway web RDP tidak merespons (${typeof error === "object" ? (error?.message || JSON.stringify(error)) : (error || "Tunnel Error")}). Anda dapat menggunakan opsi Download .RDP untuk meremote langsung via aplikasi Windows Remote Desktop (mstsc.exe).`);
+          setErrorMessage(`WebSocket Tunnel Guacamole: Koneksi gateway web RDP tidak merespons (${typeof error === "object" ? (error?.message || JSON.stringify(error)) : (error || "Tunnel Error")}).`);
         }
         setStatusText("Guacamole RDP Tunnel Error.");
       };
@@ -524,7 +524,7 @@ export const GuacamoleRdpViewport: React.FC<GuacamoleRdpViewportProps> = ({
         } else if (code === 519 || code === 0x0207) {
           setErrorMessage(`Target Server ${cleanIp}:3389 tidak dapat dijangkau.`);
         } else {
-          setErrorMessage(`Koneksi RDP Web ditolak: ${error?.message || ("Connection refused by target " + cleanIp)} (Kode: ${code || "Unknown"}). Silakan gunakan opsi buka via mstsc.exe bawaan Windows.`);
+          setErrorMessage(`Koneksi RDP Web ditolak: ${error?.message || ("Connection refused by target " + cleanIp)} (Kode: ${code || "Unknown"}).`);
         }
         setStatusText("RDP Connection Failed.");
       };
@@ -1097,17 +1097,15 @@ export const GuacamoleRdpViewport: React.FC<GuacamoleRdpViewportProps> = ({
                   {errorMessage || (isId ? `Tidak dapat membuka canvas Web RDP ke ${cleanIp}:3389.` : `Cannot open Web RDP canvas to ${cleanIp}:3389.`)}
                 </p>
                 <div className="text-[11px] text-slate-400 space-y-1 pt-1 border-t border-slate-800">
-                  <p className="font-semibold text-slate-300">💡 {isId ? "Alternatif & Tips:" : "Alternatives & Tips:"}</p>
+                  <p className="font-semibold text-slate-300">💡 {isId ? "Tips Pemeriksaan:" : "Tips & Checks:"}</p>
                   <ul className="list-disc pl-4 space-y-0.5 text-slate-400">
                     {isId ? (
                       <>
-                        <li>Klik <strong>Download .RDP (mstsc)</strong> di bawah untuk meremote langsung dengan aplikasi Microsoft Remote Desktop bawaan Windows.</li>
                         <li>Pastikan fitur <strong>Allow Remote connections</strong> di Windows Server target sudah diaktifkan.</li>
                         <li>Pastikan port <strong>3389</strong> tidak diblokir oleh Windows Firewall / Router.</li>
                       </>
                     ) : (
                       <>
-                        <li>Click <strong>Download .RDP (mstsc)</strong> below to connect directly with native Windows Remote Desktop.</li>
                         <li>Ensure <strong>Allow Remote connections</strong> is enabled on target Windows Server.</li>
                         <li>Ensure port <strong>3389</strong> is not blocked by Windows Firewall / Router.</li>
                       </>
@@ -1116,68 +1114,28 @@ export const GuacamoleRdpViewport: React.FC<GuacamoleRdpViewportProps> = ({
                 </div>
               </div>
 
-              <div className="pt-2 flex flex-wrap items-center justify-between gap-2 border-t border-slate-800/80">
-                <div className="flex flex-wrap gap-2">
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      onDownloadRdp(server);
-                    }}
-                    className="bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold px-3.5 py-2 rounded-xl flex items-center gap-1.5 shadow-md transition-all cursor-pointer"
-                  >
-                    <Download className="w-3.5 h-3.5" />
-                    <span>Download .RDP (mstsc)</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      handleLaunchNativeRdp();
-                    }}
-                    className="bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold px-3.5 py-2 rounded-xl flex items-center gap-1.5 shadow-md transition-all cursor-pointer"
-                  >
-                    <ExternalLink className="w-3.5 h-3.5" />
-                    <span>{isId ? "Buka Native RDP" : "Open Native RDP"}</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      onEditCredentials();
-                    }}
-                    className="bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-bold px-3.5 py-2 rounded-xl flex items-center gap-1.5 transition-all cursor-pointer"
-                  >
-                    <Key className="w-3.5 h-3.5 text-emerald-400" />
-                    <span>{isId ? "Ubah Kredensial" : "Change Credentials"}</span>
-                  </button>
-                </div>
-
-                <div className="flex gap-2">
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      connectGuacamoleRdp();
-                    }}
-                    className="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold px-3.5 py-2 rounded-xl flex items-center gap-1.5 shadow-md transition-all cursor-pointer"
-                  >
-                    <RefreshCw className="w-3.5 h-3.5" />
-                    <span>{isId ? "Coba Lagi" : "Retry"}</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      onClose();
-                    }}
-                    className="bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold px-3.5 py-2 rounded-xl border border-slate-700 transition-all cursor-pointer"
-                  >
-                    {isId ? "Tutup" : "Close"}
-                  </button>
-                </div>
+              <div className="pt-2 flex items-center justify-end gap-2 border-t border-slate-800/80">
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    connectGuacamoleRdp();
+                  }}
+                  className="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold px-4 py-2 rounded-xl flex items-center gap-1.5 shadow-md transition-all cursor-pointer"
+                >
+                  <RefreshCw className="w-3.5 h-3.5" />
+                  <span>{isId ? "Coba Lagi" : "Retry"}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onClose();
+                  }}
+                  className="bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold px-4 py-2 rounded-xl border border-slate-700 transition-all cursor-pointer"
+                >
+                  {isId ? "Tutup" : "Close"}
+                </button>
               </div>
             </div>
           </div>
