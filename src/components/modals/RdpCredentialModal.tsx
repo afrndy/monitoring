@@ -39,7 +39,15 @@ export const RdpCredentialModal: React.FC<RdpCredentialModalProps> = ({
   currentLanguage
 }) => {
   const { language } = useLanguage();
-  const activeLang = currentLanguage || language;
+  const htmlLang = typeof document !== "undefined" ? document.documentElement.getAttribute("lang") : null;
+  const storageLang = typeof localStorage !== "undefined" ? localStorage.getItem("app_language") : null;
+  const activeLang = (currentLanguage && (currentLanguage === "en" || currentLanguage === "id"))
+    ? currentLanguage
+    : (htmlLang && (htmlLang === "en" || htmlLang === "id"))
+      ? htmlLang
+      : (storageLang && (storageLang === "en" || storageLang === "id"))
+        ? storageLang
+        : (language || "en");
   const isId = activeLang === "id";
 
   const [showRdpPassword, setShowRdpPassword] = useState<boolean>(false);

@@ -8863,6 +8863,7 @@ remoteapplicationmode:i:0
         sshTestMessage={sshTestMessage}
         onTestConnection={handleTestSshConnection}
         onSaveCredentials={handleSaveOnlySsh}
+        currentLanguage={currentLanguage}
       />
 
       {/* SFTP / FTP Remote File Manager & Visual Editor */}
@@ -8885,6 +8886,7 @@ remoteapplicationmode:i:0
         setEditorContent={setEditorContent}
         editorLoading={editorLoading}
         handleSaveEditorContent={handleSaveEditorContent}
+        currentLanguage={currentLanguage}
       />
 
       {/* ========================================= */}
@@ -8908,6 +8910,7 @@ remoteapplicationmode:i:0
         rdpCredError={rdpCredError}
         onSubmit={handleConnectRdpWithCredentials}
         onDownloadRdp={handleDownloadRdpFile}
+        currentLanguage={currentLanguage}
       />
 
       {/* ========================================= */}
@@ -8930,6 +8933,7 @@ remoteapplicationmode:i:0
                 setIsRdpOpen(false);
                 setIsRdpCredModalOpen(true);
               }}
+              currentLanguage={currentLanguage}
             />
           </div>
         </div>
@@ -8950,6 +8954,7 @@ remoteapplicationmode:i:0
         setNewCronSchedule={setNewCronSchedule}
         actionLoading={actionLoading}
         onSubmit={handleAddCron}
+        currentLanguage={currentLanguage}
       />
 
 
