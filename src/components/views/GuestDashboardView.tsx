@@ -1051,8 +1051,8 @@ export const GuestDashboardView: React.FC<GuestDashboardViewProps> = ({
 
                                 <div className="pt-2 border-t border-slate-800/40 space-y-1">
                                   <div className="flex justify-between items-center text-[10px] text-slate-400 font-medium">
-                                    <span className="font-bold text-slate-300 tracking-wider">PING</span>
-                                    <span className="text-emerald-400 font-semibold">{isId ? "Waktu Nyata" : "Real-time"}</span>
+                                    <span className="font-bold text-slate-900 dark:text-slate-300 tracking-wider">PING</span>
+                                    <span className="text-black dark:text-white font-semibold">{isId ? "Waktu Nyata" : "Real-time"}</span>
                                   </div>
                                   <PingUptimeBars
                                     history={srv.ping_history}
