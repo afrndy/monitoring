@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { Server } from "../../types";
 import { X, AlertTriangle, Eye, EyeOff, Play } from "lucide-react";
 import { useLanguage } from "../../i18n";
@@ -19,6 +19,7 @@ export interface RdpCredentialModalProps {
   onSubmit: (e: React.FormEvent) => void;
   onDownloadRdp?: (server: Server) => void;
   currentLanguage?: string;
+  systemLanguage?: string;
 }
 
 export const RdpCredentialModal: React.FC<RdpCredentialModalProps> = ({
@@ -36,18 +37,47 @@ export const RdpCredentialModal: React.FC<RdpCredentialModalProps> = ({
   rdpCredError,
   onSubmit,
   onDownloadRdp,
-  currentLanguage
+  currentLanguage,
+  systemLanguage
 }) => {
   const { language } = useLanguage();
+  const [apiLang, setApiLang] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    let isMounted = true;
+    fetch("/api/settings")
+      .then(res => res.json())
+      .then(data => {
+        if (isMounted && data.success && data.settings?.general?.language) {
+          setApiLang(data.settings.general.language);
+        }
+      })
+      .catch(() => {});
+    return () => { isMounted = false; };
+  }, [isOpen]);
+
+  useEffect(() => {
+    const handleLangChange = (e: any) => {
+      if (e.detail === "en" || e.detail === "id") {
+        setApiLang(e.detail);
+      }
+    };
+    window.addEventListener("app_language_change" as any, handleLangChange);
+    return () => window.removeEventListener("app_language_change" as any, handleLangChange);
+  }, []);
+
   const htmlLang = typeof document !== "undefined" ? document.documentElement.getAttribute("lang") : null;
   const storageLang = typeof localStorage !== "undefined" ? localStorage.getItem("app_language") : null;
-  const activeLang = (currentLanguage && (currentLanguage === "en" || currentLanguage === "id"))
-    ? currentLanguage
-    : (htmlLang && (htmlLang === "en" || htmlLang === "id"))
-      ? htmlLang
-      : (storageLang && (storageLang === "en" || storageLang === "id"))
-        ? storageLang
-        : (language || "en");
+
+  const activeLang = apiLang
+    || systemLanguage
+    || (currentLanguage && (currentLanguage === "en" || currentLanguage === "id") ? currentLanguage : null)
+    || (htmlLang === "en" || htmlLang === "id" ? htmlLang : null)
+    || (storageLang === "en" || storageLang === "id" ? storageLang : null)
+    || language
+    || "en";
+
   const isId = activeLang === "id";
 
   const [showRdpPassword, setShowRdpPassword] = useState<boolean>(false);

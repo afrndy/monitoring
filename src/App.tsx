@@ -8910,7 +8910,8 @@ remoteapplicationmode:i:0
         rdpCredError={rdpCredError}
         onSubmit={handleConnectRdpWithCredentials}
         onDownloadRdp={handleDownloadRdpFile}
-        currentLanguage={currentLanguage}
+        currentLanguage={systemSettings?.general?.language || currentLanguage}
+        systemLanguage={systemSettings?.general?.language}
       />
 
       {/* ========================================= */}
@@ -8933,7 +8934,7 @@ remoteapplicationmode:i:0
                 setIsRdpOpen(false);
                 setIsRdpCredModalOpen(true);
               }}
-              currentLanguage={currentLanguage}
+              currentLanguage={systemSettings?.general?.language || currentLanguage}
             />
           </div>
         </div>

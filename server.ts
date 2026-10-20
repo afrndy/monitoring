@@ -418,7 +418,7 @@ const DEFAULT_SETTINGS: SystemSettings = {
     enableNotificationSound: true,
     notificationSoundType: "soft_chime",
     alertSoundType: "siren",
-    language: "id",
+    language: "en",
     accentColor: "indigo",
     logoUrl: "",
   },
