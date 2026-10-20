@@ -91,8 +91,8 @@ export const RdpCredentialModal: React.FC<RdpCredentialModalProps> = ({
               <label className="text-xs font-bold text-slate-700 dark:text-slate-300 block uppercase tracking-wider">
                 {isId ? "IP Server Target" : "Target Server IP"}
               </label>
-              <div className="bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 px-3 py-2 rounded-xl text-xs font-mono text-emerald-700 dark:text-emerald-400 font-bold flex items-center justify-between">
-                <span>{server.ip.split(":")[0]}</span>
+              <div className="bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 px-3 py-2 rounded-xl text-xs font-mono font-bold flex items-center justify-between">
+                <span className="text-black dark:text-white">{server.ip.split(":")[0]}</span>
                 <span className="text-[10px] bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/20 px-1.5 py-0.5 rounded font-mono">TCP</span>
               </div>
             </div>
@@ -101,7 +101,7 @@ export const RdpCredentialModal: React.FC<RdpCredentialModalProps> = ({
               <label className="text-xs font-bold text-slate-700 dark:text-slate-300 block uppercase tracking-wider">
                 {isId ? "Port RDP" : "RDP Port"}
               </label>
-              <div className="bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 px-3 py-2 rounded-xl text-xs font-mono text-indigo-700 dark:text-indigo-300 font-bold">
+              <div className="bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 px-3 py-2 rounded-xl text-xs font-mono text-black dark:text-white font-bold">
                 {server.details?.rdpPort || 3389}
               </div>
             </div>
@@ -120,10 +120,10 @@ export const RdpCredentialModal: React.FC<RdpCredentialModalProps> = ({
               placeholder="Username"
               className="w-full bg-slate-50 dark:bg-slate-900/90 border border-slate-300 dark:border-slate-700/80 focus:border-indigo-500 focus:bg-white dark:focus:bg-slate-900 rounded-xl px-3.5 py-2.5 text-xs text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 font-mono focus:outline-none transition-all shadow-sm"
             />
-            <p className="text-[11px] text-blue-600 dark:text-blue-300/80 mt-1 font-mono">
+            <p className="text-[11px] text-black dark:text-white mt-1 font-mono">
               {isId 
-                ? <>Gunakan format <span className="text-slate-900 dark:text-white font-bold">&apos;Administrator&apos;</span> atau <span className="text-slate-900 dark:text-white font-bold">&apos;.\username&apos;</span> untuk akun lokal Windows.</>
-                : <>Use format <span className="text-slate-900 dark:text-white font-bold">&apos;Administrator&apos;</span> or <span className="text-slate-900 dark:text-white font-bold">&apos;.\username&apos;</span> when using local Windows accounts.</>}
+                ? <>Gunakan format <span className="text-black dark:text-white font-bold">&apos;Administrator&apos;</span> atau <span className="text-black dark:text-white font-bold">&apos;.\username&apos;</span> untuk akun lokal Windows.</>
+                : <>Use format <span className="text-black dark:text-white font-bold">&apos;Administrator&apos;</span> or <span className="text-black dark:text-white font-bold">&apos;.\username&apos;</span> when using local Windows accounts.</>}
             </p>
           </div>
 
@@ -161,7 +161,7 @@ export const RdpCredentialModal: React.FC<RdpCredentialModalProps> = ({
             />
             <label htmlFor="save-rdp-creds" className="text-xs text-slate-700 dark:text-slate-300 font-medium cursor-pointer">
               {isId ? "Ingat kredensial RDP untuk server " : "Remember RDP credentials for server "}
-              <strong className="text-indigo-600 dark:text-indigo-300">{server.name}</strong>
+              <strong className="text-black dark:text-white font-bold">{server.name}</strong>
             </label>
           </div>
 
