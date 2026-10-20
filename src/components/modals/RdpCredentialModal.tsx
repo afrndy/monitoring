@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { Server } from "../../types";
-import { Lock, X, AlertTriangle, Eye, EyeOff, Play } from "lucide-react";
+import { X, AlertTriangle, Eye, EyeOff, Play } from "lucide-react";
 import { useLanguage } from "../../i18n";
 
 export interface RdpCredentialModalProps {
@@ -51,19 +51,14 @@ export const RdpCredentialModal: React.FC<RdpCredentialModalProps> = ({
       <div className="bg-white dark:bg-[#10121a] w-full max-w-lg rounded-3xl border border-slate-200 dark:border-indigo-500/30 overflow-hidden shadow-2xl text-slate-800 dark:text-slate-200">
         {/* Modal Header */}
         <div className="px-6 py-5 bg-slate-50 dark:bg-gradient-to-r dark:from-slate-900 dark:via-indigo-950 dark:to-slate-900 border-b border-slate-200 dark:border-indigo-500/20 flex justify-between items-center">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 bg-indigo-500/10 dark:bg-indigo-600/20 border border-indigo-500/20 dark:border-indigo-500/30 rounded-2xl flex items-center justify-center text-indigo-600 dark:text-indigo-400 shrink-0 shadow-sm">
-              <Lock className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />
-            </div>
-            <div>
-              <h3 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
-                {isId ? "Gerbang Autentikasi RDP" : "RDP Authentication Gateway"}
-              </h3>
-              <p className="text-xs text-slate-500 dark:text-slate-400">
-                {isId ? "Masukkan kredensial Windows Server untuk " : "Enter Windows Server credentials for "}
-                <strong className="text-indigo-600 dark:text-indigo-300">{server.name}</strong>
-              </p>
-            </div>
+          <div>
+            <h3 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
+              {isId ? "Gerbang Autentikasi RDP" : "RDP Authentication Gateway"}
+            </h3>
+            <p className="text-xs text-slate-500 dark:text-slate-400">
+              {isId ? "Masukkan kredensial Windows Server untuk " : "Enter Windows Server credentials for "}
+              <strong className="text-indigo-600 dark:text-indigo-300">{server.name}</strong>
+            </p>
           </div>
 
           <button
