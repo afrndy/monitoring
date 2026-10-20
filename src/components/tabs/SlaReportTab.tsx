@@ -229,12 +229,14 @@ export const SlaReportTab: React.FC<SlaReportTabProps> = ({
             label={isId ? "Tanggal Mulai" : "Start Date"}
             value={selectedSlaStartDate}
             onChange={(val) => setSelectedSlaStartDate(val)}
+            currentLanguage={isId ? "id" : "en"}
           />
 
           <SlaDatePickerInput
             label={isId ? "Tanggal Akhir" : "End Date"}
             value={selectedSlaEndDate}
             onChange={(val) => setSelectedSlaEndDate(val)}
+            currentLanguage={isId ? "id" : "en"}
           />
 
           {/* Grup Server (Custom Multi-Select) */}

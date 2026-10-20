@@ -1,13 +1,40 @@
 import React, { useState, useEffect, useRef, useMemo } from "react";
 import { Calendar, ChevronDown, ChevronUp, CheckCircle2 } from "lucide-react";
+import { useLanguage } from "../../i18n";
 
 export interface SlaDatePickerInputProps {
   label: string;
   value: string;
   onChange: (val: string) => void;
+  currentLanguage?: string;
 }
 
-export const SlaDatePickerInput: React.FC<SlaDatePickerInputProps> = ({ label, value, onChange }) => {
+export const SlaDatePickerInput: React.FC<SlaDatePickerInputProps> = ({ label, value, onChange, currentLanguage }) => {
+  const { language } = useLanguage();
+  const [eventLang, setEventLang] = useState<string | null>(null);
+
+  useEffect(() => {
+    const handleLangChange = (e: any) => {
+      if (e.detail === "en" || e.detail === "id") {
+        setEventLang(e.detail);
+      }
+    };
+    window.addEventListener("app_language_change" as any, handleLangChange);
+    return () => window.removeEventListener("app_language_change" as any, handleLangChange);
+  }, []);
+
+  const htmlLang = typeof document !== "undefined" ? document.documentElement.getAttribute("lang") : null;
+  const storageLang = typeof localStorage !== "undefined" ? localStorage.getItem("app_language") : null;
+
+  const activeLang = eventLang
+    || (currentLanguage && (currentLanguage === "en" || currentLanguage === "id") ? currentLanguage : null)
+    || (htmlLang === "en" || htmlLang === "id" ? htmlLang : null)
+    || (storageLang === "en" || storageLang === "id" ? storageLang : null)
+    || language
+    || "en";
+
+  const isId = activeLang === "id";
+
   const [isOpen, setIsOpen] = useState(false);
   const [viewMode, setViewMode] = useState<"days" | "months">("days");
 
@@ -70,10 +97,27 @@ export const SlaDatePickerInput: React.FC<SlaDatePickerInputProps> = ({ label, v
     return years;
   }, [currentYear]);
 
-  const monthNames = [
+  const monthNamesId = [
     "Januari", "Februari", "Maret", "April", "Mei", "Juni", 
     "Juli", "Agustus", "September", "Oktober", "November", "Desember"
   ];
+  const monthNamesEn = [
+    "January", "February", "March", "April", "May", "June", 
+    "July", "August", "September", "October", "November", "December"
+  ];
+  const monthNames = isId ? monthNamesId : monthNamesEn;
+
+  const monthShortNamesId = [
+    "Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"
+  ];
+  const monthShortNamesEn = [
+    "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"
+  ];
+  const monthShortNames = isId ? monthShortNamesId : monthShortNamesEn;
+
+  const dayHeadersId = ["Min", "Sen", "Sel", "Rab", "Kam", "Jum", "Sab"];
+  const dayHeadersEn = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+  const dayHeaders = isId ? dayHeadersId : dayHeadersEn;
 
   const daysInMonth = useMemo(() => {
     return new Date(currentYear, currentMonth + 1, 0).getDate();
@@ -171,7 +215,7 @@ export const SlaDatePickerInput: React.FC<SlaDatePickerInputProps> = ({ label, v
           {viewMode === "months" && (
             <div className="space-y-3.5">
               <div className="space-y-1">
-                <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Pilih Tahun</label>
+                <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">{isId ? "Pilih Tahun" : "Select Year"}</label>
                 <select
                   value={currentYear}
                   onChange={(e) => setCurrentYear(Number(e.target.value))}
@@ -184,9 +228,9 @@ export const SlaDatePickerInput: React.FC<SlaDatePickerInputProps> = ({ label, v
               </div>
 
               <div className="space-y-1">
-                <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Pilih Bulan</label>
+                <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">{isId ? "Pilih Bulan" : "Select Month"}</label>
                 <div className="grid grid-cols-3 gap-1.5">
-                  {monthNames.map((mName, idx) => (
+                  {monthNames.map((_, idx) => (
                     <button
                       key={idx}
                       type="button"
@@ -197,7 +241,7 @@ export const SlaDatePickerInput: React.FC<SlaDatePickerInputProps> = ({ label, v
                           : "bg-[#27272a] text-slate-300 hover:bg-slate-700 border border-slate-800"
                       }`}
                     >
-                      {mName.substring(0, 3)}
+                      {monthShortNames[idx]}
                     </button>
                   ))}
                 </div>
@@ -210,7 +254,7 @@ export const SlaDatePickerInput: React.FC<SlaDatePickerInputProps> = ({ label, v
                   className="w-full py-2.5 bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-extrabold rounded-xl transition-all shadow-lg shadow-indigo-600/30 cursor-pointer flex items-center justify-center gap-1.5 uppercase tracking-wide"
                 >
                   <CheckCircle2 className="w-4 h-4" />
-                  Pilih (Kembali ke Tanggal)
+                  {isId ? "Pilih (Kembali ke Tanggal)" : "Select (Back to Calendar)"}
                 </button>
               </div>
             </div>
@@ -219,13 +263,9 @@ export const SlaDatePickerInput: React.FC<SlaDatePickerInputProps> = ({ label, v
           {viewMode === "days" && (
             <div className="space-y-2">
               <div className="grid grid-cols-7 gap-1 text-center font-bold text-[10px] text-slate-400 pb-1 border-b border-slate-800">
-                <span>Min</span>
-                <span>Sen</span>
-                <span>Sel</span>
-                <span>Rab</span>
-                <span>Kam</span>
-                <span>Jum</span>
-                <span>Sab</span>
+                {dayHeaders.map((dh, idx) => (
+                  <span key={idx}>{dh}</span>
+                ))}
               </div>
 
               <div className="grid grid-cols-7 gap-1">
