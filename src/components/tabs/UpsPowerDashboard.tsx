@@ -358,12 +358,12 @@ export const UpsPowerDashboard: React.FC<UpsPowerDashboardProps> = ({
                       <td className="py-2.5 px-4 font-bold text-white flex items-center gap-2">
                         <Zap className={`w-3.5 h-3.5 shrink-0 ${isSelected ? 'text-blue-400 animate-pulse' : 'text-slate-400'}`} />
                         <span>{srv.name}</span>
-                        {isSelected && <span className="text-[9px] bg-blue-500/20 text-blue-300 px-1.5 py-0.5 rounded font-mono font-bold">ACTIVE</span>}
+                        {isSelected && <span className="text-[9px] text-blue-600 dark:text-blue-300 border border-blue-500/40 px-1.5 py-0.5 rounded font-mono font-bold">ACTIVE</span>}
                       </td>
                       <td className="py-2.5 px-4 font-mono text-blue-400">{srv.ip}</td>
                       <td className="py-2.5 px-4 text-slate-400">{srv.operatingSystem || "APC OS (AOS)"}</td>
                       <td className="py-2.5 px-4 text-center">
-                        <span className="px-2 py-0.5 bg-blue-500/20 text-blue-400 border border-blue-500/30 rounded text-[10px] font-bold">ONLINE</span>
+                        <span className="px-2 py-0.5 text-blue-600 dark:text-blue-400 border border-blue-500/30 rounded text-[10px] font-bold">ONLINE</span>
                       </td>
                       <td className="py-2.5 px-4 text-center font-bold text-blue-400">{rowTelemetry.batterySoc ?? 100}%</td>
                       <td className="py-2.5 px-4 text-center text-slate-300">{rowTelemetry.runtimeRemaining || "-"}</td>
@@ -371,14 +371,14 @@ export const UpsPowerDashboard: React.FC<UpsPowerDashboardProps> = ({
                         <div className="flex items-center justify-center gap-1.5">
                           <button
                             onClick={() => onEditServer(srv)}
-                            className="p-1 bg-blue-500/10 hover:bg-blue-500/20 text-blue-400 hover:text-blue-300 rounded transition-colors cursor-pointer border border-blue-500/20"
+                            className="p-1 hover:bg-blue-500/10 text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300 rounded transition-colors cursor-pointer border border-blue-500/30"
                             title="Edit UPS Parameters"
                           >
                             <Pencil className="w-3.5 h-3.5" />
                           </button>
                           <button
                             onClick={() => onDeleteServer(srv.id, srv.name)}
-                            className="p-1 bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 hover:text-rose-300 rounded transition-colors cursor-pointer border border-rose-500/20"
+                            className="p-1 hover:bg-rose-500/10 text-rose-600 dark:text-rose-400 hover:text-rose-700 dark:hover:text-rose-300 rounded transition-colors cursor-pointer border border-rose-500/30"
                             title="Delete UPS Unit"
                           >
                             <Trash2 className="w-3.5 h-3.5" />
@@ -399,7 +399,7 @@ export const UpsPowerDashboard: React.FC<UpsPowerDashboardProps> = ({
         <div className="flex items-center gap-2 text-xs font-mono text-blue-300 font-semibold">
           <span className="w-2.5 h-2.5 rounded-full bg-blue-400 animate-ping"></span>
           <span>{isId ? "MENAMPILKAN TELEMETRI SSH LANGSUNG UNTUK:" : "DISPLAYING LIVE SSH TELEMETRY FOR:"}</span>
-          <span className="text-white bg-blue-500/20 px-2.5 py-1 rounded-lg border border-blue-500/30 font-bold">
+          <span className="text-blue-600 dark:text-blue-300 px-2.5 py-1 rounded-lg border border-blue-500/40 font-bold">
             {activeUps.name} ({activeUps.ip})
           </span>
         </div>
@@ -412,7 +412,7 @@ export const UpsPowerDashboard: React.FC<UpsPowerDashboardProps> = ({
         <div className="bg-[#141416] p-5 rounded-3xl border border-slate-800 shadow-xl flex flex-col justify-between">
           <div className="flex justify-between items-start">
             <span className="text-xs font-semibold text-slate-400">{isId ? "Kapasitas Baterai (SOC)" : "Battery Capacity (SOC)"}</span>
-            <div className="p-2 bg-blue-500/10 text-blue-400 rounded-xl border border-blue-500/20">
+            <div className="p-2 text-blue-600 dark:text-blue-400 rounded-xl border border-blue-500/30">
               <BatteryCharging className="w-5 h-5" />
             </div>
           </div>
@@ -434,7 +434,7 @@ export const UpsPowerDashboard: React.FC<UpsPowerDashboardProps> = ({
         <div className="bg-[#141416] p-5 rounded-3xl border border-slate-800 shadow-xl flex flex-col justify-between">
           <div className="flex justify-between items-start">
             <span className="text-xs font-semibold text-slate-400">{isId ? "Tegangan Input PLN / Grid" : "Utility Input Voltage (Grid)"}</span>
-            <div className="p-2 bg-blue-500/10 text-blue-400 rounded-xl border border-blue-500/20">
+            <div className="p-2 text-blue-600 dark:text-blue-400 rounded-xl border border-blue-500/30">
               <Plug className="w-5 h-5" />
             </div>
           </div>
@@ -451,7 +451,7 @@ export const UpsPowerDashboard: React.FC<UpsPowerDashboardProps> = ({
         <div className="bg-[#141416] p-5 rounded-3xl border border-slate-800 shadow-xl flex flex-col justify-between">
           <div className="flex justify-between items-start">
             <span className="text-xs font-semibold text-slate-400">{isId ? "Tegangan Output UPS" : "UPS Output Voltage"}</span>
-            <div className="p-2 bg-blue-500/10 text-blue-400 rounded-xl border border-blue-500/20">
+            <div className="p-2 text-blue-600 dark:text-blue-400 rounded-xl border border-blue-500/30">
               <Zap className="w-5 h-5" />
             </div>
           </div>
@@ -468,7 +468,7 @@ export const UpsPowerDashboard: React.FC<UpsPowerDashboardProps> = ({
         <div className="bg-[#141416] p-5 rounded-3xl border border-slate-800 shadow-xl flex flex-col justify-between">
           <div className="flex justify-between items-start">
             <span className="text-xs font-semibold text-slate-400">{isId ? "Beban Listrik UPS" : "UPS Electrical Load"}</span>
-            <div className="p-2 bg-blue-500/10 text-blue-400 rounded-xl border border-blue-500/20">
+            <div className="p-2 text-blue-600 dark:text-blue-400 rounded-xl border border-blue-500/30">
               <Gauge className="w-5 h-5" />
             </div>
           </div>
