@@ -7750,7 +7750,7 @@ remoteapplicationmode:i:0
                 servers={servers}
                 groups={groups}
                 onRefresh={() => loadAllData(true)}
-                currentLanguage={language}
+                currentLanguage={currentLanguage}
               />
             )}
 
