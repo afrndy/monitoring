@@ -80,7 +80,8 @@ import {
   List,
   Copy,
   Sun,
-  Moon
+  Moon,
+  BarChart3
 } from "lucide-react";
 import { 
   getServers, 
@@ -312,6 +313,7 @@ import { UpsPowerDashboard, getUpsDefaultTelemetry } from "./components/tabs/Ups
 import { SystemLogsTab } from "./components/tabs/SystemLogsTab";
 import { CronTasksTab } from "./components/tabs/CronTasksTab";
 import { SlaReportTab } from "./components/tabs/SlaReportTab";
+import { ResourceReportTab } from "./components/tabs/ResourceReportTab";
 import { ExclusionsTab } from "./components/tabs/ExclusionsTab";
 import { AuditLogsTab } from "./components/tabs/AuditLogsTab";
 import { UsersManagementTab } from "./components/tabs/UsersManagementTab";
@@ -581,10 +583,10 @@ export default function App() {
   const [isLoggingIn, setIsLoggingIn] = useState(false);
 
   // Navigation
-  const [activeTab, setActiveTab] = useState<"overview" | "servers" | "nti" | "ups" | "logs" | "crons" | "downtime_history" | "sla" | "exclusions" | "audit" | "security_audit" | "synthetic_http" | "users" | "groups" | "bandwidth" | "list_server" | "monitor_service" | "services" | "db_queries" | "guest_mode" | "settings">((): any => {
+  const [activeTab, setActiveTab] = useState<"overview" | "servers" | "nti" | "ups" | "logs" | "crons" | "downtime_history" | "sla" | "resource_report" | "exclusions" | "audit" | "security_audit" | "synthetic_http" | "users" | "groups" | "bandwidth" | "list_server" | "monitor_service" | "services" | "db_queries" | "guest_mode" | "settings">((): any => {
     try {
       const saved = localStorage.getItem("app_active_tab");
-      const validTabs = ["overview", "servers", "nti", "ups", "logs", "crons", "downtime_history", "sla", "exclusions", "audit", "security_audit", "synthetic_http", "users", "groups", "bandwidth", "list_server", "monitor_service", "services", "db_queries", "guest_mode", "settings"];
+      const validTabs = ["overview", "servers", "nti", "ups", "logs", "crons", "downtime_history", "sla", "resource_report", "exclusions", "audit", "security_audit", "synthetic_http", "users", "groups", "bandwidth", "list_server", "monitor_service", "services", "db_queries", "guest_mode", "settings"];
       if (saved && validTabs.includes(saved)) {
         return saved as any;
       }
@@ -1031,7 +1033,7 @@ export default function App() {
   const [isOverviewSubMenuOpen, setIsOverviewSubMenuOpen] = useState<boolean>(false);
   const [isNtiUpsSubMenuOpen, setIsNtiUpsSubMenuOpen] = useState<boolean>(false);
   const [isLogsCronSubMenuOpen, setIsLogsCronSubMenuOpen] = useState<boolean>(() => activeTab === "logs" || activeTab === "crons" || activeTab === "list_server" || activeTab === "monitor_service");
-  const [isSlaSubMenuOpen, setIsSlaSubMenuOpen] = useState<boolean>(() => activeTab === "sla" || activeTab === "exclusions" || (activeTab === "audit" && currentUser?.role === "super_admin"));
+  const [isSlaSubMenuOpen, setIsSlaSubMenuOpen] = useState<boolean>(() => activeTab === "sla" || activeTab === "resource_report" || activeTab === "exclusions" || (activeTab === "audit" && currentUser?.role === "super_admin"));
   const [listServerSearchQuery, setListServerSearchQuery] = useState<string>("");
   const [listServerStatusFilter, setListServerStatusFilter] = useState<"all" | "online" | "warning" | "offline">("all");
   const [listServerProtocolFilter, setListServerProtocolFilter] = useState<"all" | "ping" | "snmp" | "zabbix">("all");
@@ -1833,6 +1835,8 @@ export default function App() {
           : ` - ${selectedSlaGroups.join(" ")}`;
           
         document.title = `Server SLA Report ${monthName} ${yearName}${groupSuffix}`;
+      } else if (activeTab === "resource_report") {
+        document.title = `Laporan_Resource_Monitoring_${new Date().toISOString().split("T")[0]}`;
       }
     };
 
@@ -4925,22 +4929,22 @@ remoteapplicationmode:i:0
               id="nav-btn-sla-parent"
               onClick={() => {
                 setIsSlaSubMenuOpen(!isSlaSubMenuOpen);
-                if (!isSlaSubMenuOpen && activeTab !== "sla" && activeTab !== "exclusions" && activeTab !== "audit") {
+                if (!isSlaSubMenuOpen && activeTab !== "sla" && activeTab !== "resource_report" && activeTab !== "exclusions" && activeTab !== "audit" && activeTab !== "security_audit") {
                   navigateTab("sla");
                 }
               }}
-              title="SLA"
+              title="Reports & SLA"
               className={`w-full flex items-center ${isSidebarCollapsed ? "justify-center p-3" : "justify-between p-3"} rounded-xl transition-all font-semibold text-sm text-left cursor-pointer ${
-                activeTab === "sla" || activeTab === "exclusions" || activeTab === "audit"
+                activeTab === "sla" || activeTab === "resource_report" || activeTab === "exclusions" || activeTab === "audit" || activeTab === "security_audit"
                   ? "bg-slate-200 dark:bg-slate-800 text-slate-900 dark:text-white font-bold"
                   : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800/40"
               }`}
             >
               <div className="flex items-center gap-3">
-                <ShieldCheck className={`w-4 h-4 shrink-0 ${(activeTab === "sla" || activeTab === "exclusions" || activeTab === "audit") ? "text-slate-900 dark:text-white" : "text-slate-500 dark:text-slate-400"}`} />
+                <ShieldCheck className={`w-4 h-4 shrink-0 ${(activeTab === "sla" || activeTab === "resource_report" || activeTab === "exclusions" || activeTab === "audit" || activeTab === "security_audit") ? "text-slate-900 dark:text-white" : "text-slate-500 dark:text-slate-400"}`} />
                 {!isSidebarCollapsed && <span>{t("nav_sla", "SLA Availability Report")}</span>}
               </div>
-              {!isSidebarCollapsed && <ChevronDown className={`w-3.5 h-3.5 transition-transform duration-200 ${isSlaSubMenuOpen ? 'rotate-180' : ''} ${(activeTab === "sla" || activeTab === "exclusions" || activeTab === "audit") ? "text-slate-900 dark:text-white" : "text-slate-500 dark:text-slate-400"}`} />}
+              {!isSidebarCollapsed && <ChevronDown className={`w-3.5 h-3.5 transition-transform duration-200 ${isSlaSubMenuOpen ? 'rotate-180' : ''} ${(activeTab === "sla" || activeTab === "resource_report" || activeTab === "exclusions" || activeTab === "audit" || activeTab === "security_audit") ? "text-slate-900 dark:text-white" : "text-slate-500 dark:text-slate-400"}`} />}
             </button>
 
             {/* Sub Menu Dropdown under SLA */}
@@ -4958,6 +4962,21 @@ remoteapplicationmode:i:0
                   <div className="flex items-center gap-2">
                     <FileText className={`w-3.5 h-3.5 shrink-0 ${activeTab === "sla" ? "text-slate-900 dark:text-white" : "text-slate-500 dark:text-slate-400"}`} />
                     <span>{t("nav_sla_group", "SLA Group Report")}</span>
+                  </div>
+                </button>
+
+                <button
+                  id="nav-btn-resource-report"
+                  onClick={() => navigateTab("resource_report")}
+                  className={`w-full flex items-center justify-between px-2.5 py-2 rounded-lg text-xs font-semibold transition-all text-left cursor-pointer ${
+                    activeTab === "resource_report"
+                      ? "text-slate-900 dark:text-white bg-slate-200/80 dark:bg-slate-800/80 font-bold"
+                      : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800/30"
+                  }`}
+                >
+                  <div className="flex items-center gap-2">
+                    <BarChart3 className={`w-3.5 h-3.5 shrink-0 ${activeTab === "resource_report" ? "text-slate-900 dark:text-white" : "text-slate-500 dark:text-slate-400"}`} />
+                    <span>{t("nav_resource_report", "Laporan Resource Monitoring")}</span>
                   </div>
                 </button>
 
@@ -7725,6 +7744,16 @@ remoteapplicationmode:i:0
               />
             )}
 
+            {/* TAB CONTENT: RESOURCE MONITORING REPORT */}
+            {activeTab === "resource_report" && (
+              <ResourceReportTab
+                servers={servers}
+                groups={groups}
+                onRefresh={() => loadAllData(true)}
+                currentLanguage={language}
+              />
+            )}
+
             {/* TAB CONTENT: SLA EXCLUSIONS & APPROVALS (MULTI-STAGE APPROVAL) */}
             {activeTab === "exclusions" && (
               <ExclusionsTab
@@ -8963,7 +8992,8 @@ remoteapplicationmode:i:0
       {/* ========================================= */}
       {/* 4. PRINT REPORT CONTENT (HIDDEN FROM WEB VIEW, ONLY VISIBLE ON PRINT CMD) */}
       {/* ========================================= */}
-      <div className="print-only print-report-container bg-white text-slate-900 space-y-8 font-sans w-full">
+      {activeTab === "sla" && (
+        <div className="print-only print-report-container bg-white text-slate-900 space-y-8 font-sans w-full">
         
         {/* Print Header */}
         <div className="border-b-2 border-slate-800 pb-6 flex justify-between items-start">
@@ -9144,6 +9174,7 @@ remoteapplicationmode:i:0
         )}
 
       </div>
+      )}
 
       {/* ========================================= */}
       {/* 5. DIALOG MODAL: EDIT/TAMBAH CATATAN INSIDEN */}
