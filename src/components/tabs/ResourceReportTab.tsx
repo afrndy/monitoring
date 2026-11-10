@@ -1,4 +1,5 @@
 import React, { useState, useMemo } from "react";
+import { createPortal } from "react-dom";
 import { Server, CustomGroup } from "../../types";
 import { useLanguage } from "../../i18n";
 import {
@@ -1298,175 +1299,182 @@ export const ResourceReportTab: React.FC<ResourceReportTabProps> = ({
 
       {/* ========================================================
           5. DEDICATED PRINT / PDF EXPORT CONTAINER
-          (Visible when window.print() is executed, formatted for A4)
+          (Portaled to document.body to bypass <main className="no-print">)
           ======================================================== */}
-      <div id="resource-report-print-document" className="print-only bg-white text-slate-900 p-8 space-y-6 w-full">
-        {/* Document Header */}
-        <div className="border-b-2 border-slate-900 pb-5 flex justify-between items-start">
-          <div>
-            <h1 className="text-2xl font-black uppercase tracking-tight text-slate-900">
-              {isId ? "Laporan Pemantauan Kapasitas Resource Server" : "Server Resource Capacity Monitoring Report"}
-            </h1>
-            <p className="text-xs text-slate-600 mt-1 font-mono">
-              ServerGuard Suite Enterprise • CPU, RAM, & Harddrive Utilization Telemetry
-            </p>
-            <div className="mt-3 text-xs text-slate-700 space-y-0.5">
-              <p>
-                <span className="font-semibold">{isId ? "Lingkup Kluster:" : "Cluster Scope:"}</span>{" "}
-                <span className="font-bold text-slate-900">
-                  {selectedGroup === "all" ? (isId ? "Semua Kluster Server" : "All Server Clusters") : selectedGroup}
-                </span>
-              </p>
-              <p>
-                <span className="font-semibold">{isId ? "Filter Server:" : "Server Filter:"}</span>{" "}
-                <span className="font-bold text-slate-900">
-                  {selectedServerId === "all" ? (isId ? "Semua Server Node" : "All Server Nodes") : servers.find(s => s.id === selectedServerId)?.name || selectedServerId}
-                </span>
-              </p>
-              <p>
-                <span className="font-semibold">{isId ? "Tanggal & Waktu Cetak:" : "Print Date & Time:"}</span>{" "}
-                {new Date().toLocaleDateString(isId ? "id-ID" : "en-US", {
-                  weekday: "long",
-                  year: "numeric",
-                  month: "long",
-                  day: "numeric"
-                })}
-              </p>
-            </div>
-          </div>
-
-          <div className="text-right font-mono shrink-0">
-            <div className="text-2xl font-black text-blue-600">{kpiStats.total} Nodes</div>
-            <p className="text-[10px] text-slate-500 font-semibold uppercase tracking-wider">
-              {isId ? "Total Server Terpantau" : "Total Monitored Nodes"}
-            </p>
-          </div>
-        </div>
-
-        {/* Executive Summary Stats Table */}
-        <div className="print-avoid-break bg-slate-50 p-4 rounded-xl border border-slate-300">
-          <h4 className="text-xs font-bold text-slate-800 uppercase tracking-wide mb-2">
-            {isId ? "Ringkasan Rata-rata Kapasitas Keseluruhan" : "Overall Average Capacity Summary"}
-          </h4>
-          <div className="grid grid-cols-4 gap-4 text-xs font-mono">
-            <div className="border-r border-slate-200 pr-2">
-              <span className="text-[10px] text-slate-500 block">Status Server</span>
-              <span className="font-bold text-slate-900">
-                {kpiStats.onlineCount} Normal / {kpiStats.warningCount} Warn / {kpiStats.offlineCount} Down
-              </span>
-            </div>
-            <div className="border-r border-slate-200 pr-2">
-              <span className="text-[10px] text-slate-500 block">Rata-rata CPU</span>
-              <span className="font-bold text-blue-600">Terpakai: {kpiStats.avgCpuUsed}%</span>
-              <span className="text-[10px] text-emerald-600 block">Free: {kpiStats.avgCpuFree}%</span>
-            </div>
-            <div className="border-r border-slate-200 pr-2">
-              <span className="text-[10px] text-slate-500 block">Rata-rata RAM</span>
-              <span className="font-bold text-indigo-600">Terpakai: {kpiStats.avgRamUsed}%</span>
-              <span className="text-[10px] text-emerald-600 block">Free: {kpiStats.avgRamFree}%</span>
-            </div>
-            <div>
-              <span className="text-[10px] text-slate-500 block">Rata-rata Harddrive</span>
-              <span className="font-bold text-amber-600">Terpakai: {kpiStats.avgDiskUsed}%</span>
-              <span className="text-[10px] text-emerald-600 block">Free: {kpiStats.avgDiskFree}%</span>
-            </div>
-          </div>
-        </div>
-
-        {/* Tables per Cluster in Print Layout */}
-        <div className="space-y-6">
-          {Object.keys(groupedServers).map((groupName) => {
-            const groupList = groupedServers[groupName];
-            const gCount = groupList.length;
-            const gCpu = Math.round((groupList.reduce((acc, s) => acc + getResourceValues(s).cpuUsed, 0) / gCount) * 10) / 10;
-            const gRam = Math.round((groupList.reduce((acc, s) => acc + getResourceValues(s).ramUsedPercent, 0) / gCount) * 10) / 10;
-            const gDisk = Math.round((groupList.reduce((acc, s) => acc + getResourceValues(s).diskUsedPercent, 0) / gCount) * 10) / 10;
-
-            return (
-              <div key={groupName} className="print-avoid-break space-y-2">
-                <div className="flex justify-between items-end border-b border-slate-400 pb-1">
-                  <h3 className="font-black text-slate-900 text-sm uppercase tracking-wide">
-                    {groupName} ({gCount} Server)
-                  </h3>
-                  <div className="text-[11px] font-mono text-slate-700 space-x-3">
-                    <span>CPU Avg: <strong>{gCpu}%</strong></span>
-                    <span>RAM Avg: <strong>{gRam}%</strong></span>
-                    <span>Disk Avg: <strong>{gDisk}%</strong></span>
-                  </div>
-                </div>
-
-                <table className="w-full text-xs text-left border-collapse border border-slate-300">
-                  <thead>
-                    <tr className="bg-slate-100 text-slate-800 font-bold border-b border-slate-300">
-                      <th className="py-2 px-2 border border-slate-300">{isId ? "Nama Server Node" : "Server Node"}</th>
-                      <th className="py-2 px-2 border border-slate-300">IP Address</th>
-                      <th className="py-2 px-2 text-center border border-slate-300">Status</th>
-                      <th className="py-2 px-2 text-center border border-slate-300">CPU Terpakai</th>
-                      <th className="py-2 px-2 text-center border border-slate-300">CPU Bebas</th>
-                      <th className="py-2 px-2 text-center border border-slate-300">RAM Terpakai</th>
-                      <th className="py-2 px-2 text-center border border-slate-300">RAM Bebas</th>
-                      <th className="py-2 px-2 text-center border border-slate-300">Harddrive Terpakai</th>
-                      <th className="py-2 px-2 text-center border border-slate-300">Harddrive Bebas</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-300 font-mono text-[11px]">
-                    {groupList.map((s, idx) => {
-                      const res = getResourceValues(s);
-                      return (
-                        <tr key={idx} className="border-b border-slate-300">
-                          <td className="py-1.5 px-2 font-bold text-slate-900 border border-slate-300 font-sans">
-                            {s.name}
-                          </td>
-                          <td className="py-1.5 px-2 border border-slate-300">{s.ip}</td>
-                          <td className="py-1.5 px-2 text-center border border-slate-300 font-bold">
-                            {s.status.toUpperCase()}
-                          </td>
-                          <td className="py-1.5 px-2 text-center border border-slate-300 font-bold text-slate-900">
-                            {res.cpuUsed}%
-                          </td>
-                          <td className="py-1.5 px-2 text-center border border-slate-300 text-emerald-700 font-bold">
-                            {res.cpuFree}%
-                          </td>
-                          <td className="py-1.5 px-2 text-center border border-slate-300 font-bold text-slate-900">
-                            {res.ramUsedPercent}% {res.ramUsedGb !== undefined ? `(${res.ramUsedGb}GB)` : ""}
-                          </td>
-                          <td className="py-1.5 px-2 text-center border border-slate-300 text-emerald-700 font-bold">
-                            {res.ramFreePercent}% {res.ramFreeGb !== undefined ? `(${res.ramFreeGb}GB)` : ""}
-                          </td>
-                          <td className="py-1.5 px-2 text-center border border-slate-300 font-bold text-slate-900">
-                            {res.diskUsedPercent}% {res.diskUsedGb !== undefined ? `(${res.diskUsedGb}GB)` : ""}
-                          </td>
-                          <td className="py-1.5 px-2 text-center border border-slate-300 text-emerald-700 font-bold">
-                            {res.diskFreePercent}% {res.diskFreeGb !== undefined ? `(${res.diskFreeGb}GB)` : ""}
-                          </td>
-                        </tr>
-                      );
+      {typeof document !== "undefined" &&
+        createPortal(
+          <div
+            id="resource-report-print-document"
+            className="print-only print-report-container bg-white text-slate-900 p-8 space-y-6 w-full"
+          >
+            {/* Document Header */}
+            <div className="border-b-2 border-slate-900 pb-5 flex justify-between items-start">
+              <div>
+                <h1 className="text-2xl font-black uppercase tracking-tight text-slate-900">
+                  {isId ? "Laporan Pemantauan Kapasitas Resource Server" : "Server Resource Capacity Monitoring Report"}
+                </h1>
+                <p className="text-xs text-slate-600 mt-1 font-mono">
+                  ServerGuard Suite Enterprise • CPU, RAM, & Harddrive Utilization Telemetry
+                </p>
+                <div className="mt-3 text-xs text-slate-700 space-y-0.5">
+                  <p>
+                    <span className="font-semibold">{isId ? "Lingkup Kluster:" : "Cluster Scope:"}</span>{" "}
+                    <span className="font-bold text-slate-900">
+                      {selectedGroup === "all" ? (isId ? "Semua Kluster Server" : "All Server Clusters") : selectedGroup}
+                    </span>
+                  </p>
+                  <p>
+                    <span className="font-semibold">{isId ? "Filter Server:" : "Server Filter:"}</span>{" "}
+                    <span className="font-bold text-slate-900">
+                      {selectedServerId === "all" ? (isId ? "Semua Server Node" : "All Server Nodes") : servers.find(s => s.id === selectedServerId)?.name || selectedServerId}
+                    </span>
+                  </p>
+                  <p>
+                    <span className="font-semibold">{isId ? "Tanggal & Waktu Cetak:" : "Print Date & Time:"}</span>{" "}
+                    {new Date().toLocaleDateString(isId ? "id-ID" : "en-US", {
+                      weekday: "long",
+                      year: "numeric",
+                      month: "long",
+                      day: "numeric"
                     })}
-                  </tbody>
-                </table>
+                  </p>
+                </div>
               </div>
-            );
-          })}
-        </div>
 
-        {/* Signature & Approval Block */}
-        <div className="print-avoid-break pt-8 border-t border-slate-300 grid grid-cols-2 gap-8 text-xs font-sans text-slate-700">
-          <div>
-            <p className="font-bold text-slate-900">{isId ? "Dibuat Oleh:" : "Prepared By:"}</p>
-            <div className="mt-14 border-t border-slate-400 pt-1 w-48">
-              <p className="font-semibold">{isId ? "Administrator Sistem" : "System Administrator"}</p>
-              <p className="text-[10px] text-slate-500 font-mono">Date: ____________________</p>
+              <div className="text-right font-mono shrink-0">
+                <div className="text-2xl font-black text-blue-600">{kpiStats.total} Nodes</div>
+                <p className="text-[10px] text-slate-500 font-semibold uppercase tracking-wider">
+                  {isId ? "Total Server Terpantau" : "Total Monitored Nodes"}
+                </p>
+              </div>
             </div>
-          </div>
-          <div className="text-right flex flex-col items-end">
-            <p className="font-bold text-slate-900">{isId ? "Disetujui Oleh:" : "Approved By:"}</p>
-            <div className="mt-14 border-t border-slate-400 pt-1 w-48 text-left">
-              <p className="font-semibold">{isId ? "IT Infrastructure Lead" : "IT Infrastructure Lead"}</p>
-              <p className="text-[10px] text-slate-500 font-mono">Date: ____________________</p>
+
+            {/* Executive Summary Stats Table */}
+            <div className="print-avoid-break bg-slate-50 p-4 rounded-xl border border-slate-300">
+              <h4 className="text-xs font-bold text-slate-800 uppercase tracking-wide mb-2">
+                {isId ? "Ringkasan Rata-rata Kapasitas Keseluruhan" : "Overall Average Capacity Summary"}
+              </h4>
+              <div className="grid grid-cols-4 gap-4 text-xs font-mono">
+                <div className="border-r border-slate-200 pr-2">
+                  <span className="text-[10px] text-slate-500 block">Status Server</span>
+                  <span className="font-bold text-slate-900">
+                    {kpiStats.onlineCount} Normal / {kpiStats.warningCount} Warn / {kpiStats.offlineCount} Down
+                  </span>
+                </div>
+                <div className="border-r border-slate-200 pr-2">
+                  <span className="text-[10px] text-slate-500 block">Rata-rata CPU</span>
+                  <span className="font-bold text-blue-600">Terpakai: {kpiStats.avgCpuUsed}%</span>
+                  <span className="text-[10px] text-emerald-600 block">Free: {kpiStats.avgCpuFree}%</span>
+                </div>
+                <div className="border-r border-slate-200 pr-2">
+                  <span className="text-[10px] text-slate-500 block">Rata-rata RAM</span>
+                  <span className="font-bold text-indigo-600">Terpakai: {kpiStats.avgRamUsed}%</span>
+                  <span className="text-[10px] text-emerald-600 block">Free: {kpiStats.avgRamFree}%</span>
+                </div>
+                <div>
+                  <span className="text-[10px] text-slate-500 block">Rata-rata Harddrive</span>
+                  <span className="font-bold text-amber-600">Terpakai: {kpiStats.avgDiskUsed}%</span>
+                  <span className="text-[10px] text-emerald-600 block">Free: {kpiStats.avgDiskFree}%</span>
+                </div>
+              </div>
             </div>
-          </div>
-        </div>
-      </div>
+
+            {/* Tables per Cluster in Print Layout */}
+            <div className="space-y-6">
+              {Object.keys(groupedServers).map((groupName) => {
+                const groupList = groupedServers[groupName];
+                const gCount = groupList.length;
+                const gCpu = Math.round((groupList.reduce((acc, s) => acc + getResourceValues(s).cpuUsed, 0) / gCount) * 10) / 10;
+                const gRam = Math.round((groupList.reduce((acc, s) => acc + getResourceValues(s).ramUsedPercent, 0) / gCount) * 10) / 10;
+                const gDisk = Math.round((groupList.reduce((acc, s) => acc + getResourceValues(s).diskUsedPercent, 0) / gCount) * 10) / 10;
+
+                return (
+                  <div key={groupName} className="print-avoid-break space-y-2">
+                    <div className="flex justify-between items-end border-b border-slate-400 pb-1">
+                      <h3 className="font-black text-slate-900 text-sm uppercase tracking-wide">
+                        {groupName} ({gCount} Server)
+                      </h3>
+                      <div className="text-[11px] font-mono text-slate-700 space-x-3">
+                        <span>CPU Avg: <strong>{gCpu}%</strong></span>
+                        <span>RAM Avg: <strong>{gRam}%</strong></span>
+                        <span>Disk Avg: <strong>{gDisk}%</strong></span>
+                      </div>
+                    </div>
+
+                    <table className="w-full text-xs text-left border-collapse border border-slate-300">
+                      <thead>
+                        <tr className="bg-slate-100 text-slate-800 font-bold border-b border-slate-300">
+                          <th className="py-2 px-2 border border-slate-300">{isId ? "Nama Server Node" : "Server Node"}</th>
+                          <th className="py-2 px-2 border border-slate-300">IP Address</th>
+                          <th className="py-2 px-2 text-center border border-slate-300">Status</th>
+                          <th className="py-2 px-2 text-center border border-slate-300">CPU Terpakai</th>
+                          <th className="py-2 px-2 text-center border border-slate-300">CPU Bebas</th>
+                          <th className="py-2 px-2 text-center border border-slate-300">RAM Terpakai</th>
+                          <th className="py-2 px-2 text-center border border-slate-300">RAM Bebas</th>
+                          <th className="py-2 px-2 text-center border border-slate-300">Harddrive Terpakai</th>
+                          <th className="py-2 px-2 text-center border border-slate-300">Harddrive Bebas</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-300 font-mono text-[11px]">
+                        {groupList.map((s, idx) => {
+                          const res = getResourceValues(s);
+                          return (
+                            <tr key={idx} className="border-b border-slate-300">
+                              <td className="py-1.5 px-2 font-bold text-slate-900 border border-slate-300 font-sans">
+                                {s.name}
+                              </td>
+                              <td className="py-1.5 px-2 border border-slate-300">{s.ip}</td>
+                              <td className="py-1.5 px-2 text-center border border-slate-300 font-bold">
+                                {s.status.toUpperCase()}
+                              </td>
+                              <td className="py-1.5 px-2 text-center border border-slate-300 font-bold text-slate-900">
+                                {res.cpuUsed}%
+                              </td>
+                              <td className="py-1.5 px-2 text-center border border-slate-300 text-emerald-700 font-bold">
+                                {res.cpuFree}%
+                              </td>
+                              <td className="py-1.5 px-2 text-center border border-slate-300 font-bold text-slate-900">
+                                {res.ramUsedPercent}% {res.ramUsedGb !== undefined ? `(${res.ramUsedGb}GB)` : ""}
+                              </td>
+                              <td className="py-1.5 px-2 text-center border border-slate-300 text-emerald-700 font-bold">
+                                {res.ramFreePercent}% {res.ramFreeGb !== undefined ? `(${res.ramFreeGb}GB)` : ""}
+                              </td>
+                              <td className="py-1.5 px-2 text-center border border-slate-300 font-bold text-slate-900">
+                                {res.diskUsedPercent}% {res.diskUsedGb !== undefined ? `(${res.diskUsedGb}GB)` : ""}
+                              </td>
+                              <td className="py-1.5 px-2 text-center border border-slate-300 text-emerald-700 font-bold">
+                                {res.diskFreePercent}% {res.diskFreeGb !== undefined ? `(${res.diskFreeGb}GB)` : ""}
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* Signature & Approval Block */}
+            <div className="print-avoid-break pt-8 border-t border-slate-300 grid grid-cols-2 gap-8 text-xs font-sans text-slate-700">
+              <div>
+                <p className="font-bold text-slate-900">{isId ? "Dibuat Oleh:" : "Prepared By:"}</p>
+                <div className="mt-14 border-t border-slate-400 pt-1 w-48">
+                  <p className="font-semibold">{isId ? "Administrator Sistem" : "System Administrator"}</p>
+                  <p className="text-[10px] text-slate-500 font-mono">Date: ____________________</p>
+                </div>
+              </div>
+              <div className="text-right flex flex-col items-end">
+                <p className="font-bold text-slate-900">{isId ? "Disetujui Oleh:" : "Approved By:"}</p>
+                <div className="mt-14 border-t border-slate-400 pt-1 w-48 text-left">
+                  <p className="font-semibold">{isId ? "IT Infrastructure Lead" : "IT Infrastructure Lead"}</p>
+                  <p className="text-[10px] text-slate-500 font-mono">Date: ____________________</p>
+                </div>
+              </div>
+            </div>
+          </div>,
+          document.body
+        )}
     </div>
   );
 };

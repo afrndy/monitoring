@@ -1470,7 +1470,8 @@ html.light .custom-scrollbar {
   }
 
   /* Dedicated print report styling */
-  .print-only {
+  .print-only,
+  #resource-report-print-document {
     display: block !important;
     position: static !important;
     width: 100% !important;
@@ -1530,7 +1531,8 @@ html.light .custom-scrollbar {
 }
 
 /* Hide print container normally */
-.print-only {
+.print-only,
+#resource-report-print-document {
   display: none;
 }
 
