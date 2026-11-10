@@ -376,20 +376,20 @@ export const ResourceReportTab: React.FC<ResourceReportTabProps> = ({
   return (
     <div id="tab-resource-report-content" className="space-y-6">
       {/* 1. Header Banner & Action Bar */}
-      <div className="bg-[#141416] p-6 rounded-3xl border border-slate-800 flex flex-col md:flex-row justify-between items-start md:items-center gap-6 shadow-xl shadow-black/20 print:hidden">
+      <div className="bg-white dark:bg-[#141416] p-5 sm:p-6 rounded-2xl sm:rounded-3xl border border-slate-200 dark:border-slate-800 flex flex-col md:flex-row justify-between items-start md:items-center gap-6 shadow-sm dark:shadow-xl dark:shadow-black/20 print:hidden transition-colors">
         <div>
           <div className="flex items-center gap-2.5">
-            <div className="p-2.5 rounded-2xl bg-indigo-500/10 border border-indigo-500/20 text-indigo-400">
+            <div className="p-2.5 rounded-2xl bg-indigo-500/10 border border-indigo-500/20 text-indigo-600 dark:text-indigo-400">
               <BarChart3 className="w-6 h-6" />
             </div>
             <div>
-              <h2 className="text-xl font-extrabold text-white tracking-tight flex items-center gap-2">
+              <h2 className="text-xl font-extrabold text-slate-900 dark:text-white tracking-tight flex items-center gap-2">
                 {isId ? "Laporan Pemantauan Resource" : "Resource Monitoring Report"}
-                <span className="text-[11px] font-mono px-2 py-0.5 rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 font-semibold">
+                <span className="text-[11px] font-mono px-2 py-0.5 rounded-full bg-indigo-500/10 text-indigo-600 dark:bg-indigo-500/20 dark:text-indigo-300 border border-indigo-500/20 dark:border-indigo-500/30 font-semibold">
                   CPU • RAM • Harddrive
                 </span>
               </h2>
-              <p className="text-xs text-slate-400 mt-1">
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
                 {isId
                   ? "Kapasitas pemakaian & ruang bebas (free) prosesor CPU, memori RAM, dan harddrive per server atau grup kluster."
                   : "Utilization and free capacity report for CPU, RAM, and harddrive storage grouped by cluster or individual server."}
@@ -404,7 +404,7 @@ export const ResourceReportTab: React.FC<ResourceReportTabProps> = ({
               type="button"
               onClick={onRefresh}
               title={isId ? "Segarkan Data" : "Refresh Data"}
-              className="bg-slate-800/80 hover:bg-slate-800 text-slate-300 hover:text-white px-3.5 py-2.5 rounded-xl flex items-center gap-2 font-medium text-xs border border-slate-700/60 cursor-pointer transition-all"
+              className="bg-slate-100 hover:bg-slate-200 dark:bg-slate-800/80 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white px-3.5 py-2.5 rounded-xl flex items-center gap-2 font-medium text-xs border border-slate-300 dark:border-slate-700/60 cursor-pointer transition-all shadow-sm"
             >
               <RefreshCw className="w-3.5 h-3.5" />
               <span>{isId ? "Segarkan" : "Refresh"}</span>
@@ -415,9 +415,9 @@ export const ResourceReportTab: React.FC<ResourceReportTabProps> = ({
             type="button"
             onClick={handleExportCsv}
             title={isId ? "Ekspor ke file spreadsheet CSV" : "Export to CSV spreadsheet"}
-            className="bg-slate-800/90 hover:bg-slate-700 text-slate-200 hover:text-white px-4 py-2.5 rounded-xl flex items-center gap-2 font-semibold text-xs border border-slate-700 cursor-pointer transition-all hover:scale-[1.02]"
+            className="bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 hover:text-slate-900 dark:text-slate-200 dark:hover:text-white px-4 py-2.5 rounded-xl flex items-center gap-2 font-semibold text-xs border border-slate-300 dark:border-slate-700 cursor-pointer transition-all shadow-sm hover:scale-[1.02]"
           >
-            <Download className="w-4 h-4 text-emerald-400" />
+            <Download className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
             <span>{isId ? "Ekspor CSV" : "Export CSV"}</span>
           </button>
 
@@ -425,10 +425,10 @@ export const ResourceReportTab: React.FC<ResourceReportTabProps> = ({
             type="button"
             onClick={handlePrint}
             title={isId ? "Cetak atau simpan ke PDF standar A4" : "Print or save as standard A4 PDF"}
-            className="bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white px-5 py-2.5 rounded-xl flex items-center gap-2 font-semibold text-xs shadow-lg shadow-indigo-500/25 cursor-pointer transition-all hover:scale-[1.02]"
+            className="btn-action-primary bg-blue-600 hover:bg-blue-500 text-white px-5 py-2.5 rounded-xl flex items-center gap-2 font-semibold text-xs shadow-md shadow-blue-500/20 cursor-pointer transition-all hover:scale-[1.02]"
           >
-            <Printer className="w-4 h-4" />
-            <span>{isId ? "Cetak Laporan / PDF" : "Print Report / PDF"}</span>
+            <Printer className="w-4 h-4 text-white" />
+            <span className="text-white">{isId ? "Cetak Laporan / PDF" : "Print Report / PDF"}</span>
           </button>
         </div>
       </div>
@@ -436,35 +436,35 @@ export const ResourceReportTab: React.FC<ResourceReportTabProps> = ({
       {/* 2. Top Executive KPI Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 print:hidden">
         {/* KPI: Monitored Servers */}
-        <div className="bg-[#141416] p-5 rounded-2xl border border-slate-800 flex flex-col justify-between shadow-lg shadow-black/20">
+        <div className="bg-white dark:bg-[#141416] p-5 rounded-2xl border border-slate-200 dark:border-slate-800 flex flex-col justify-between shadow-sm dark:shadow-lg dark:shadow-black/20 transition-colors">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider flex items-center gap-2">
-              <ServerIcon className="w-4 h-4 text-blue-400" />
+            <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider flex items-center gap-2">
+              <ServerIcon className="w-4 h-4 text-blue-600 dark:text-blue-400" />
               {isId ? "Node Server Dipantau" : "Monitored Server Nodes"}
             </span>
-            <span className="text-xs font-mono font-bold text-slate-400">
+            <span className="text-xs font-mono font-bold text-slate-500 dark:text-slate-400">
               {kpiStats.total} {isId ? "Unit" : "Total"}
             </span>
           </div>
 
           <div className="mt-3 flex items-baseline gap-2">
-            <span className="text-3xl font-black text-white font-mono">{kpiStats.total}</span>
-            <span className="text-xs text-slate-400">
+            <span className="text-3xl font-black text-slate-900 dark:text-white font-mono">{kpiStats.total}</span>
+            <span className="text-xs text-slate-500 dark:text-slate-400">
               {isId ? "server dalam lingkup laporan" : "nodes within report scope"}
             </span>
           </div>
 
-          <div className="mt-3 pt-3 border-t border-slate-800/80 flex items-center gap-2 flex-wrap text-[11px]">
-            <span className="px-2 py-0.5 rounded-md bg-emerald-500/10 text-emerald-400 font-bold border border-emerald-500/20 flex items-center gap-1">
+          <div className="mt-3 pt-3 border-t border-slate-100 dark:border-slate-800/80 flex items-center gap-2 flex-wrap text-[11px]">
+            <span className="px-2 py-0.5 rounded-md bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 font-bold border border-emerald-500/20 flex items-center gap-1">
               <CheckCircle2 className="w-3 h-3" /> {kpiStats.onlineCount} {isId ? "Normal" : "Online"}
             </span>
             {kpiStats.warningCount > 0 && (
-              <span className="px-2 py-0.5 rounded-md bg-amber-500/10 text-amber-400 font-bold border border-amber-500/20 flex items-center gap-1">
+              <span className="px-2 py-0.5 rounded-md bg-amber-500/10 text-amber-600 dark:text-amber-400 font-bold border border-amber-500/20 flex items-center gap-1">
                 <AlertTriangle className="w-3 h-3" /> {kpiStats.warningCount} {isId ? "Peringatan" : "Warn"}
               </span>
             )}
             {kpiStats.offlineCount > 0 && (
-              <span className="px-2 py-0.5 rounded-md bg-rose-500/10 text-rose-400 font-bold border border-rose-500/20 flex items-center gap-1">
+              <span className="px-2 py-0.5 rounded-md bg-rose-500/10 text-rose-600 dark:text-rose-400 font-bold border border-rose-500/20 flex items-center gap-1">
                 <XCircle className="w-3 h-3" /> {kpiStats.offlineCount} {isId ? "Mati" : "Down"}
               </span>
             )}
@@ -472,10 +472,10 @@ export const ResourceReportTab: React.FC<ResourceReportTabProps> = ({
         </div>
 
         {/* KPI: Average CPU */}
-        <div className="bg-[#141416] p-5 rounded-2xl border border-slate-800 flex flex-col justify-between shadow-lg shadow-black/20">
+        <div className="bg-white dark:bg-[#141416] p-5 rounded-2xl border border-slate-200 dark:border-slate-800 flex flex-col justify-between shadow-sm dark:shadow-lg dark:shadow-black/20 transition-colors">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider flex items-center gap-2">
-              <Cpu className="w-4 h-4 text-cyan-400" />
+            <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider flex items-center gap-2">
+              <Cpu className="w-4 h-4 text-cyan-600 dark:text-cyan-400" />
               {isId ? "Rata-rata CPU" : "Average CPU"}
             </span>
             <span className={`text-xs font-mono font-bold px-2 py-0.5 rounded ${getBadgeClass(kpiStats.avgCpuUsed)}`}>
@@ -485,17 +485,17 @@ export const ResourceReportTab: React.FC<ResourceReportTabProps> = ({
 
           <div className="mt-3 flex items-baseline justify-between">
             <div>
-              <span className="text-2xl font-black text-white font-mono">{kpiStats.avgCpuUsed}%</span>
-              <span className="text-[11px] text-slate-400 block">{isId ? "Beban Terpakai" : "Utilized"}</span>
+              <span className="text-2xl font-black text-slate-900 dark:text-white font-mono">{kpiStats.avgCpuUsed}%</span>
+              <span className="text-[11px] text-slate-500 dark:text-slate-400 block">{isId ? "Beban Terpakai" : "Utilized"}</span>
             </div>
             <div className="text-right">
-              <span className="text-2xl font-black text-emerald-400 font-mono">{kpiStats.avgCpuFree}%</span>
-              <span className="text-[11px] text-slate-400 block">{isId ? "Kapasitas Bebas (Free)" : "Free (Idle)"}</span>
+              <span className="text-2xl font-black text-emerald-600 dark:text-emerald-400 font-mono">{kpiStats.avgCpuFree}%</span>
+              <span className="text-[11px] text-slate-500 dark:text-slate-400 block">{isId ? "Kapasitas Bebas (Free)" : "Free (Idle)"}</span>
             </div>
           </div>
 
           <div className="mt-3 pt-2">
-            <div className="w-full bg-slate-800 h-2.5 rounded-full overflow-hidden flex">
+            <div className="w-full bg-slate-200 dark:bg-slate-800 h-2.5 rounded-full overflow-hidden flex">
               <div
                 className={`h-full transition-all duration-500 ${kpiStats.avgCpuUsed > 80 ? "bg-rose-500" : kpiStats.avgCpuUsed > 60 ? "bg-amber-500" : "bg-cyan-500"}`}
                 style={{ width: `${kpiStats.avgCpuUsed}%` }}
@@ -507,7 +507,7 @@ export const ResourceReportTab: React.FC<ResourceReportTabProps> = ({
                 title={`Free: ${kpiStats.avgCpuFree}%`}
               />
             </div>
-            <div className="flex justify-between text-[10px] text-slate-500 mt-1 font-mono">
+            <div className="flex justify-between text-[10px] text-slate-500 dark:text-slate-400 mt-1 font-mono">
               <span>● {isId ? "Terpakai" : "Used"}</span>
               <span>● {isId ? "Bebas" : "Free"}</span>
             </div>
@@ -515,10 +515,10 @@ export const ResourceReportTab: React.FC<ResourceReportTabProps> = ({
         </div>
 
         {/* KPI: Average RAM */}
-        <div className="bg-[#141416] p-5 rounded-2xl border border-slate-800 flex flex-col justify-between shadow-lg shadow-black/20">
+        <div className="bg-white dark:bg-[#141416] p-5 rounded-2xl border border-slate-200 dark:border-slate-800 flex flex-col justify-between shadow-sm dark:shadow-lg dark:shadow-black/20 transition-colors">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider flex items-center gap-2">
-              <Activity className="w-4 h-4 text-violet-400" />
+            <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider flex items-center gap-2">
+              <Activity className="w-4 h-4 text-violet-600 dark:text-violet-400" />
               {isId ? "Rata-rata RAM" : "Average RAM"}
             </span>
             <span className={`text-xs font-mono font-bold px-2 py-0.5 rounded ${getBadgeClass(kpiStats.avgRamUsed)}`}>
@@ -528,17 +528,17 @@ export const ResourceReportTab: React.FC<ResourceReportTabProps> = ({
 
           <div className="mt-3 flex items-baseline justify-between">
             <div>
-              <span className="text-2xl font-black text-white font-mono">{kpiStats.avgRamUsed}%</span>
-              <span className="text-[11px] text-slate-400 block">{isId ? "Memori Terpakai" : "RAM Used"}</span>
+              <span className="text-2xl font-black text-slate-900 dark:text-white font-mono">{kpiStats.avgRamUsed}%</span>
+              <span className="text-[11px] text-slate-500 dark:text-slate-400 block">{isId ? "Memori Terpakai" : "RAM Used"}</span>
             </div>
             <div className="text-right">
-              <span className="text-2xl font-black text-emerald-400 font-mono">{kpiStats.avgRamFree}%</span>
-              <span className="text-[11px] text-slate-400 block">{isId ? "Memori Bebas (Free)" : "RAM Free"}</span>
+              <span className="text-2xl font-black text-emerald-600 dark:text-emerald-400 font-mono">{kpiStats.avgRamFree}%</span>
+              <span className="text-[11px] text-slate-500 dark:text-slate-400 block">{isId ? "Memori Bebas (Free)" : "RAM Free"}</span>
             </div>
           </div>
 
           <div className="mt-3 pt-2">
-            <div className="w-full bg-slate-800 h-2.5 rounded-full overflow-hidden flex">
+            <div className="w-full bg-slate-200 dark:bg-slate-800 h-2.5 rounded-full overflow-hidden flex">
               <div
                 className={`h-full transition-all duration-500 ${kpiStats.avgRamUsed > 80 ? "bg-rose-500" : kpiStats.avgRamUsed > 60 ? "bg-amber-500" : "bg-violet-500"}`}
                 style={{ width: `${kpiStats.avgRamUsed}%` }}
@@ -550,7 +550,7 @@ export const ResourceReportTab: React.FC<ResourceReportTabProps> = ({
                 title={`Free: ${kpiStats.avgRamFree}%`}
               />
             </div>
-            <div className="flex justify-between text-[10px] text-slate-500 mt-1 font-mono">
+            <div className="flex justify-between text-[10px] text-slate-500 dark:text-slate-400 mt-1 font-mono">
               <span>● {isId ? "Terpakai" : "Used"}</span>
               <span>● {isId ? "Bebas" : "Free"}</span>
             </div>
@@ -558,10 +558,10 @@ export const ResourceReportTab: React.FC<ResourceReportTabProps> = ({
         </div>
 
         {/* KPI: Average Harddrive */}
-        <div className="bg-[#141416] p-5 rounded-2xl border border-slate-800 flex flex-col justify-between shadow-lg shadow-black/20">
+        <div className="bg-white dark:bg-[#141416] p-5 rounded-2xl border border-slate-200 dark:border-slate-800 flex flex-col justify-between shadow-sm dark:shadow-lg dark:shadow-black/20 transition-colors">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider flex items-center gap-2">
-              <HardDrive className="w-4 h-4 text-amber-400" />
+            <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider flex items-center gap-2">
+              <HardDrive className="w-4 h-4 text-amber-600 dark:text-amber-400" />
               {isId ? "Rata-rata Harddrive" : "Average Harddrive"}
             </span>
             <span className={`text-xs font-mono font-bold px-2 py-0.5 rounded ${getBadgeClass(kpiStats.avgDiskUsed)}`}>
@@ -571,17 +571,17 @@ export const ResourceReportTab: React.FC<ResourceReportTabProps> = ({
 
           <div className="mt-3 flex items-baseline justify-between">
             <div>
-              <span className="text-2xl font-black text-white font-mono">{kpiStats.avgDiskUsed}%</span>
-              <span className="text-[11px] text-slate-400 block">{isId ? "Storage Terpakai" : "Disk Used"}</span>
+              <span className="text-2xl font-black text-slate-900 dark:text-white font-mono">{kpiStats.avgDiskUsed}%</span>
+              <span className="text-[11px] text-slate-500 dark:text-slate-400 block">{isId ? "Storage Terpakai" : "Disk Used"}</span>
             </div>
             <div className="text-right">
-              <span className="text-2xl font-black text-emerald-400 font-mono">{kpiStats.avgDiskFree}%</span>
-              <span className="text-[11px] text-slate-400 block">{isId ? "Storage Bebas (Free)" : "Disk Free"}</span>
+              <span className="text-2xl font-black text-emerald-600 dark:text-emerald-400 font-mono">{kpiStats.avgDiskFree}%</span>
+              <span className="text-[11px] text-slate-500 dark:text-slate-400 block">{isId ? "Storage Bebas (Free)" : "Disk Free"}</span>
             </div>
           </div>
 
           <div className="mt-3 pt-2">
-            <div className="w-full bg-slate-800 h-2.5 rounded-full overflow-hidden flex">
+            <div className="w-full bg-slate-200 dark:bg-slate-800 h-2.5 rounded-full overflow-hidden flex">
               <div
                 className={`h-full transition-all duration-500 ${kpiStats.avgDiskUsed > 80 ? "bg-rose-500" : kpiStats.avgDiskUsed > 60 ? "bg-amber-500" : "bg-amber-500"}`}
                 style={{ width: `${kpiStats.avgDiskUsed}%` }}
@@ -593,7 +593,7 @@ export const ResourceReportTab: React.FC<ResourceReportTabProps> = ({
                 title={`Free: ${kpiStats.avgDiskFree}%`}
               />
             </div>
-            <div className="flex justify-between text-[10px] text-slate-500 mt-1 font-mono">
+            <div className="flex justify-between text-[10px] text-slate-500 dark:text-slate-400 mt-1 font-mono">
               <span>● {isId ? "Terpakai" : "Used"}</span>
               <span>● {isId ? "Bebas" : "Free"}</span>
             </div>
@@ -602,23 +602,23 @@ export const ResourceReportTab: React.FC<ResourceReportTabProps> = ({
       </div>
 
       {/* 3. Interactive Filter & Settings Card */}
-      <div className="bg-[#141416] p-6 rounded-3xl border border-slate-800 space-y-4 shadow-lg shadow-black/20 print:hidden">
-        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 pb-3 border-b border-slate-800/80">
+      <div className="bg-white dark:bg-[#141416] p-5 sm:p-6 rounded-2xl sm:rounded-3xl border border-slate-200 dark:border-slate-800 space-y-4 shadow-sm dark:shadow-lg dark:shadow-black/20 print:hidden transition-colors">
+        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 pb-3 border-b border-slate-100 dark:border-slate-800/80">
           <div className="flex items-center gap-2">
-            <SlidersHorizontal className="w-4 h-4 text-indigo-400" />
-            <h3 className="text-sm font-bold text-white">
+            <SlidersHorizontal className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
+            <h3 className="text-sm font-bold text-slate-900 dark:text-white">
               {isId ? "Opsi Filter & Pengelompokan Resource" : "Resource Filter & Grouping Options"}
             </h3>
           </div>
 
           {/* Mode Switcher: Berdasarkan Grup vs Berdasarkan Server */}
-          <div className="flex items-center gap-1 bg-[#1e1e21] p-1 rounded-xl border border-slate-800">
+          <div className="flex items-center gap-1 bg-slate-100 dark:bg-[#1e1e21] p-1 rounded-xl border border-slate-200 dark:border-slate-800">
             <button
               type="button"
               onClick={() => setViewMode("by_group")}
               className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer transition-all ${viewMode === "by_group"
                   ? "bg-indigo-600 text-white shadow-md shadow-indigo-600/30"
-                  : "text-slate-400 hover:text-white"
+                  : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
                 }`}
             >
               <Layers className="w-3.5 h-3.5" />
@@ -629,7 +629,7 @@ export const ResourceReportTab: React.FC<ResourceReportTabProps> = ({
               onClick={() => setViewMode("by_server")}
               className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer transition-all ${viewMode === "by_server"
                   ? "bg-indigo-600 text-white shadow-md shadow-indigo-600/30"
-                  : "text-slate-400 hover:text-white"
+                  : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
                 }`}
             >
               <ServerIcon className="w-3.5 h-3.5" />
@@ -642,8 +642,8 @@ export const ResourceReportTab: React.FC<ResourceReportTabProps> = ({
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           {/* Group Filter */}
           <div className="space-y-1.5">
-            <label className="text-xs text-slate-400 font-semibold flex items-center gap-1.5">
-              <Layers className="w-3.5 h-3.5 text-indigo-400" />
+            <label className="text-xs text-slate-600 dark:text-slate-400 font-semibold flex items-center gap-1.5">
+              <Layers className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
               {isId ? "Filter Grup Kluster" : "Cluster Group"}
             </label>
             <div className="relative">
@@ -653,7 +653,7 @@ export const ResourceReportTab: React.FC<ResourceReportTabProps> = ({
                   setSelectedGroup(e.target.value);
                   setSelectedServerId("all");
                 }}
-                className="w-full bg-[#1e1e21] text-slate-200 py-2.5 px-3 rounded-xl text-xs border border-slate-800 focus:outline-none focus:border-indigo-500 cursor-pointer appearance-none"
+                className="w-full bg-slate-50 dark:bg-[#1e1e21] text-slate-800 dark:text-slate-200 py-2.5 px-3 rounded-xl text-xs border border-slate-200 dark:border-slate-800 focus:outline-none focus:border-indigo-500 cursor-pointer appearance-none"
               >
                 <option value="all">{isId ? "Semua Grup Kluster" : "All Cluster Groups"}</option>
                 {allGroups.map((g) => (
@@ -668,15 +668,15 @@ export const ResourceReportTab: React.FC<ResourceReportTabProps> = ({
 
           {/* Individual Server Selector */}
           <div className="space-y-1.5">
-            <label className="text-xs text-slate-400 font-semibold flex items-center gap-1.5">
-              <ServerIcon className="w-3.5 h-3.5 text-indigo-400" />
+            <label className="text-xs text-slate-600 dark:text-slate-400 font-semibold flex items-center gap-1.5">
+              <ServerIcon className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
               {isId ? "Pilih Server Tertentu" : "Specific Server Node"}
             </label>
             <div className="relative">
               <select
                 value={selectedServerId}
                 onChange={(e) => setSelectedServerId(e.target.value)}
-                className="w-full bg-[#1e1e21] text-slate-200 py-2.5 px-3 rounded-xl text-xs border border-slate-800 focus:outline-none focus:border-indigo-500 cursor-pointer appearance-none truncate pr-8"
+                className="w-full bg-slate-50 dark:bg-[#1e1e21] text-slate-800 dark:text-slate-200 py-2.5 px-3 rounded-xl text-xs border border-slate-200 dark:border-slate-800 focus:outline-none focus:border-indigo-500 cursor-pointer appearance-none truncate pr-8"
               >
                 <option value="all">{isId ? "Semua Server (Tampilkan Semua)" : "All Servers"}</option>
                 {servers
@@ -693,8 +693,8 @@ export const ResourceReportTab: React.FC<ResourceReportTabProps> = ({
 
           {/* Search Query */}
           <div className="space-y-1.5">
-            <label className="text-xs text-slate-400 font-semibold flex items-center gap-1.5">
-              <Search className="w-3.5 h-3.5 text-indigo-400" />
+            <label className="text-xs text-slate-600 dark:text-slate-400 font-semibold flex items-center gap-1.5">
+              <Search className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
               {isId ? "Cari Nama / IP / OS" : "Search Name / IP / OS"}
             </label>
             <div className="relative">
@@ -703,13 +703,13 @@ export const ResourceReportTab: React.FC<ResourceReportTabProps> = ({
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder={isId ? "Ketik nama server atau IP..." : "Search server name or IP..."}
-                className="w-full bg-[#1e1e21] text-slate-200 py-2.5 pl-3 pr-8 rounded-xl text-xs border border-slate-800 focus:outline-none focus:border-indigo-500"
+                className="w-full bg-slate-50 dark:bg-[#1e1e21] text-slate-800 dark:text-slate-200 py-2.5 pl-3 pr-8 rounded-xl text-xs border border-slate-200 dark:border-slate-800 focus:outline-none focus:border-indigo-500"
               />
               {searchQuery && (
                 <button
                   type="button"
                   onClick={() => setSearchQuery("")}
-                  className="absolute right-2.5 top-2.5 text-slate-400 hover:text-white"
+                  className="absolute right-2.5 top-2.5 text-slate-400 hover:text-slate-700 dark:hover:text-white"
                 >
                   <X className="w-3.5 h-3.5" />
                 </button>
@@ -719,15 +719,15 @@ export const ResourceReportTab: React.FC<ResourceReportTabProps> = ({
 
           {/* Resource Alert Filter */}
           <div className="space-y-1.5">
-            <label className="text-xs text-slate-400 font-semibold flex items-center gap-1.5">
-              <AlertTriangle className="w-3.5 h-3.5 text-amber-400" />
+            <label className="text-xs text-slate-600 dark:text-slate-400 font-semibold flex items-center gap-1.5">
+              <AlertTriangle className="w-3.5 h-3.5 text-amber-500 dark:text-amber-400" />
               {isId ? "Ambang Beban Tinggi" : "Load Threshold"}
             </label>
             <div className="relative">
               <select
                 value={resourceAlertFilter}
                 onChange={(e) => setResourceAlertFilter(e.target.value as any)}
-                className="w-full bg-[#1e1e21] text-slate-200 py-2.5 px-3 rounded-xl text-xs border border-slate-800 focus:outline-none focus:border-indigo-500 cursor-pointer appearance-none"
+                className="w-full bg-slate-50 dark:bg-[#1e1e21] text-slate-800 dark:text-slate-200 py-2.5 px-3 rounded-xl text-xs border border-slate-200 dark:border-slate-800 focus:outline-none focus:border-indigo-500 cursor-pointer appearance-none"
               >
                 <option value="all">{isId ? "Semua Utilisasi Beban" : "All Utilization Levels"}</option>
                 <option value="any_high">{isId ? "Beban Tinggi (CPU/RAM/Disk ≥ 80%)" : "High Load (Any ≥ 80%)"}</option>
@@ -749,7 +749,7 @@ export const ResourceReportTab: React.FC<ResourceReportTabProps> = ({
               onClick={() => setStatusFilter("all")}
               className={`px-2.5 py-1 rounded-lg font-medium transition-all cursor-pointer ${statusFilter === "all"
                   ? "bg-indigo-600 text-white font-bold"
-                  : "bg-slate-800/80 text-slate-300 hover:bg-slate-700"
+                  : "bg-slate-100 hover:bg-slate-200 dark:bg-slate-800/80 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700/60"
                 }`}
             >
               {isId ? "Semua" : "All"} ({servers.length})
@@ -759,7 +759,7 @@ export const ResourceReportTab: React.FC<ResourceReportTabProps> = ({
               onClick={() => setStatusFilter("online")}
               className={`px-2.5 py-1 rounded-lg font-medium transition-all cursor-pointer ${statusFilter === "online"
                   ? "bg-emerald-600 text-white font-bold"
-                  : "bg-slate-800/80 text-slate-300 hover:bg-slate-700"
+                  : "bg-slate-100 hover:bg-slate-200 dark:bg-slate-800/80 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700/60"
                 }`}
             >
               {isId ? "Normal" : "Online"} ({servers.filter((s) => s.status === "online").length})
@@ -769,7 +769,7 @@ export const ResourceReportTab: React.FC<ResourceReportTabProps> = ({
               onClick={() => setStatusFilter("warning")}
               className={`px-2.5 py-1 rounded-lg font-medium transition-all cursor-pointer ${statusFilter === "warning"
                   ? "bg-amber-600 text-white font-bold"
-                  : "bg-slate-800/80 text-slate-300 hover:bg-slate-700"
+                  : "bg-slate-100 hover:bg-slate-200 dark:bg-slate-800/80 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700/60"
                 }`}
             >
               {isId ? "Peringatan" : "Warning"} ({servers.filter((s) => s.status === "warning").length})
@@ -779,18 +779,18 @@ export const ResourceReportTab: React.FC<ResourceReportTabProps> = ({
               onClick={() => setStatusFilter("offline")}
               className={`px-2.5 py-1 rounded-lg font-medium transition-all cursor-pointer ${statusFilter === "offline"
                   ? "bg-rose-600 text-white font-bold"
-                  : "bg-slate-800/80 text-slate-300 hover:bg-slate-700"
+                  : "bg-slate-100 hover:bg-slate-200 dark:bg-slate-800/80 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700/60"
                 }`}
             >
               {isId ? "Mati" : "Offline"} ({servers.filter((s) => s.status === "offline").length})
             </button>
           </div>
 
-          <div className="text-[11px] text-slate-400 font-mono">
+          <div className="text-[11px] text-slate-500 dark:text-slate-400 font-mono">
             {isId ? "Menampilkan" : "Showing"}{" "}
-            <span className="font-bold text-white">{filteredServers.length}</span>{" "}
+            <span className="font-bold text-slate-900 dark:text-white">{filteredServers.length}</span>{" "}
             {isId ? "dari total" : "of"}{" "}
-            <span className="font-bold text-slate-300">{servers.length}</span> server
+            <span className="font-bold text-slate-700 dark:text-slate-300">{servers.length}</span> server
           </div>
         </div>
       </div>
@@ -798,12 +798,12 @@ export const ResourceReportTab: React.FC<ResourceReportTabProps> = ({
       {/* 4. MAIN CONTENT VIEW (Interactive Screen Layout) */}
       <div className="space-y-6 print:hidden">
         {filteredServers.length === 0 ? (
-          <div className="bg-[#141416] p-12 rounded-3xl border border-slate-800 text-center space-y-3">
-            <ServerIcon className="w-12 h-12 text-slate-600 mx-auto" />
-            <h4 className="text-base font-bold text-white">
+          <div className="bg-white dark:bg-[#141416] p-12 rounded-3xl border border-slate-200 dark:border-slate-800 text-center space-y-3 shadow-sm">
+            <ServerIcon className="w-12 h-12 text-slate-400 dark:text-slate-600 mx-auto" />
+            <h4 className="text-base font-bold text-slate-900 dark:text-white">
               {isId ? "Tidak Ada Server yang Cocok" : "No Servers Matched Your Criteria"}
             </h4>
-            <p className="text-xs text-slate-400 max-w-md mx-auto">
+            <p className="text-xs text-slate-500 dark:text-slate-400 max-w-md mx-auto">
               {isId
                 ? "Silakan ubah filter grup, kata kunci pencarian, atau ambang batas utilisasi untuk menampilkan data resource."
                 : "Try clearing search filters or selecting another group to view server resource telemetry."}
@@ -828,61 +828,61 @@ export const ResourceReportTab: React.FC<ResourceReportTabProps> = ({
               const gDiskFree = Math.max(0, Math.round((100 - gDisk) * 10) / 10);
 
               return (
-                <div key={groupName} className="bg-[#141416] rounded-3xl border border-slate-800 overflow-hidden shadow-xl shadow-black/20">
+                <div key={groupName} className="bg-white dark:bg-[#141416] rounded-2xl sm:rounded-3xl border border-slate-200 dark:border-slate-800 overflow-hidden shadow-sm dark:shadow-xl dark:shadow-black/20 transition-colors">
                   {/* Group Header Banner with Cluster Aggregation */}
-                  <div className="p-5 bg-gradient-to-r from-slate-900/90 via-[#18181b] to-slate-900/90 border-b border-slate-800/80 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+                  <div className="p-4 sm:p-5 bg-slate-100 dark:bg-gradient-to-r dark:from-slate-900/90 dark:via-[#18181b] dark:to-slate-900/90 border-b border-slate-200 dark:border-slate-800/80 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
                     <div className="flex items-center gap-3">
-                      <div className="w-10 h-10 rounded-2xl bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-center text-indigo-400">
+                      <div className="w-10 h-10 rounded-2xl bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-center text-indigo-600 dark:text-indigo-400 shrink-0">
                         <Layers className="w-5 h-5" />
                       </div>
                       <div>
                         <div className="flex items-center gap-2">
-                          <h3 className="font-extrabold text-white text-base tracking-wide uppercase">{groupName}</h3>
-                          <span className="text-xs px-2.5 py-0.5 rounded-full bg-slate-800 text-slate-300 font-mono font-semibold">
+                          <h3 className="font-extrabold text-slate-900 dark:text-white text-base tracking-wide uppercase">{groupName}</h3>
+                          <span className="text-xs px-2.5 py-0.5 rounded-full bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-mono font-semibold">
                             {groupCount} {isId ? "Node Server" : "Nodes"}
                           </span>
                         </div>
-                        <p className="text-[11px] text-slate-400">
+                        <p className="text-[11px] text-slate-500 dark:text-slate-400">
                           {isId ? "Ringkasan rata-rata utilisasi & kapasitas kluster" : "Cluster aggregated utilization averages"}
                         </p>
                       </div>
                     </div>
 
                     {/* Cluster Resource Averages summary pill */}
-                    <div className="flex items-center gap-2 sm:gap-4 flex-wrap bg-[#141416]/80 px-4 py-2 rounded-2xl border border-slate-800 font-mono text-xs">
+                    <div className="flex items-center gap-2 sm:gap-4 flex-wrap bg-white dark:bg-[#141416]/80 px-4 py-2 rounded-2xl border border-slate-200 dark:border-slate-800 font-mono text-xs shadow-sm dark:shadow-none">
                       {/* CPU Avg */}
                       <div className="flex items-center gap-2">
-                        <Cpu className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
+                        <Cpu className="w-3.5 h-3.5 text-cyan-600 dark:text-cyan-400 shrink-0" />
                         <div>
-                          <span className="text-[10px] text-slate-500 block uppercase leading-none">CPU Rata-rata</span>
-                          <span className="font-bold text-slate-200">
-                            {gCpu}% <span className="text-[10px] text-emerald-400 font-normal">({gCpuFree}% Free)</span>
+                          <span className="text-[10px] text-slate-500 dark:text-slate-400 block uppercase leading-none font-sans font-semibold">CPU Rata-rata</span>
+                          <span className="font-bold text-slate-800 dark:text-slate-200">
+                            {gCpu}% <span className="text-[10px] text-emerald-600 dark:text-emerald-400 font-normal">({gCpuFree}% Free)</span>
                           </span>
                         </div>
                       </div>
 
-                      <div className="h-6 w-px bg-slate-800" />
+                      <div className="h-6 w-px bg-slate-200 dark:bg-slate-800" />
 
                       {/* RAM Avg */}
                       <div className="flex items-center gap-2">
-                        <Activity className="w-3.5 h-3.5 text-violet-400 shrink-0" />
+                        <Activity className="w-3.5 h-3.5 text-violet-600 dark:text-violet-400 shrink-0" />
                         <div>
-                          <span className="text-[10px] text-slate-500 block uppercase leading-none">RAM Rata-rata</span>
-                          <span className="font-bold text-slate-200">
-                            {gRam}% <span className="text-[10px] text-emerald-400 font-normal">({gRamFree}% Free)</span>
+                          <span className="text-[10px] text-slate-500 dark:text-slate-400 block uppercase leading-none font-sans font-semibold">RAM Rata-rata</span>
+                          <span className="font-bold text-slate-800 dark:text-slate-200">
+                            {gRam}% <span className="text-[10px] text-emerald-600 dark:text-emerald-400 font-normal">({gRamFree}% Free)</span>
                           </span>
                         </div>
                       </div>
 
-                      <div className="h-6 w-px bg-slate-800" />
+                      <div className="h-6 w-px bg-slate-200 dark:bg-slate-800" />
 
                       {/* Harddrive Avg */}
                       <div className="flex items-center gap-2">
-                        <HardDrive className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+                        <HardDrive className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400 shrink-0" />
                         <div>
-                          <span className="text-[10px] text-slate-500 block uppercase leading-none">Harddrive Rata-rata</span>
-                          <span className="font-bold text-slate-200">
-                            {gDisk}% <span className="text-[10px] text-emerald-400 font-normal">({gDiskFree}% Free)</span>
+                          <span className="text-[10px] text-slate-500 dark:text-slate-400 block uppercase leading-none font-sans font-semibold">Harddrive Rata-rata</span>
+                          <span className="font-bold text-slate-800 dark:text-slate-200">
+                            {gDisk}% <span className="text-[10px] text-emerald-600 dark:text-emerald-400 font-normal">({gDiskFree}% Free)</span>
                           </span>
                         </div>
                       </div>
@@ -893,23 +893,23 @@ export const ResourceReportTab: React.FC<ResourceReportTabProps> = ({
                   <div className="overflow-x-auto">
                     <table className="w-full text-xs text-left">
                       <thead>
-                        <tr className="bg-slate-900/50 text-slate-400 font-bold border-b border-slate-800">
+                        <tr className="bg-slate-50 dark:bg-slate-900/50 text-slate-600 dark:text-slate-400 font-bold border-b border-slate-200 dark:border-slate-800">
                           <th className="py-3 px-4">{isId ? "Server Node & IP" : "Server Node & IP"}</th>
                           <th className="py-3 px-3 text-center">{isId ? "Status" : "Status"}</th>
                           <th className="py-3 px-4 min-w-[180px]">
-                            <div className="flex items-center gap-1.5 text-cyan-400">
+                            <div className="flex items-center gap-1.5 text-cyan-600 dark:text-cyan-400">
                               <Cpu className="w-3.5 h-3.5" />
                               <span>{isId ? "CPU (Terpakai / Bebas)" : "CPU (Used / Free)"}</span>
                             </div>
                           </th>
                           <th className="py-3 px-4 min-w-[200px]">
-                            <div className="flex items-center gap-1.5 text-violet-400">
+                            <div className="flex items-center gap-1.5 text-violet-600 dark:text-violet-400">
                               <Activity className="w-3.5 h-3.5" />
                               <span>{isId ? "RAM (Terpakai / Bebas)" : "RAM (Used / Free)"}</span>
                             </div>
                           </th>
                           <th className="py-3 px-4 min-w-[200px]">
-                            <div className="flex items-center gap-1.5 text-amber-400">
+                            <div className="flex items-center gap-1.5 text-amber-600 dark:text-amber-400">
                               <HardDrive className="w-3.5 h-3.5" />
                               <span>{isId ? "Harddrive (Terpakai / Bebas)" : "Harddrive (Used / Free)"}</span>
                             </div>
@@ -917,24 +917,24 @@ export const ResourceReportTab: React.FC<ResourceReportTabProps> = ({
                           <th className="py-3 px-4 text-right">{isId ? "Latensi" : "Latency"}</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-slate-800/60">
+                      <tbody className="divide-y divide-slate-100 dark:divide-slate-800/60">
                         {groupList.map((s) => {
                           const res = getResourceValues(s);
                           return (
-                            <tr key={s.id} className="hover:bg-slate-800/30 transition-colors">
+                            <tr key={s.id} className="hover:bg-slate-50/80 dark:hover:bg-slate-800/30 transition-colors">
                               {/* Server & IP */}
                               <td className="py-3 px-4">
-                                <div className="font-bold text-white flex items-center gap-2">
+                                <div className="font-bold text-slate-900 dark:text-white flex items-center gap-2">
                                   <span>{s.name}</span>
                                   {s.operatingSystem && (
-                                    <span className="text-[10px] px-1.5 py-0.5 rounded bg-slate-800 text-slate-400 font-mono">
+                                    <span className="text-[10px] px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 font-mono border border-slate-200 dark:border-slate-700">
                                       {s.operatingSystem}
                                     </span>
                                   )}
                                 </div>
-                                <div className="text-[11px] font-mono text-slate-400 mt-0.5 flex items-center gap-2">
+                                <div className="text-[11px] font-mono text-slate-500 dark:text-slate-400 mt-0.5 flex items-center gap-2">
                                   <span>{s.ip}</span>
-                                  <span className="text-[10px] text-slate-500 uppercase">({s.monitoringType})</span>
+                                  <span className="text-[10px] text-slate-400 dark:text-slate-500 uppercase">({s.monitoringType})</span>
                                 </div>
                               </td>
 
@@ -942,18 +942,18 @@ export const ResourceReportTab: React.FC<ResourceReportTabProps> = ({
                               <td className="py-3 px-3 text-center">
                                 <span
                                   className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold ${s.status === "online"
-                                      ? "bg-emerald-500/10 text-emerald-400 border border-emerald-500/20"
+                                      ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20"
                                       : s.status === "warning"
-                                        ? "bg-amber-500/10 text-amber-400 border border-amber-500/20"
-                                        : "bg-rose-500/10 text-rose-400 border border-rose-500/20"
+                                        ? "bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20"
+                                        : "bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20"
                                     }`}
                                 >
                                   <span
                                     className={`w-1.5 h-1.5 rounded-full ${s.status === "online"
-                                        ? "bg-emerald-400"
+                                        ? "bg-emerald-500"
                                         : s.status === "warning"
-                                          ? "bg-amber-400"
-                                          : "bg-rose-400"
+                                          ? "bg-amber-500"
+                                          : "bg-rose-500"
                                       }`}
                                   />
                                   {s.status === "online" ? "Online" : s.status === "warning" ? "Warn" : "Down"}
@@ -964,14 +964,14 @@ export const ResourceReportTab: React.FC<ResourceReportTabProps> = ({
                               <td className="py-3 px-4">
                                 <div className="space-y-1">
                                   <div className="flex justify-between items-center text-xs font-mono">
-                                    <span className={`font-bold ${res.cpuUsed > 80 ? "text-rose-400" : res.cpuUsed > 60 ? "text-amber-400" : "text-white"}`}>
-                                      {res.cpuUsed}% <span className="text-[10px] text-slate-400 font-normal">{isId ? "Terpakai" : "Used"}</span>
+                                    <span className={`font-bold ${res.cpuUsed > 80 ? "text-rose-600 dark:text-rose-400" : res.cpuUsed > 60 ? "text-amber-600 dark:text-amber-400" : "text-slate-800 dark:text-white"}`}>
+                                      {res.cpuUsed}% <span className="text-[10px] text-slate-500 dark:text-slate-400 font-normal">{isId ? "Terpakai" : "Used"}</span>
                                     </span>
-                                    <span className="text-emerald-400 text-[11px]">
-                                      {res.cpuFree}% <span className="text-[10px] text-slate-500 font-normal">{isId ? "Bebas" : "Free"}</span>
+                                    <span className="text-emerald-600 dark:text-emerald-400 text-[11px]">
+                                      {res.cpuFree}% <span className="text-[10px] text-slate-500 dark:text-slate-400 font-normal">{isId ? "Bebas" : "Free"}</span>
                                     </span>
                                   </div>
-                                  <div className="w-full bg-slate-800 h-2 rounded-full overflow-hidden flex">
+                                  <div className="w-full bg-slate-200 dark:bg-slate-800 h-2 rounded-full overflow-hidden flex">
                                     <div
                                       className={`h-full ${res.cpuUsed > 80 ? "bg-rose-500" : res.cpuUsed > 60 ? "bg-amber-500" : "bg-cyan-500"}`}
                                       style={{ width: `${res.cpuUsed}%` }}
@@ -985,20 +985,20 @@ export const ResourceReportTab: React.FC<ResourceReportTabProps> = ({
                               <td className="py-3 px-4">
                                 <div className="space-y-1">
                                   <div className="flex justify-between items-center text-xs font-mono">
-                                    <span className={`font-bold ${res.ramUsedPercent > 80 ? "text-rose-400" : res.ramUsedPercent > 60 ? "text-amber-400" : "text-white"}`}>
+                                    <span className={`font-bold ${res.ramUsedPercent > 80 ? "text-rose-600 dark:text-rose-400" : res.ramUsedPercent > 60 ? "text-amber-600 dark:text-amber-400" : "text-slate-800 dark:text-white"}`}>
                                       {res.ramUsedPercent}%{" "}
                                       {res.ramUsedGb !== undefined && (
-                                        <span className="text-[10px] text-slate-400 font-normal">({res.ramUsedGb} GB)</span>
+                                        <span className="text-[10px] text-slate-500 dark:text-slate-400 font-normal">({res.ramUsedGb} GB)</span>
                                       )}
                                     </span>
-                                    <span className="text-emerald-400 text-[11px]">
+                                    <span className="text-emerald-600 dark:text-emerald-400 text-[11px]">
                                       {res.ramFreePercent}%{" "}
                                       {res.ramFreeGb !== undefined && (
-                                        <span className="text-[10px] text-slate-500 font-normal">({res.ramFreeGb} GB)</span>
+                                        <span className="text-[10px] text-slate-500 dark:text-slate-400 font-normal">({res.ramFreeGb} GB)</span>
                                       )}
                                     </span>
                                   </div>
-                                  <div className="w-full bg-slate-800 h-2 rounded-full overflow-hidden flex">
+                                  <div className="w-full bg-slate-200 dark:bg-slate-800 h-2 rounded-full overflow-hidden flex">
                                     <div
                                       className={`h-full ${res.ramUsedPercent > 80 ? "bg-rose-500" : res.ramUsedPercent > 60 ? "bg-amber-500" : "bg-violet-500"}`}
                                       style={{ width: `${res.ramUsedPercent}%` }}
@@ -1017,20 +1017,20 @@ export const ResourceReportTab: React.FC<ResourceReportTabProps> = ({
                               <td className="py-3 px-4">
                                 <div className="space-y-1">
                                   <div className="flex justify-between items-center text-xs font-mono">
-                                    <span className={`font-bold ${res.diskUsedPercent > 80 ? "text-rose-400" : res.diskUsedPercent > 60 ? "text-amber-400" : "text-white"}`}>
+                                    <span className={`font-bold ${res.diskUsedPercent > 80 ? "text-rose-600 dark:text-rose-400" : res.diskUsedPercent > 60 ? "text-amber-600 dark:text-amber-400" : "text-slate-800 dark:text-white"}`}>
                                       {res.diskUsedPercent}%{" "}
                                       {res.diskUsedGb !== undefined && (
-                                        <span className="text-[10px] text-slate-400 font-normal">({res.diskUsedGb} GB)</span>
+                                        <span className="text-[10px] text-slate-500 dark:text-slate-400 font-normal">({res.diskUsedGb} GB)</span>
                                       )}
                                     </span>
-                                    <span className="text-emerald-400 text-[11px]">
+                                    <span className="text-emerald-600 dark:text-emerald-400 text-[11px]">
                                       {res.diskFreePercent}%{" "}
                                       {res.diskFreeGb !== undefined && (
-                                        <span className="text-[10px] text-slate-500 font-normal">({res.diskFreeGb} GB)</span>
+                                        <span className="text-[10px] text-slate-500 dark:text-slate-400 font-normal">({res.diskFreeGb} GB)</span>
                                       )}
                                     </span>
                                   </div>
-                                  <div className="w-full bg-slate-800 h-2 rounded-full overflow-hidden flex">
+                                  <div className="w-full bg-slate-200 dark:bg-slate-800 h-2 rounded-full overflow-hidden flex">
                                     <div
                                       className={`h-full ${res.diskUsedPercent > 80 ? "bg-rose-500" : res.diskUsedPercent > 60 ? "bg-amber-500" : "bg-amber-500"}`}
                                       style={{ width: `${res.diskUsedPercent}%` }}
@@ -1046,8 +1046,8 @@ export const ResourceReportTab: React.FC<ResourceReportTabProps> = ({
                               </td>
 
                               {/* Latency / SLA */}
-                              <td className="py-3 px-4 text-right font-mono text-slate-300">
-                                <span className={s.latency > 100 ? "text-amber-400 font-bold" : "text-slate-300"}>
+                              <td className="py-3 px-4 text-right font-mono">
+                                <span className={s.latency > 100 ? "text-amber-600 dark:text-amber-400 font-bold" : "text-slate-700 dark:text-slate-300"}>
                                   {s.latency || 0} ms
                                 </span>
                               </td>
@@ -1065,15 +1065,15 @@ export const ResourceReportTab: React.FC<ResourceReportTabProps> = ({
           /* ========================================================
              VIEW MODE B: FLAT LIST SORTABLE BY SERVER
              ======================================================== */
-          <div className="bg-[#141416] rounded-3xl border border-slate-800 overflow-hidden shadow-xl shadow-black/20">
-            <div className="p-4 bg-gradient-to-r from-slate-900/90 to-[#18181b] border-b border-slate-800/80 flex justify-between items-center">
+          <div className="bg-white dark:bg-[#141416] rounded-2xl sm:rounded-3xl border border-slate-200 dark:border-slate-800 overflow-hidden shadow-sm dark:shadow-xl dark:shadow-black/20 transition-colors">
+            <div className="p-4 bg-slate-100 dark:bg-gradient-to-r dark:from-slate-900/90 dark:to-[#18181b] border-b border-slate-200 dark:border-slate-800/80 flex justify-between items-center">
               <div className="flex items-center gap-2">
-                <ServerIcon className="w-4 h-4 text-indigo-400" />
-                <h3 className="font-extrabold text-white text-sm uppercase tracking-wider">
+                <ServerIcon className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
+                <h3 className="font-extrabold text-slate-900 dark:text-white text-sm uppercase tracking-wider">
                   {isId ? "Daftar Terpadu Seluruh Server" : "Unified Server Nodes Resource Telemetry"}
                 </h3>
               </div>
-              <span className="text-xs text-slate-400 font-mono">
+              <span className="text-xs text-slate-500 dark:text-slate-400 font-mono">
                 {filteredServers.length} {isId ? "server ditemukan" : "servers listed"}
               </span>
             </div>
@@ -1081,98 +1081,98 @@ export const ResourceReportTab: React.FC<ResourceReportTabProps> = ({
             <div className="overflow-x-auto">
               <table className="w-full text-xs text-left">
                 <thead>
-                  <tr className="bg-slate-900/50 text-slate-400 font-bold border-b border-slate-800">
+                  <tr className="bg-slate-50 dark:bg-slate-900/50 text-slate-600 dark:text-slate-400 font-bold border-b border-slate-200 dark:border-slate-800">
                     <th
-                      className="py-3 px-4 cursor-pointer hover:text-white transition-colors"
+                      className="py-3 px-4 cursor-pointer hover:text-slate-900 dark:hover:text-white transition-colors"
                       onClick={() => toggleSort("name")}
                     >
                       <div className="flex items-center gap-1.5">
                         <span>{isId ? "Nama Server Node" : "Server Node"}</span>
                         {sortField === "name" && (
-                          <span className="text-indigo-400">{sortOrder === "asc" ? <ArrowUp className="w-3 h-3" /> : <ArrowDown className="w-3 h-3" />}</span>
+                          <span className="text-indigo-600 dark:text-indigo-400">{sortOrder === "asc" ? <ArrowUp className="w-3 h-3" /> : <ArrowDown className="w-3 h-3" />}</span>
                         )}
                       </div>
                     </th>
                     <th
-                      className="py-3 px-3 cursor-pointer hover:text-white transition-colors"
+                      className="py-3 px-3 cursor-pointer hover:text-slate-900 dark:hover:text-white transition-colors"
                       onClick={() => toggleSort("group")}
                     >
                       <div className="flex items-center gap-1.5">
                         <span>{isId ? "Grup Kluster" : "Cluster Group"}</span>
                         {sortField === "group" && (
-                          <span className="text-indigo-400">{sortOrder === "asc" ? <ArrowUp className="w-3 h-3" /> : <ArrowDown className="w-3 h-3" />}</span>
+                          <span className="text-indigo-600 dark:text-indigo-400">{sortOrder === "asc" ? <ArrowUp className="w-3 h-3" /> : <ArrowDown className="w-3 h-3" />}</span>
                         )}
                       </div>
                     </th>
                     <th
-                      className="py-3 px-3 text-center cursor-pointer hover:text-white transition-colors"
+                      className="py-3 px-3 text-center cursor-pointer hover:text-slate-900 dark:hover:text-white transition-colors"
                       onClick={() => toggleSort("status")}
                     >
                       <div className="flex items-center justify-center gap-1">
                         <span>Status</span>
                         {sortField === "status" && (
-                          <span className="text-indigo-400">{sortOrder === "asc" ? <ArrowUp className="w-3 h-3" /> : <ArrowDown className="w-3 h-3" />}</span>
+                          <span className="text-indigo-600 dark:text-indigo-400">{sortOrder === "asc" ? <ArrowUp className="w-3 h-3" /> : <ArrowDown className="w-3 h-3" />}</span>
                         )}
                       </div>
                     </th>
                     <th
-                      className="py-3 px-4 min-w-[190px] cursor-pointer hover:text-white transition-colors"
+                      className="py-3 px-4 min-w-[190px] cursor-pointer hover:text-slate-900 dark:hover:text-white transition-colors"
                       onClick={() => toggleSort("cpu")}
                     >
-                      <div className="flex items-center gap-1.5 text-cyan-400">
+                      <div className="flex items-center gap-1.5 text-cyan-600 dark:text-cyan-400">
                         <Cpu className="w-3.5 h-3.5" />
                         <span>{isId ? "CPU (Terpakai / Bebas)" : "CPU (Used / Free)"}</span>
                         {sortField === "cpu" && (
-                          <span className="text-indigo-400">{sortOrder === "asc" ? <ArrowUp className="w-3 h-3" /> : <ArrowDown className="w-3 h-3" />}</span>
+                          <span className="text-indigo-600 dark:text-indigo-400">{sortOrder === "asc" ? <ArrowUp className="w-3 h-3" /> : <ArrowDown className="w-3 h-3" />}</span>
                         )}
                       </div>
                     </th>
                     <th
-                      className="py-3 px-4 min-w-[200px] cursor-pointer hover:text-white transition-colors"
+                      className="py-3 px-4 min-w-[200px] cursor-pointer hover:text-slate-900 dark:hover:text-white transition-colors"
                       onClick={() => toggleSort("ram")}
                     >
-                      <div className="flex items-center gap-1.5 text-violet-400">
+                      <div className="flex items-center gap-1.5 text-violet-600 dark:text-violet-400">
                         <Activity className="w-3.5 h-3.5" />
                         <span>{isId ? "RAM (Terpakai / Bebas)" : "RAM (Used / Free)"}</span>
                         {sortField === "ram" && (
-                          <span className="text-indigo-400">{sortOrder === "asc" ? <ArrowUp className="w-3 h-3" /> : <ArrowDown className="w-3 h-3" />}</span>
+                          <span className="text-indigo-600 dark:text-indigo-400">{sortOrder === "asc" ? <ArrowUp className="w-3 h-3" /> : <ArrowDown className="w-3 h-3" />}</span>
                         )}
                       </div>
                     </th>
                     <th
-                      className="py-3 px-4 min-w-[200px] cursor-pointer hover:text-white transition-colors"
+                      className="py-3 px-4 min-w-[200px] cursor-pointer hover:text-slate-900 dark:hover:text-white transition-colors"
                       onClick={() => toggleSort("disk")}
                     >
-                      <div className="flex items-center gap-1.5 text-amber-400">
+                      <div className="flex items-center gap-1.5 text-amber-600 dark:text-amber-400">
                         <HardDrive className="w-3.5 h-3.5" />
                         <span>{isId ? "Harddrive (Terpakai / Bebas)" : "Harddrive (Used / Free)"}</span>
                         {sortField === "disk" && (
-                          <span className="text-indigo-400">{sortOrder === "asc" ? <ArrowUp className="w-3 h-3" /> : <ArrowDown className="w-3 h-3" />}</span>
+                          <span className="text-indigo-600 dark:text-indigo-400">{sortOrder === "asc" ? <ArrowUp className="w-3 h-3" /> : <ArrowDown className="w-3 h-3" />}</span>
                         )}
                       </div>
                     </th>
                     <th className="py-3 px-4 text-right">{isId ? "Latensi" : "Latency"}</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-800/60">
+                <tbody className="divide-y divide-slate-100 dark:divide-slate-800/60">
                   {filteredServers.map((s) => {
                     const res = getResourceValues(s);
                     return (
-                      <tr key={s.id} className="hover:bg-slate-800/30 transition-colors">
+                      <tr key={s.id} className="hover:bg-slate-50/80 dark:hover:bg-slate-800/30 transition-colors">
                         <td className="py-3 px-4">
-                          <div className="font-bold text-white flex items-center gap-2">
+                          <div className="font-bold text-slate-900 dark:text-white flex items-center gap-2">
                             <span>{s.name}</span>
                             {s.operatingSystem && (
-                              <span className="text-[10px] px-1.5 py-0.5 rounded bg-slate-800 text-slate-400 font-mono">
+                              <span className="text-[10px] px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 font-mono border border-slate-200 dark:border-slate-700">
                                 {s.operatingSystem}
                               </span>
                             )}
                           </div>
-                          <div className="text-[11px] font-mono text-slate-400 mt-0.5">{s.ip}</div>
+                          <div className="text-[11px] font-mono text-slate-500 dark:text-slate-400 mt-0.5">{s.ip}</div>
                         </td>
 
                         <td className="py-3 px-3">
-                          <span className="px-2.5 py-1 rounded-lg bg-slate-800 text-slate-300 font-semibold text-[11px]">
+                          <span className="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-semibold text-[11px] border border-slate-200 dark:border-slate-700">
                             {s.group || "Unassigned"}
                           </span>
                         </td>
@@ -1180,18 +1180,18 @@ export const ResourceReportTab: React.FC<ResourceReportTabProps> = ({
                         <td className="py-3 px-3 text-center">
                           <span
                             className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold ${s.status === "online"
-                                ? "bg-emerald-500/10 text-emerald-400 border border-emerald-500/20"
+                                ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20"
                                 : s.status === "warning"
-                                  ? "bg-amber-500/10 text-amber-400 border border-amber-500/20"
-                                  : "bg-rose-500/10 text-rose-400 border border-rose-500/20"
+                                  ? "bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20"
+                                  : "bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20"
                               }`}
                           >
                             <span
                               className={`w-1.5 h-1.5 rounded-full ${s.status === "online"
-                                  ? "bg-emerald-400"
+                                  ? "bg-emerald-500"
                                   : s.status === "warning"
-                                    ? "bg-amber-400"
-                                    : "bg-rose-400"
+                                    ? "bg-amber-500"
+                                    : "bg-rose-500"
                                 }`}
                             />
                             {s.status === "online" ? "Online" : s.status === "warning" ? "Warn" : "Down"}
@@ -1202,14 +1202,14 @@ export const ResourceReportTab: React.FC<ResourceReportTabProps> = ({
                         <td className="py-3 px-4">
                           <div className="space-y-1">
                             <div className="flex justify-between items-center text-xs font-mono">
-                              <span className={`font-bold ${res.cpuUsed > 80 ? "text-rose-400" : res.cpuUsed > 60 ? "text-amber-400" : "text-white"}`}>
-                                {res.cpuUsed}% <span className="text-[10px] text-slate-400 font-normal">{isId ? "Pakai" : "Used"}</span>
+                              <span className={`font-bold ${res.cpuUsed > 80 ? "text-rose-600 dark:text-rose-400" : res.cpuUsed > 60 ? "text-amber-600 dark:text-amber-400" : "text-slate-800 dark:text-white"}`}>
+                                {res.cpuUsed}% <span className="text-[10px] text-slate-500 dark:text-slate-400 font-normal">{isId ? "Pakai" : "Used"}</span>
                               </span>
-                              <span className="text-emerald-400 text-[11px]">
-                                {res.cpuFree}% <span className="text-[10px] text-slate-500 font-normal">{isId ? "Free" : "Free"}</span>
+                              <span className="text-emerald-600 dark:text-emerald-400 text-[11px]">
+                                {res.cpuFree}% <span className="text-[10px] text-slate-500 dark:text-slate-400 font-normal">{isId ? "Free" : "Free"}</span>
                               </span>
                             </div>
-                            <div className="w-full bg-slate-800 h-2 rounded-full overflow-hidden flex">
+                            <div className="w-full bg-slate-200 dark:bg-slate-800 h-2 rounded-full overflow-hidden flex">
                               <div
                                 className={`h-full ${res.cpuUsed > 80 ? "bg-rose-500" : res.cpuUsed > 60 ? "bg-amber-500" : "bg-cyan-500"}`}
                                 style={{ width: `${res.cpuUsed}%` }}
@@ -1223,20 +1223,20 @@ export const ResourceReportTab: React.FC<ResourceReportTabProps> = ({
                         <td className="py-3 px-4">
                           <div className="space-y-1">
                             <div className="flex justify-between items-center text-xs font-mono">
-                              <span className={`font-bold ${res.ramUsedPercent > 80 ? "text-rose-400" : res.ramUsedPercent > 60 ? "text-amber-400" : "text-white"}`}>
+                              <span className={`font-bold ${res.ramUsedPercent > 80 ? "text-rose-600 dark:text-rose-400" : res.ramUsedPercent > 60 ? "text-amber-600 dark:text-amber-400" : "text-slate-800 dark:text-white"}`}>
                                 {res.ramUsedPercent}%{" "}
                                 {res.ramUsedGb !== undefined && (
-                                  <span className="text-[10px] text-slate-400 font-normal">({res.ramUsedGb} GB)</span>
+                                  <span className="text-[10px] text-slate-500 dark:text-slate-400 font-normal">({res.ramUsedGb} GB)</span>
                                 )}
                               </span>
-                              <span className="text-emerald-400 text-[11px]">
+                              <span className="text-emerald-600 dark:text-emerald-400 text-[11px]">
                                 {res.ramFreePercent}%{" "}
                                 {res.ramFreeGb !== undefined && (
-                                  <span className="text-[10px] text-slate-500 font-normal">({res.ramFreeGb} GB)</span>
+                                  <span className="text-[10px] text-slate-500 dark:text-slate-400 font-normal">({res.ramFreeGb} GB)</span>
                                 )}
                               </span>
                             </div>
-                            <div className="w-full bg-slate-800 h-2 rounded-full overflow-hidden flex">
+                            <div className="w-full bg-slate-200 dark:bg-slate-800 h-2 rounded-full overflow-hidden flex">
                               <div
                                 className={`h-full ${res.ramUsedPercent > 80 ? "bg-rose-500" : res.ramUsedPercent > 60 ? "bg-amber-500" : "bg-violet-500"}`}
                                 style={{ width: `${res.ramUsedPercent}%` }}
@@ -1255,20 +1255,20 @@ export const ResourceReportTab: React.FC<ResourceReportTabProps> = ({
                         <td className="py-3 px-4">
                           <div className="space-y-1">
                             <div className="flex justify-between items-center text-xs font-mono">
-                              <span className={`font-bold ${res.diskUsedPercent > 80 ? "text-rose-400" : res.diskUsedPercent > 60 ? "text-amber-400" : "text-white"}`}>
+                              <span className={`font-bold ${res.diskUsedPercent > 80 ? "text-rose-600 dark:text-rose-400" : res.diskUsedPercent > 60 ? "text-amber-600 dark:text-amber-400" : "text-slate-800 dark:text-white"}`}>
                                 {res.diskUsedPercent}%{" "}
                                 {res.diskUsedGb !== undefined && (
-                                  <span className="text-[10px] text-slate-400 font-normal">({res.diskUsedGb} GB)</span>
+                                  <span className="text-[10px] text-slate-500 dark:text-slate-400 font-normal">({res.diskUsedGb} GB)</span>
                                 )}
                               </span>
-                              <span className="text-emerald-400 text-[11px]">
+                              <span className="text-emerald-600 dark:text-emerald-400 text-[11px]">
                                 {res.diskFreePercent}%{" "}
                                 {res.diskFreeGb !== undefined && (
-                                  <span className="text-[10px] text-slate-500 font-normal">({res.diskFreeGb} GB)</span>
+                                  <span className="text-[10px] text-slate-500 dark:text-slate-400 font-normal">({res.diskFreeGb} GB)</span>
                                 )}
                               </span>
                             </div>
-                            <div className="w-full bg-slate-800 h-2 rounded-full overflow-hidden flex">
+                            <div className="w-full bg-slate-200 dark:bg-slate-800 h-2 rounded-full overflow-hidden flex">
                               <div
                                 className={`h-full ${res.diskUsedPercent > 80 ? "bg-rose-500" : res.diskUsedPercent > 60 ? "bg-amber-500" : "bg-amber-500"}`}
                                 style={{ width: `${res.diskUsedPercent}%` }}
@@ -1284,8 +1284,10 @@ export const ResourceReportTab: React.FC<ResourceReportTabProps> = ({
                         </td>
 
                         {/* Latency */}
-                        <td className="py-3 px-4 text-right font-mono text-slate-300">
-                          {s.latency || 0} ms
+                        <td className="py-3 px-4 text-right font-mono">
+                          <span className={s.latency > 100 ? "text-amber-600 dark:text-amber-400 font-bold" : "text-slate-700 dark:text-slate-300"}>
+                            {s.latency || 0} ms
+                          </span>
                         </td>
                       </tr>
                     );

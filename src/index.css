@@ -645,6 +645,7 @@ html.light .bg-slate-900\/30,
 html.light .bg-slate-900\/20,
 html.light .bg-slate-900\/10,
 html.light .bg-slate-800,
+html.light .bg-slate-800\/90,
 html.light .bg-slate-800\/80,
 html.light .bg-slate-800\/60,
 html.light .bg-slate-800\/40,
@@ -1261,6 +1262,8 @@ html.light .node-protocol-card .bg-slate-800\/30 {
 }
 
 /* Solid Buttons in Light Mode */
+html.light .btn-action-primary,
+html.light .btn-action-primary *,
 html.light .bg-indigo-600,
 html.light .bg-indigo-500,
 html.light .bg-blue-600,
