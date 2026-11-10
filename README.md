@@ -30,6 +30,7 @@
 - **Governance & SLA Compliance**:
   - 📊 **Real-time Heatmap & SLA Calculation**: Ketersediaan server bulanan/tahunan secara otomatis.
   - 📄 **Export Laporan PDF SLA**: Pembuatan laporan ketersediaan SLA berstandar enterprise.
+  - 📈 **Laporan Resource Monitoring**: Laporan visual & tabular kapasitas CPU, memori RAM, dan Harddrive (terpakai dan free/tersedia) per server atau kluster, dilengkapi fitur ekspor CSV dan cetak PDF A4.
   - 🛡️ **SLA Exclusions**: Sistem pengajuan dan persetujuan pengecualian downtime untuk pemeliharaan terjadwal.
 - **Keamanan & Manajemen Pengguna**:
   - 👥 Role-Based Access Control (Super Admin, Admin, Operator, Viewer, Public Guest).
