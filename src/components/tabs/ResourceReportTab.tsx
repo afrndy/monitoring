@@ -23,6 +23,8 @@ import {
   Info,
   BarChart3,
   SlidersHorizontal,
+  CheckSquare,
+  Square,
   X
 } from "lucide-react";
 
@@ -43,9 +45,12 @@ export const ResourceReportTab: React.FC<ResourceReportTabProps> = ({
   const activeLang = currentLanguage || language;
   const isId = activeLang === "id";
 
-  // State filters
+  // State filters & multi-select custom servers
   const [selectedGroup, setSelectedGroup] = useState<string>("all");
-  const [selectedServerId, setSelectedServerId] = useState<string>("all");
+  const [selectedServerIds, setSelectedServerIds] = useState<string[]>([]);
+  const [isServerDropdownOpen, setIsServerDropdownOpen] = useState<boolean>(false);
+  const [serverDropdownSearch, setServerDropdownSearch] = useState<string>("");
+  const [showOnlySelected, setShowOnlySelected] = useState<boolean>(false);
   const [searchQuery, setSearchQuery] = useState<string>("");
   const [statusFilter, setStatusFilter] = useState<"all" | "online" | "warning" | "offline">("all");
   const [viewMode, setViewMode] = useState<"by_group" | "by_server">("by_group");
@@ -138,8 +143,8 @@ export const ResourceReportTab: React.FC<ResourceReportTabProps> = ({
         return false;
       }
 
-      // Single server filter
-      if (selectedServerId !== "all" && s.id !== selectedServerId) {
+      // If user toggled showOnlySelected, keep only selected servers
+      if (showOnlySelected && selectedServerIds.length > 0 && !selectedServerIds.includes(s.id)) {
         return false;
       }
 
@@ -148,7 +153,7 @@ export const ResourceReportTab: React.FC<ResourceReportTabProps> = ({
         return false;
       }
 
-      // Search query filter (name or ip or group)
+      // Search query filter (name or ip or group or OS)
       if (searchQuery.trim()) {
         const q = searchQuery.toLowerCase().trim();
         const matchName = s.name.toLowerCase().includes(q);
@@ -199,9 +204,74 @@ export const ResourceReportTab: React.FC<ResourceReportTabProps> = ({
       }
       return sortOrder === "asc" ? cmp : -cmp;
     });
-  }, [servers, selectedGroup, selectedServerId, searchQuery, statusFilter, resourceAlertFilter, sortField, sortOrder]);
+  }, [servers, selectedGroup, showOnlySelected, selectedServerIds, searchQuery, statusFilter, resourceAlertFilter, sortField, sortOrder]);
 
-  // Group servers by cluster
+  // Target servers for Export (CSV & PDF)
+  // When user selects custom servers via checkbox, only those are targeted!
+  // Otherwise all filtered servers in scope are exported.
+  const targetExportServers = useMemo(() => {
+    if (selectedServerIds.length > 0) {
+      return servers.filter((s) => selectedServerIds.includes(s.id));
+    }
+    return filteredServers;
+  }, [servers, selectedServerIds, filteredServers]);
+
+  // Servers in current cluster scope for dropdown
+  const serversInScope = useMemo(() => {
+    return servers.filter(
+      (s) => selectedGroup === "all" || s.group?.trim() === selectedGroup
+    );
+  }, [servers, selectedGroup]);
+
+  // Filtered servers inside dropdown search
+  const searchedDropdownServers = useMemo(() => {
+    if (!serverDropdownSearch.trim()) return serversInScope;
+    const q = serverDropdownSearch.toLowerCase().trim();
+    return serversInScope.filter(
+      (s) =>
+        s.name.toLowerCase().includes(q) ||
+        (s.ip || "").toLowerCase().includes(q) ||
+        (s.group || "").toLowerCase().includes(q)
+    );
+  }, [serversInScope, serverDropdownSearch]);
+
+  // Selection handler functions
+  const toggleServerSelection = (id: string) => {
+    setSelectedServerIds((prev) =>
+      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
+    );
+  };
+
+  const toggleGroupSelection = (groupServers: Server[]) => {
+    const groupIds = groupServers.map((s) => s.id);
+    const isAllSelected = groupIds.length > 0 && groupIds.every((id) => selectedServerIds.includes(id));
+    if (isAllSelected) {
+      setSelectedServerIds((prev) => prev.filter((id) => !groupIds.includes(id)));
+    } else {
+      setSelectedServerIds((prev) => Array.from(new Set([...prev, ...groupIds])));
+    }
+  };
+
+  const toggleAllFlatSelection = () => {
+    const visibleIds = filteredServers.map((s) => s.id);
+    const isAllSelected = visibleIds.length > 0 && visibleIds.every((id) => selectedServerIds.includes(id));
+    if (isAllSelected) {
+      setSelectedServerIds((prev) => prev.filter((id) => !visibleIds.includes(id)));
+    } else {
+      setSelectedServerIds((prev) => Array.from(new Set([...prev, ...visibleIds])));
+    }
+  };
+
+  const selectAllVisible = () => {
+    const visibleIds = filteredServers.map((s) => s.id);
+    setSelectedServerIds((prev) => Array.from(new Set([...prev, ...visibleIds])));
+  };
+
+  const clearSelection = () => {
+    setSelectedServerIds([]);
+  };
+
+  // Group servers by cluster for interactive view
   const groupedServers = useMemo(() => {
     const map: Record<string, Server[]> = {};
     filteredServers.forEach((s) => {
@@ -275,12 +345,83 @@ export const ResourceReportTab: React.FC<ResourceReportTabProps> = ({
     };
   }, [filteredServers]);
 
+  // Print document stats & grouping calculated strictly from targetExportServers
+  const printKpiStats = useMemo(() => {
+    const count = targetExportServers.length;
+    if (count === 0) {
+      return {
+        total: 0,
+        onlineCount: 0,
+        warningCount: 0,
+        offlineCount: 0,
+        avgCpuUsed: 0,
+        avgCpuFree: 100,
+        avgRamUsed: 0,
+        avgRamFree: 100,
+        avgDiskUsed: 0,
+        avgDiskFree: 100,
+        highLoadCount: 0
+      };
+    }
+
+    let totalCpuUsed = 0;
+    let totalRamUsed = 0;
+    let totalDiskUsed = 0;
+    let onlineCount = 0;
+    let warningCount = 0;
+    let offlineCount = 0;
+    let highLoadCount = 0;
+
+    targetExportServers.forEach((s) => {
+      if (s.status === "online") onlineCount++;
+      else if (s.status === "warning") warningCount++;
+      else offlineCount++;
+
+      const res = getResourceValues(s);
+      totalCpuUsed += res.cpuUsed;
+      totalRamUsed += res.ramUsedPercent;
+      totalDiskUsed += res.diskUsedPercent;
+      if (res.isAnyHigh) highLoadCount++;
+    });
+
+    const avgCpuUsed = Math.round((totalCpuUsed / count) * 10) / 10;
+    const avgCpuFree = Math.max(0, Math.round((100 - avgCpuUsed) * 10) / 10);
+    const avgRamUsed = Math.round((totalRamUsed / count) * 10) / 10;
+    const avgRamFree = Math.max(0, Math.round((100 - avgRamUsed) * 10) / 10);
+    const avgDiskUsed = Math.round((totalDiskUsed / count) * 10) / 10;
+    const avgDiskFree = Math.max(0, Math.round((100 - avgDiskUsed) * 10) / 10);
+
+    return {
+      total: count,
+      onlineCount,
+      warningCount,
+      offlineCount,
+      avgCpuUsed,
+      avgCpuFree,
+      avgRamUsed,
+      avgRamFree,
+      avgDiskUsed,
+      avgDiskFree,
+      highLoadCount
+    };
+  }, [targetExportServers]);
+
+  const printGroupedServers = useMemo(() => {
+    const map: Record<string, Server[]> = {};
+    targetExportServers.forEach((s) => {
+      const g = s.group ? s.group.trim() : "Unassigned";
+      if (!map[g]) map[g] = [];
+      map[g].push(s);
+    });
+    return map;
+  }, [targetExportServers]);
+
   // Trigger browser print
   const handlePrint = () => {
     const originalTitle = document.title;
     const today = new Date().toISOString().split("T")[0];
-    const groupSuffix = selectedGroup !== "all" ? `_${selectedGroup}` : "";
-    document.title = `Laporan_Resource_Monitoring_${today}${groupSuffix}`;
+    const customSuffix = selectedServerIds.length > 0 ? `_kustom_${selectedServerIds.length}_server` : (selectedGroup !== "all" ? `_${selectedGroup}` : "");
+    document.title = `Laporan_Resource_Monitoring_${today}${customSuffix}`;
     window.print();
     setTimeout(() => {
       document.title = originalTitle;
@@ -313,7 +454,7 @@ export const ResourceReportTab: React.FC<ResourceReportTabProps> = ({
       "Terakhir Diperiksa"
     ];
 
-    const rows = filteredServers.map((s, idx) => {
+    const rows = targetExportServers.map((s, idx) => {
       const res = getResourceValues(s);
       return [
         idx + 1,
@@ -344,7 +485,8 @@ export const ResourceReportTab: React.FC<ResourceReportTabProps> = ({
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
-    link.setAttribute("download", `laporan_resource_monitoring_${today}.csv`);
+    const customSuffix = selectedServerIds.length > 0 ? `_kustom_${selectedServerIds.length}_server` : (selectedGroup !== "all" ? `_${selectedGroup}` : "");
+    link.setAttribute("download", `laporan_resource_monitoring_${today}${customSuffix}.csv`);
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
@@ -418,7 +560,14 @@ export const ResourceReportTab: React.FC<ResourceReportTabProps> = ({
             className="bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 hover:text-slate-900 dark:text-slate-200 dark:hover:text-white px-4 py-2.5 rounded-xl flex items-center gap-2 font-semibold text-xs border border-slate-300 dark:border-slate-700 cursor-pointer transition-all shadow-sm hover:scale-[1.02]"
           >
             <Download className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
-            <span>{isId ? "Ekspor CSV" : "Export CSV"}</span>
+            <span>
+              {isId ? "Ekspor CSV" : "Export CSV"}
+              {selectedServerIds.length > 0 && (
+                <span className="ml-1.5 px-1.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 font-mono text-[10px] font-bold">
+                  {selectedServerIds.length}
+                </span>
+              )}
+            </span>
           </button>
 
           <button
@@ -428,7 +577,14 @@ export const ResourceReportTab: React.FC<ResourceReportTabProps> = ({
             className="btn-action-primary bg-blue-600 hover:bg-blue-500 text-white px-5 py-2.5 rounded-xl flex items-center gap-2 font-semibold text-xs shadow-md shadow-blue-500/20 cursor-pointer transition-all hover:scale-[1.02]"
           >
             <Printer className="w-4 h-4 text-white" />
-            <span className="text-white">{isId ? "Cetak Laporan / PDF" : "Print Report / PDF"}</span>
+            <span className="text-white">
+              {isId ? "Cetak Laporan / PDF" : "Print Report / PDF"}
+              {selectedServerIds.length > 0 && (
+                <span className="ml-1.5 px-1.5 py-0.5 rounded-full bg-white/30 text-white font-mono text-[10px] font-bold">
+                  {selectedServerIds.length}
+                </span>
+              )}
+            </span>
           </button>
         </div>
       </div>
@@ -649,10 +805,7 @@ export const ResourceReportTab: React.FC<ResourceReportTabProps> = ({
             <div className="relative">
               <select
                 value={selectedGroup}
-                onChange={(e) => {
-                  setSelectedGroup(e.target.value);
-                  setSelectedServerId("all");
-                }}
+                onChange={(e) => setSelectedGroup(e.target.value)}
                 className="w-full bg-slate-50 dark:bg-[#1e1e21] text-slate-800 dark:text-slate-200 py-2.5 px-3 rounded-xl text-xs border border-slate-200 dark:border-slate-800 focus:outline-none focus:border-indigo-500 cursor-pointer appearance-none"
               >
                 <option value="all">{isId ? "Semua Grup Kluster" : "All Cluster Groups"}</option>
@@ -666,28 +819,112 @@ export const ResourceReportTab: React.FC<ResourceReportTabProps> = ({
             </div>
           </div>
 
-          {/* Individual Server Selector */}
-          <div className="space-y-1.5">
-            <label className="text-xs text-slate-600 dark:text-slate-400 font-semibold flex items-center gap-1.5">
-              <ServerIcon className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
-              {isId ? "Pilih Server Tertentu" : "Specific Server Node"}
-            </label>
+          {/* Custom Server Selection (Checkbox Multi-Select Dropdown) */}
+          <div className="space-y-1.5 relative">
+            <div className="flex items-center justify-between">
+              <label className="text-xs text-slate-600 dark:text-slate-400 font-semibold flex items-center gap-1.5">
+                <CheckSquare className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
+                {isId ? "Pilih Server (Checkbox)" : "Custom Servers (Checkbox)"}
+              </label>
+              {selectedServerIds.length > 0 && (
+                <button
+                  type="button"
+                  onClick={clearSelection}
+                  className="text-[10px] text-blue-600 dark:text-blue-400 hover:underline font-semibold cursor-pointer"
+                >
+                  {isId ? "Reset" : "Reset"}
+                </button>
+              )}
+            </div>
             <div className="relative">
-              <select
-                value={selectedServerId}
-                onChange={(e) => setSelectedServerId(e.target.value)}
-                className="w-full bg-slate-50 dark:bg-[#1e1e21] text-slate-800 dark:text-slate-200 py-2.5 px-3 rounded-xl text-xs border border-slate-200 dark:border-slate-800 focus:outline-none focus:border-indigo-500 cursor-pointer appearance-none truncate pr-8"
+              <button
+                type="button"
+                onClick={() => setIsServerDropdownOpen(!isServerDropdownOpen)}
+                className="w-full bg-slate-50 dark:bg-[#1e1e21] text-slate-800 dark:text-slate-200 py-2.5 px-3 rounded-xl text-xs border border-slate-200 dark:border-slate-800 focus:outline-none focus:border-indigo-500 cursor-pointer flex items-center justify-between text-left gap-2"
               >
-                <option value="all">{isId ? "Semua Server (Tampilkan Semua)" : "All Servers"}</option>
-                {servers
-                  .filter((s) => selectedGroup === "all" || s.group?.trim() === selectedGroup)
-                  .map((s) => (
-                    <option key={s.id} value={s.id}>
-                      {s.name} ({s.ip})
-                    </option>
-                  ))}
-              </select>
-              <ChevronDown className="w-4 h-4 text-slate-400 absolute right-3 top-3 pointer-events-none" />
+                <span className="truncate">
+                  {selectedServerIds.length === 0
+                    ? (isId ? "Semua Server (Default)" : "All Servers (Default)")
+                    : selectedServerIds.length === 1
+                    ? servers.find(s => s.id === selectedServerIds[0])?.name || selectedServerIds[0]
+                    : isId
+                    ? `${selectedServerIds.length} Server Dipilih (Kustom)`
+                    : `${selectedServerIds.length} Servers Selected (Custom)`}
+                </span>
+                <ChevronDown className={`w-4 h-4 text-slate-400 shrink-0 transition-transform ${isServerDropdownOpen ? "rotate-180" : ""}`} />
+              </button>
+
+              {isServerDropdownOpen && (
+                <>
+                  <div className="fixed inset-0 z-20" onClick={() => setIsServerDropdownOpen(false)} />
+                  <div className="absolute left-0 right-0 top-full mt-1.5 z-30 bg-white dark:bg-[#1e1e21] border border-slate-200 dark:border-slate-700/80 rounded-2xl shadow-2xl p-2.5 space-y-2 max-h-72 flex flex-col">
+                    {/* Search inside dropdown */}
+                    <div className="relative shrink-0">
+                      <input
+                        type="text"
+                        value={serverDropdownSearch}
+                        onChange={(e) => setServerDropdownSearch(e.target.value)}
+                        placeholder={isId ? "Cari nama server atau IP..." : "Search server name or IP..."}
+                        className="w-full bg-slate-100 dark:bg-slate-900 text-slate-800 dark:text-slate-200 py-1.5 pl-7 pr-3 rounded-lg text-xs border border-slate-200 dark:border-slate-700 focus:outline-none focus:border-indigo-500"
+                      />
+                      <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2 top-2" />
+                    </div>
+
+                    {/* Quick select buttons */}
+                    <div className="flex items-center justify-between gap-1 text-[11px] pb-1 border-b border-slate-100 dark:border-slate-800 shrink-0">
+                      <button
+                        type="button"
+                        onClick={selectAllVisible}
+                        className="text-blue-600 dark:text-blue-400 hover:underline font-semibold cursor-pointer"
+                      >
+                        {isId ? `Pilih Semua (${serversInScope.length})` : `Select All (${serversInScope.length})`}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={clearSelection}
+                        className="text-slate-500 hover:text-rose-500 font-semibold cursor-pointer"
+                      >
+                        {isId ? "Kosongkan" : "Clear"}
+                      </button>
+                    </div>
+
+                    {/* List of servers with checkboxes */}
+                    <div className="overflow-y-auto space-y-0.5 flex-1 pr-1">
+                      {searchedDropdownServers.map((s) => {
+                        const isChecked = selectedServerIds.includes(s.id);
+                        return (
+                          <label
+                            key={s.id}
+                            className={`flex items-center gap-2 px-2 py-1.5 rounded-lg cursor-pointer text-xs transition-colors ${
+                              isChecked
+                                ? "bg-indigo-50/80 dark:bg-indigo-950/40 text-indigo-900 dark:text-indigo-200 font-medium"
+                                : "hover:bg-slate-50 dark:hover:bg-slate-800/80 text-slate-700 dark:text-slate-300"
+                            }`}
+                          >
+                            <input
+                              type="checkbox"
+                              checked={isChecked}
+                              onChange={() => toggleServerSelection(s.id)}
+                              className="rounded border-slate-300 dark:border-slate-700 text-indigo-600 focus:ring-indigo-500 w-3.5 h-3.5 cursor-pointer"
+                            />
+                            <div className="flex-1 min-w-0">
+                              <div className="flex items-center justify-between gap-2">
+                                <span className="truncate font-semibold">{s.name}</span>
+                                <span className="text-[10px] font-mono text-slate-400 shrink-0">{s.ip}</span>
+                              </div>
+                              {s.group && (
+                                <span className="text-[9px] text-slate-500 dark:text-slate-400 block truncate">
+                                  {s.group}
+                                </span>
+                              )}
+                            </div>
+                          </label>
+                        );
+                      })}
+                    </div>
+                  </div>
+                </>
+              )}
             </div>
           </div>
 
@@ -784,16 +1021,88 @@ export const ResourceReportTab: React.FC<ResourceReportTabProps> = ({
             >
               {isId ? "Mati" : "Offline"} ({servers.filter((s) => s.status === "offline").length})
             </button>
+
+            {selectedServerIds.length > 0 && (
+              <button
+                type="button"
+                onClick={() => setShowOnlySelected(!showOnlySelected)}
+                className={`px-2.5 py-1 rounded-lg font-medium transition-all cursor-pointer flex items-center gap-1.5 ${
+                  showOnlySelected
+                    ? "bg-blue-600 text-white font-bold shadow-sm"
+                    : "bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800"
+                }`}
+                title={isId ? "Filter tampilan hanya server yang dicentang" : "Filter view to only checked servers"}
+              >
+                <CheckSquare className="w-3.5 h-3.5" />
+                <span>{isId ? `Hanya Dicentang (${selectedServerIds.length})` : `Checked Only (${selectedServerIds.length})`}</span>
+              </button>
+            )}
           </div>
 
-          <div className="text-[11px] text-slate-500 dark:text-slate-400 font-mono">
-            {isId ? "Menampilkan" : "Showing"}{" "}
-            <span className="font-bold text-slate-900 dark:text-white">{filteredServers.length}</span>{" "}
-            {isId ? "dari total" : "of"}{" "}
-            <span className="font-bold text-slate-700 dark:text-slate-300">{servers.length}</span> server
+          <div className="text-[11px] text-slate-500 dark:text-slate-400 font-mono flex items-center gap-3">
+            {selectedServerIds.length > 0 && (
+              <span className="text-blue-600 dark:text-blue-400 font-semibold flex items-center gap-1">
+                <CheckSquare className="w-3.5 h-3.5" />
+                {selectedServerIds.length} {isId ? "server dipilih" : "servers selected"}
+              </span>
+            )}
+            <div>
+              {isId ? "Menampilkan" : "Showing"}{" "}
+              <span className="font-bold text-slate-900 dark:text-white">{filteredServers.length}</span>{" "}
+              {isId ? "dari total" : "of"}{" "}
+              <span className="font-bold text-slate-700 dark:text-slate-300">{servers.length}</span> server
+            </div>
           </div>
         </div>
       </div>
+
+      {/* Custom Selected Servers Action Banner */}
+      {selectedServerIds.length > 0 && (
+        <div className="bg-blue-50/90 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-800/80 p-4 rounded-2xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs shadow-sm print:hidden">
+          <div className="flex items-center gap-2.5">
+            <div className="w-8 h-8 rounded-xl bg-blue-500/10 border border-blue-500/20 flex items-center justify-center text-blue-600 dark:text-blue-400 shrink-0">
+              <CheckSquare className="w-4 h-4" />
+            </div>
+            <div>
+              <p className="font-bold text-slate-900 dark:text-white">
+                {isId
+                  ? `${selectedServerIds.length} server kustom dipilih untuk ekspor CSV & PDF`
+                  : `${selectedServerIds.length} custom servers selected for CSV & PDF export`}
+              </p>
+              <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                {isId
+                  ? "Pilihan checkbox aktif: Dokumen cetak PDF dan file spreadsheet CSV hanya akan menyertakan server yang dicentang."
+                  : "Active checkbox selection: PDF print document and CSV spreadsheet will only export checked servers."}
+              </p>
+            </div>
+          </div>
+          <div className="flex items-center gap-2 flex-wrap w-full sm:w-auto justify-end">
+            <button
+              type="button"
+              onClick={clearSelection}
+              className="text-xs font-semibold text-slate-600 dark:text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 px-3 py-1.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700/80 cursor-pointer transition-all"
+            >
+              {isId ? "Batalkan Pilihan (Reset)" : "Clear Selection (Reset)"}
+            </button>
+            <button
+              type="button"
+              onClick={handleExportCsv}
+              className="text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-500 px-3.5 py-1.5 rounded-xl flex items-center gap-1.5 shadow-sm cursor-pointer transition-all"
+            >
+              <Download className="w-3.5 h-3.5 text-white" />
+              <span>{isId ? `Ekspor CSV (${selectedServerIds.length})` : `Export CSV (${selectedServerIds.length})`}</span>
+            </button>
+            <button
+              type="button"
+              onClick={handlePrint}
+              className="text-xs font-bold text-white bg-blue-600 hover:bg-blue-500 px-3.5 py-1.5 rounded-xl flex items-center gap-1.5 shadow-sm cursor-pointer transition-all"
+            >
+              <Printer className="w-3.5 h-3.5 text-white" />
+              <span>{isId ? `Cetak PDF (${selectedServerIds.length})` : `Print PDF (${selectedServerIds.length})`}</span>
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* 4. MAIN CONTENT VIEW (Interactive Screen Layout) */}
       <div className="space-y-6 print:hidden">
@@ -894,6 +1203,15 @@ export const ResourceReportTab: React.FC<ResourceReportTabProps> = ({
                     <table className="w-full text-xs text-left">
                       <thead>
                         <tr className="bg-slate-50 dark:bg-slate-900/50 text-slate-600 dark:text-slate-400 font-bold border-b border-slate-200 dark:border-slate-800">
+                          <th className="py-3 px-3 w-10 text-center">
+                            <input
+                              type="checkbox"
+                              title={isId ? "Pilih / Batalkan Semua di Kluster Ini" : "Select / Deselect All in This Cluster"}
+                              checked={groupList.length > 0 && groupList.every((s) => selectedServerIds.includes(s.id))}
+                              onChange={() => toggleGroupSelection(groupList)}
+                              className="w-4 h-4 rounded border-slate-300 dark:border-slate-700 text-blue-600 focus:ring-blue-500 cursor-pointer"
+                            />
+                          </th>
                           <th className="py-3 px-4">{isId ? "Server Node & IP" : "Server Node & IP"}</th>
                           <th className="py-3 px-3 text-center">{isId ? "Status" : "Status"}</th>
                           <th className="py-3 px-4 min-w-[180px]">
@@ -921,7 +1239,25 @@ export const ResourceReportTab: React.FC<ResourceReportTabProps> = ({
                         {groupList.map((s) => {
                           const res = getResourceValues(s);
                           return (
-                            <tr key={s.id} className="hover:bg-slate-50/80 dark:hover:bg-slate-800/30 transition-colors">
+                            <tr
+                              key={s.id}
+                              className={`${
+                                selectedServerIds.includes(s.id)
+                                  ? "bg-blue-50/70 dark:bg-blue-950/25"
+                                  : "hover:bg-slate-50/80 dark:hover:bg-slate-800/30"
+                              } transition-colors`}
+                            >
+                              {/* Checkbox column */}
+                              <td className="py-3 px-3 text-center w-10">
+                                <input
+                                  type="checkbox"
+                                  title={isId ? `Pilih server ${s.name}` : `Select server ${s.name}`}
+                                  checked={selectedServerIds.includes(s.id)}
+                                  onChange={() => toggleServerSelection(s.id)}
+                                  className="w-4 h-4 rounded border-slate-300 dark:border-slate-700 text-blue-600 focus:ring-blue-500 cursor-pointer"
+                                />
+                              </td>
+
                               {/* Server & IP */}
                               <td className="py-3 px-4">
                                 <div className="font-bold text-slate-900 dark:text-white flex items-center gap-2">
@@ -1082,6 +1418,15 @@ export const ResourceReportTab: React.FC<ResourceReportTabProps> = ({
               <table className="w-full text-xs text-left">
                 <thead>
                   <tr className="bg-slate-50 dark:bg-slate-900/50 text-slate-600 dark:text-slate-400 font-bold border-b border-slate-200 dark:border-slate-800">
+                    <th className="py-3 px-3 w-10 text-center">
+                      <input
+                        type="checkbox"
+                        title={isId ? "Pilih / Batalkan Semua Server Terlihat" : "Select / Deselect All Visible Servers"}
+                        checked={filteredServers.length > 0 && filteredServers.every((s) => selectedServerIds.includes(s.id))}
+                        onChange={() => toggleAllFlatSelection()}
+                        className="w-4 h-4 rounded border-slate-300 dark:border-slate-700 text-blue-600 focus:ring-blue-500 cursor-pointer"
+                      />
+                    </th>
                     <th
                       className="py-3 px-4 cursor-pointer hover:text-slate-900 dark:hover:text-white transition-colors"
                       onClick={() => toggleSort("name")}
@@ -1158,7 +1503,24 @@ export const ResourceReportTab: React.FC<ResourceReportTabProps> = ({
                   {filteredServers.map((s) => {
                     const res = getResourceValues(s);
                     return (
-                      <tr key={s.id} className="hover:bg-slate-50/80 dark:hover:bg-slate-800/30 transition-colors">
+                      <tr
+                        key={s.id}
+                        className={`${
+                          selectedServerIds.includes(s.id)
+                            ? "bg-blue-50/70 dark:bg-blue-950/25"
+                            : "hover:bg-slate-50/80 dark:hover:bg-slate-800/30"
+                        } transition-colors`}
+                      >
+                        {/* Checkbox column */}
+                        <td className="py-3 px-3 text-center w-10">
+                          <input
+                            type="checkbox"
+                            title={isId ? `Pilih server ${s.name}` : `Select server ${s.name}`}
+                            checked={selectedServerIds.includes(s.id)}
+                            onChange={() => toggleServerSelection(s.id)}
+                            className="w-4 h-4 rounded border-slate-300 dark:border-slate-700 text-blue-600 focus:ring-blue-500 cursor-pointer"
+                          />
+                        </td>
                         <td className="py-3 px-4">
                           <div className="font-bold text-slate-900 dark:text-white flex items-center gap-2">
                             <span>{s.name}</span>
@@ -1326,9 +1688,11 @@ export const ResourceReportTab: React.FC<ResourceReportTabProps> = ({
                     </span>
                   </p>
                   <p>
-                    <span className="font-semibold">{isId ? "Filter Server:" : "Server Filter:"}</span>{" "}
+                    <span className="font-semibold">{isId ? "Lingkup Server:" : "Server Scope:"}</span>{" "}
                     <span className="font-bold text-slate-900">
-                      {selectedServerId === "all" ? (isId ? "Semua Server Node" : "All Server Nodes") : servers.find(s => s.id === selectedServerId)?.name || selectedServerId}
+                      {selectedServerIds.length > 0
+                        ? (isId ? `${targetExportServers.length} Server Kustom Terpilih (Pilihan Pengguna)` : `${targetExportServers.length} Custom Selected Servers (User Selection)`)
+                        : (isId ? `Semua Server dalam Lingkup (${targetExportServers.length} Unit)` : `All Servers in Scope (${targetExportServers.length} Units)`)}
                     </span>
                   </p>
                   <p>
@@ -1344,9 +1708,9 @@ export const ResourceReportTab: React.FC<ResourceReportTabProps> = ({
               </div>
 
               <div className="text-right font-mono shrink-0">
-                <div className="text-2xl font-black text-blue-600">{kpiStats.total} Nodes</div>
+                <div className="text-2xl font-black text-blue-600">{printKpiStats.total} Nodes</div>
                 <p className="text-[10px] text-slate-500 font-semibold uppercase tracking-wider">
-                  {isId ? "Total Server Terpantau" : "Total Monitored Nodes"}
+                  {isId ? "Total Server Terlapor" : "Total Reported Nodes"}
                 </p>
               </div>
             </div>
@@ -1360,31 +1724,31 @@ export const ResourceReportTab: React.FC<ResourceReportTabProps> = ({
                 <div className="border-r border-slate-200 pr-2">
                   <span className="text-[10px] text-slate-500 block">Status Server</span>
                   <span className="font-bold text-slate-900">
-                    {kpiStats.onlineCount} Normal / {kpiStats.warningCount} Warn / {kpiStats.offlineCount} Down
+                    {printKpiStats.onlineCount} Normal / {printKpiStats.warningCount} Warn / {printKpiStats.offlineCount} Down
                   </span>
                 </div>
                 <div className="border-r border-slate-200 pr-2">
                   <span className="text-[10px] text-slate-500 block">Rata-rata CPU</span>
-                  <span className="font-bold text-blue-600">Terpakai: {kpiStats.avgCpuUsed}%</span>
-                  <span className="text-[10px] text-emerald-600 block">Free: {kpiStats.avgCpuFree}%</span>
+                  <span className="font-bold text-blue-600">Terpakai: {printKpiStats.avgCpuUsed}%</span>
+                  <span className="text-[10px] text-emerald-600 block">Free: {printKpiStats.avgCpuFree}%</span>
                 </div>
                 <div className="border-r border-slate-200 pr-2">
                   <span className="text-[10px] text-slate-500 block">Rata-rata RAM</span>
-                  <span className="font-bold text-indigo-600">Terpakai: {kpiStats.avgRamUsed}%</span>
-                  <span className="text-[10px] text-emerald-600 block">Free: {kpiStats.avgRamFree}%</span>
+                  <span className="font-bold text-indigo-600">Terpakai: {printKpiStats.avgRamUsed}%</span>
+                  <span className="text-[10px] text-emerald-600 block">Free: {printKpiStats.avgRamFree}%</span>
                 </div>
                 <div>
                   <span className="text-[10px] text-slate-500 block">Rata-rata Harddrive</span>
-                  <span className="font-bold text-amber-600">Terpakai: {kpiStats.avgDiskUsed}%</span>
-                  <span className="text-[10px] text-emerald-600 block">Free: {kpiStats.avgDiskFree}%</span>
+                  <span className="font-bold text-amber-600">Terpakai: {printKpiStats.avgDiskUsed}%</span>
+                  <span className="text-[10px] text-emerald-600 block">Free: {printKpiStats.avgDiskFree}%</span>
                 </div>
               </div>
             </div>
 
             {/* Tables per Cluster in Print Layout */}
             <div className="space-y-6">
-              {Object.keys(groupedServers).map((groupName) => {
-                const groupList = groupedServers[groupName];
+              {Object.keys(printGroupedServers).map((groupName) => {
+                const groupList = printGroupedServers[groupName];
                 const gCount = groupList.length;
                 const gCpu = Math.round((groupList.reduce((acc, s) => acc + getResourceValues(s).cpuUsed, 0) / gCount) * 10) / 10;
                 const gRam = Math.round((groupList.reduce((acc, s) => acc + getResourceValues(s).ramUsedPercent, 0) / gCount) * 10) / 10;
