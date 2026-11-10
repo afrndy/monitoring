@@ -48,8 +48,6 @@ export const ResourceReportTab: React.FC<ResourceReportTabProps> = ({
   // State filters & multi-select custom servers
   const [selectedGroup, setSelectedGroup] = useState<string>("all");
   const [selectedServerIds, setSelectedServerIds] = useState<string[]>([]);
-  const [isServerDropdownOpen, setIsServerDropdownOpen] = useState<boolean>(false);
-  const [serverDropdownSearch, setServerDropdownSearch] = useState<string>("");
   const [showOnlySelected, setShowOnlySelected] = useState<boolean>(false);
   const [searchQuery, setSearchQuery] = useState<string>("");
   const [statusFilter, setStatusFilter] = useState<"all" | "online" | "warning" | "offline">("all");
@@ -215,25 +213,6 @@ export const ResourceReportTab: React.FC<ResourceReportTabProps> = ({
     }
     return filteredServers;
   }, [servers, selectedServerIds, filteredServers]);
-
-  // Servers in current cluster scope for dropdown
-  const serversInScope = useMemo(() => {
-    return servers.filter(
-      (s) => selectedGroup === "all" || s.group?.trim() === selectedGroup
-    );
-  }, [servers, selectedGroup]);
-
-  // Filtered servers inside dropdown search
-  const searchedDropdownServers = useMemo(() => {
-    if (!serverDropdownSearch.trim()) return serversInScope;
-    const q = serverDropdownSearch.toLowerCase().trim();
-    return serversInScope.filter(
-      (s) =>
-        s.name.toLowerCase().includes(q) ||
-        (s.ip || "").toLowerCase().includes(q) ||
-        (s.group || "").toLowerCase().includes(q)
-    );
-  }, [serversInScope, serverDropdownSearch]);
 
   // Selection handler functions
   const toggleServerSelection = (id: string) => {
@@ -795,7 +774,7 @@ export const ResourceReportTab: React.FC<ResourceReportTabProps> = ({
         </div>
 
         {/* Filter Controls Row */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           {/* Group Filter */}
           <div className="space-y-1.5">
             <label className="text-xs text-slate-600 dark:text-slate-400 font-semibold flex items-center gap-1.5">
@@ -816,115 +795,6 @@ export const ResourceReportTab: React.FC<ResourceReportTabProps> = ({
                 ))}
               </select>
               <ChevronDown className="w-4 h-4 text-slate-400 absolute right-3 top-3 pointer-events-none" />
-            </div>
-          </div>
-
-          {/* Custom Server Selection (Checkbox Multi-Select Dropdown) */}
-          <div className="space-y-1.5 relative">
-            <div className="flex items-center justify-between">
-              <label className="text-xs text-slate-600 dark:text-slate-400 font-semibold flex items-center gap-1.5">
-                <CheckSquare className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
-                {isId ? "Pilih Server (Checkbox)" : "Custom Servers (Checkbox)"}
-              </label>
-              {selectedServerIds.length > 0 && (
-                <button
-                  type="button"
-                  onClick={clearSelection}
-                  className="text-[10px] text-blue-600 dark:text-blue-400 hover:underline font-semibold cursor-pointer"
-                >
-                  {isId ? "Reset" : "Reset"}
-                </button>
-              )}
-            </div>
-            <div className="relative">
-              <button
-                type="button"
-                onClick={() => setIsServerDropdownOpen(!isServerDropdownOpen)}
-                className="w-full bg-slate-50 dark:bg-[#1e1e21] text-slate-800 dark:text-slate-200 py-2.5 px-3 rounded-xl text-xs border border-slate-200 dark:border-slate-800 focus:outline-none focus:border-indigo-500 cursor-pointer flex items-center justify-between text-left gap-2"
-              >
-                <span className="truncate">
-                  {selectedServerIds.length === 0
-                    ? (isId ? "Semua Server (Default)" : "All Servers (Default)")
-                    : selectedServerIds.length === 1
-                    ? servers.find(s => s.id === selectedServerIds[0])?.name || selectedServerIds[0]
-                    : isId
-                    ? `${selectedServerIds.length} Server Dipilih (Kustom)`
-                    : `${selectedServerIds.length} Servers Selected (Custom)`}
-                </span>
-                <ChevronDown className={`w-4 h-4 text-slate-400 shrink-0 transition-transform ${isServerDropdownOpen ? "rotate-180" : ""}`} />
-              </button>
-
-              {isServerDropdownOpen && (
-                <>
-                  <div className="fixed inset-0 z-20" onClick={() => setIsServerDropdownOpen(false)} />
-                  <div className="absolute left-0 right-0 top-full mt-1.5 z-30 bg-white dark:bg-[#1e1e21] border border-slate-200 dark:border-slate-700/80 rounded-2xl shadow-2xl p-2.5 space-y-2 max-h-72 flex flex-col">
-                    {/* Search inside dropdown */}
-                    <div className="relative shrink-0">
-                      <input
-                        type="text"
-                        value={serverDropdownSearch}
-                        onChange={(e) => setServerDropdownSearch(e.target.value)}
-                        placeholder={isId ? "Cari nama server atau IP..." : "Search server name or IP..."}
-                        className="w-full bg-slate-100 dark:bg-slate-900 text-slate-800 dark:text-slate-200 py-1.5 pl-7 pr-3 rounded-lg text-xs border border-slate-200 dark:border-slate-700 focus:outline-none focus:border-indigo-500"
-                      />
-                      <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2 top-2" />
-                    </div>
-
-                    {/* Quick select buttons */}
-                    <div className="flex items-center justify-between gap-1 text-[11px] pb-1 border-b border-slate-100 dark:border-slate-800 shrink-0">
-                      <button
-                        type="button"
-                        onClick={selectAllVisible}
-                        className="text-blue-600 dark:text-blue-400 hover:underline font-semibold cursor-pointer"
-                      >
-                        {isId ? `Pilih Semua (${serversInScope.length})` : `Select All (${serversInScope.length})`}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={clearSelection}
-                        className="text-slate-500 hover:text-rose-500 font-semibold cursor-pointer"
-                      >
-                        {isId ? "Kosongkan" : "Clear"}
-                      </button>
-                    </div>
-
-                    {/* List of servers with checkboxes */}
-                    <div className="overflow-y-auto space-y-0.5 flex-1 pr-1">
-                      {searchedDropdownServers.map((s) => {
-                        const isChecked = selectedServerIds.includes(s.id);
-                        return (
-                          <label
-                            key={s.id}
-                            className={`flex items-center gap-2 px-2 py-1.5 rounded-lg cursor-pointer text-xs transition-colors ${
-                              isChecked
-                                ? "bg-indigo-50/80 dark:bg-indigo-950/40 text-indigo-900 dark:text-indigo-200 font-medium"
-                                : "hover:bg-slate-50 dark:hover:bg-slate-800/80 text-slate-700 dark:text-slate-300"
-                            }`}
-                          >
-                            <input
-                              type="checkbox"
-                              checked={isChecked}
-                              onChange={() => toggleServerSelection(s.id)}
-                              className="rounded border-slate-300 dark:border-slate-700 text-indigo-600 focus:ring-indigo-500 w-3.5 h-3.5 cursor-pointer"
-                            />
-                            <div className="flex-1 min-w-0">
-                              <div className="flex items-center justify-between gap-2">
-                                <span className="truncate font-semibold">{s.name}</span>
-                                <span className="text-[10px] font-mono text-slate-400 shrink-0">{s.ip}</span>
-                              </div>
-                              {s.group && (
-                                <span className="text-[9px] text-slate-500 dark:text-slate-400 block truncate">
-                                  {s.group}
-                                </span>
-                              )}
-                            </div>
-                          </label>
-                        );
-                      })}
-                    </div>
-                  </div>
-                </>
-              )}
             </div>
           </div>
 
