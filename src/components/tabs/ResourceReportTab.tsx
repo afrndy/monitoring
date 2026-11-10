@@ -22,7 +22,6 @@ import {
   ChevronDown,
   Info,
   BarChart3,
-  SlidersHorizontal,
   CheckSquare,
   Square,
   X
@@ -737,191 +736,78 @@ export const ResourceReportTab: React.FC<ResourceReportTabProps> = ({
       </div>
 
       {/* 3. Interactive Filter & Settings Card */}
-      <div className="bg-white dark:bg-[#141416] p-5 sm:p-6 rounded-2xl sm:rounded-3xl border border-slate-200 dark:border-slate-800 space-y-4 shadow-sm dark:shadow-lg dark:shadow-black/20 print:hidden transition-colors">
-        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 pb-3 border-b border-slate-100 dark:border-slate-800/80">
-          <div className="flex items-center gap-2">
-            <SlidersHorizontal className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
-            <h3 className="text-sm font-bold text-slate-900 dark:text-white">
-              {isId ? "Opsi Filter & Pengelompokan Resource" : "Resource Filter & Grouping Options"}
-            </h3>
-          </div>
-
-          {/* Mode Switcher: Berdasarkan Grup vs Berdasarkan Server */}
-          <div className="flex items-center gap-1 bg-slate-100 dark:bg-[#1e1e21] p-1 rounded-xl border border-slate-200 dark:border-slate-800">
-            <button
-              type="button"
-              onClick={() => setViewMode("by_group")}
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer transition-all ${viewMode === "by_group"
-                  ? "bg-indigo-600 text-white shadow-md shadow-indigo-600/30"
-                  : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
-                }`}
-            >
-              <Layers className="w-3.5 h-3.5" />
-              <span>{isId ? "Berdasarkan Grup" : "By Group"}</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setViewMode("by_server")}
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer transition-all ${viewMode === "by_server"
-                  ? "bg-indigo-600 text-white shadow-md shadow-indigo-600/30"
-                  : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
-                }`}
-            >
-              <ServerIcon className="w-3.5 h-3.5" />
-              <span>{isId ? "Berdasarkan Server" : "By Server"}</span>
-            </button>
-          </div>
-        </div>
-
+      <div className="bg-white dark:bg-[#141416] p-4 sm:p-5 rounded-2xl sm:rounded-3xl border border-slate-200 dark:border-slate-800 space-y-3 shadow-sm dark:shadow-lg dark:shadow-black/20 print:hidden transition-colors">
         {/* Filter Controls Row */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
           {/* Group Filter */}
-          <div className="space-y-1.5">
-            <label className="text-xs text-slate-600 dark:text-slate-400 font-semibold flex items-center gap-1.5">
-              <Layers className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
-              {isId ? "Filter Grup Kluster" : "Cluster Group"}
-            </label>
-            <div className="relative">
-              <select
-                value={selectedGroup}
-                onChange={(e) => setSelectedGroup(e.target.value)}
-                className="w-full bg-slate-50 dark:bg-[#1e1e21] text-slate-800 dark:text-slate-200 py-2.5 px-3 rounded-xl text-xs border border-slate-200 dark:border-slate-800 focus:outline-none focus:border-indigo-500 cursor-pointer appearance-none"
-              >
-                <option value="all">{isId ? "Semua Grup Kluster" : "All Cluster Groups"}</option>
-                {allGroups.map((g) => (
-                  <option key={g} value={g}>
-                    {g} ({servers.filter((s) => s.group?.trim() === g).length})
-                  </option>
-                ))}
-              </select>
-              <ChevronDown className="w-4 h-4 text-slate-400 absolute right-3 top-3 pointer-events-none" />
-            </div>
+          <div className="relative">
+            <select
+              value={selectedGroup}
+              onChange={(e) => setSelectedGroup(e.target.value)}
+              className="w-full bg-slate-50 dark:bg-[#1e1e21] text-slate-800 dark:text-slate-200 py-2.5 px-3 rounded-xl text-xs border border-slate-200 dark:border-slate-800 focus:outline-none focus:border-indigo-500 cursor-pointer appearance-none"
+            >
+              <option value="all">{isId ? "Semua Grup Kluster" : "All Cluster Groups"}</option>
+              {allGroups.map((g) => (
+                <option key={g} value={g}>
+                  {g} ({servers.filter((s) => s.group?.trim() === g).length})
+                </option>
+              ))}
+            </select>
+            <ChevronDown className="w-4 h-4 text-slate-400 absolute right-3 top-3 pointer-events-none" />
           </div>
 
           {/* Search Query */}
-          <div className="space-y-1.5">
-            <label className="text-xs text-slate-600 dark:text-slate-400 font-semibold flex items-center gap-1.5">
-              <Search className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
-              {isId ? "Cari Nama / IP / OS" : "Search Name / IP / OS"}
-            </label>
-            <div className="relative">
-              <input
-                type="text"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder={isId ? "Ketik nama server atau IP..." : "Search server name or IP..."}
-                className="w-full bg-slate-50 dark:bg-[#1e1e21] text-slate-800 dark:text-slate-200 py-2.5 pl-3 pr-8 rounded-xl text-xs border border-slate-200 dark:border-slate-800 focus:outline-none focus:border-indigo-500"
-              />
-              {searchQuery && (
-                <button
-                  type="button"
-                  onClick={() => setSearchQuery("")}
-                  className="absolute right-2.5 top-2.5 text-slate-400 hover:text-slate-700 dark:hover:text-white"
-                >
-                  <X className="w-3.5 h-3.5" />
-                </button>
-              )}
-            </div>
-          </div>
-
-          {/* Resource Alert Filter */}
-          <div className="space-y-1.5">
-            <label className="text-xs text-slate-600 dark:text-slate-400 font-semibold flex items-center gap-1.5">
-              <AlertTriangle className="w-3.5 h-3.5 text-amber-500 dark:text-amber-400" />
-              {isId ? "Ambang Beban Tinggi" : "Load Threshold"}
-            </label>
-            <div className="relative">
-              <select
-                value={resourceAlertFilter}
-                onChange={(e) => setResourceAlertFilter(e.target.value as any)}
-                className="w-full bg-slate-50 dark:bg-[#1e1e21] text-slate-800 dark:text-slate-200 py-2.5 px-3 rounded-xl text-xs border border-slate-200 dark:border-slate-800 focus:outline-none focus:border-indigo-500 cursor-pointer appearance-none"
-              >
-                <option value="all">{isId ? "Semua Utilisasi Beban" : "All Utilization Levels"}</option>
-                <option value="any_high">{isId ? "Beban Tinggi (CPU/RAM/Disk ≥ 80%)" : "High Load (Any ≥ 80%)"}</option>
-                <option value="high_cpu">{isId ? "CPU Tinggi Saja (≥ 80%)" : "High CPU Only (≥ 80%)"}</option>
-                <option value="high_ram">{isId ? "RAM Tinggi Saja (≥ 80%)" : "High RAM Only (≥ 80%)"}</option>
-                <option value="high_disk">{isId ? "Harddrive Penuh Saja (≥ 80%)" : "High Harddrive Only (≥ 80%)"}</option>
-              </select>
-              <ChevronDown className="w-4 h-4 text-slate-400 absolute right-3 top-3 pointer-events-none" />
-            </div>
-          </div>
-        </div>
-
-        {/* Quick status tabs & total indicator */}
-        <div className="flex flex-wrap items-center justify-between gap-3 pt-2 text-xs">
-          <div className="flex items-center gap-1.5 flex-wrap">
-            <span className="text-[11px] text-slate-500 font-semibold mr-1">{isId ? "Status Node:" : "Node Status:"}</span>
-            <button
-              type="button"
-              onClick={() => setStatusFilter("all")}
-              className={`px-2.5 py-1 rounded-lg font-medium transition-all cursor-pointer ${statusFilter === "all"
-                  ? "bg-indigo-600 text-white font-bold"
-                  : "bg-slate-100 hover:bg-slate-200 dark:bg-slate-800/80 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700/60"
-                }`}
-            >
-              {isId ? "Semua" : "All"} ({servers.length})
-            </button>
-            <button
-              type="button"
-              onClick={() => setStatusFilter("online")}
-              className={`px-2.5 py-1 rounded-lg font-medium transition-all cursor-pointer ${statusFilter === "online"
-                  ? "bg-emerald-600 text-white font-bold"
-                  : "bg-slate-100 hover:bg-slate-200 dark:bg-slate-800/80 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700/60"
-                }`}
-            >
-              {isId ? "Normal" : "Online"} ({servers.filter((s) => s.status === "online").length})
-            </button>
-            <button
-              type="button"
-              onClick={() => setStatusFilter("warning")}
-              className={`px-2.5 py-1 rounded-lg font-medium transition-all cursor-pointer ${statusFilter === "warning"
-                  ? "bg-amber-600 text-white font-bold"
-                  : "bg-slate-100 hover:bg-slate-200 dark:bg-slate-800/80 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700/60"
-                }`}
-            >
-              {isId ? "Peringatan" : "Warning"} ({servers.filter((s) => s.status === "warning").length})
-            </button>
-            <button
-              type="button"
-              onClick={() => setStatusFilter("offline")}
-              className={`px-2.5 py-1 rounded-lg font-medium transition-all cursor-pointer ${statusFilter === "offline"
-                  ? "bg-rose-600 text-white font-bold"
-                  : "bg-slate-100 hover:bg-slate-200 dark:bg-slate-800/80 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700/60"
-                }`}
-            >
-              {isId ? "Mati" : "Offline"} ({servers.filter((s) => s.status === "offline").length})
-            </button>
-
-            {selectedServerIds.length > 0 && (
+          <div className="relative">
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder={isId ? "Cari nama server, IP, atau OS..." : "Search name, IP, or OS..."}
+              className="w-full bg-slate-50 dark:bg-[#1e1e21] text-slate-800 dark:text-slate-200 py-2.5 pl-3 pr-8 rounded-xl text-xs border border-slate-200 dark:border-slate-800 focus:outline-none focus:border-indigo-500"
+            />
+            {searchQuery && (
               <button
                 type="button"
-                onClick={() => setShowOnlySelected(!showOnlySelected)}
-                className={`px-2.5 py-1 rounded-lg font-medium transition-all cursor-pointer flex items-center gap-1.5 ${
-                  showOnlySelected
-                    ? "bg-blue-600 text-white font-bold shadow-sm"
-                    : "bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800"
-                }`}
-                title={isId ? "Filter tampilan hanya server yang dicentang" : "Filter view to only checked servers"}
+                onClick={() => setSearchQuery("")}
+                className="absolute right-2.5 top-2.5 text-slate-400 hover:text-slate-700 dark:hover:text-white"
               >
-                <CheckSquare className="w-3.5 h-3.5" />
-                <span>{isId ? `Hanya Dicentang (${selectedServerIds.length})` : `Checked Only (${selectedServerIds.length})`}</span>
+                <X className="w-3.5 h-3.5" />
               </button>
             )}
           </div>
 
-          <div className="text-[11px] text-slate-500 dark:text-slate-400 font-mono flex items-center gap-3">
+          {/* Resource Alert Filter */}
+          <div className="relative">
+            <select
+              value={resourceAlertFilter}
+              onChange={(e) => setResourceAlertFilter(e.target.value as any)}
+              className="w-full bg-slate-50 dark:bg-[#1e1e21] text-slate-800 dark:text-slate-200 py-2.5 px-3 rounded-xl text-xs border border-slate-200 dark:border-slate-800 focus:outline-none focus:border-indigo-500 cursor-pointer appearance-none"
+            >
+              <option value="all">{isId ? "Semua Utilisasi Beban" : "All Utilization Levels"}</option>
+              <option value="any_high">{isId ? "Beban Tinggi (CPU/RAM/Disk ≥ 80%)" : "High Load (Any ≥ 80%)"}</option>
+              <option value="high_cpu">{isId ? "CPU Tinggi Saja (≥ 80%)" : "High CPU Only (≥ 80%)"}</option>
+              <option value="high_ram">{isId ? "RAM Tinggi Saja (≥ 80%)" : "High RAM Only (≥ 80%)"}</option>
+              <option value="high_disk">{isId ? "Harddrive Penuh Saja (≥ 80%)" : "High Harddrive Only (≥ 80%)"}</option>
+            </select>
+            <ChevronDown className="w-4 h-4 text-slate-400 absolute right-3 top-3 pointer-events-none" />
+          </div>
+        </div>
+
+        {/* Showing total indicator */}
+        <div className="flex items-center justify-between text-xs pt-1 border-t border-slate-100 dark:border-slate-800/80">
+          <div>
             {selectedServerIds.length > 0 && (
-              <span className="text-blue-600 dark:text-blue-400 font-semibold flex items-center gap-1">
+              <span className="text-blue-600 dark:text-blue-400 font-semibold flex items-center gap-1 text-[11px]">
                 <CheckSquare className="w-3.5 h-3.5" />
                 {selectedServerIds.length} {isId ? "server dipilih" : "servers selected"}
               </span>
             )}
-            <div>
-              {isId ? "Menampilkan" : "Showing"}{" "}
-              <span className="font-bold text-slate-900 dark:text-white">{filteredServers.length}</span>{" "}
-              {isId ? "dari total" : "of"}{" "}
-              <span className="font-bold text-slate-700 dark:text-slate-300">{servers.length}</span> server
-            </div>
+          </div>
+          <div className="text-[11px] text-slate-500 dark:text-slate-400 font-mono">
+            {isId ? "Menampilkan" : "Showing"}{" "}
+            <span className="font-bold text-slate-900 dark:text-white">{filteredServers.length}</span>{" "}
+            {isId ? "dari total" : "of"}{" "}
+            <span className="font-bold text-slate-700 dark:text-slate-300">{servers.length}</span> server
           </div>
         </div>
       </div>
