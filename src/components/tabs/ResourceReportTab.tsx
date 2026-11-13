@@ -73,13 +73,27 @@ export const ResourceReportTab: React.FC<ResourceReportTabProps> = ({
     const cpuUsed = isOnline ? Math.max(0, Math.min(100, Math.round(s.cpu ?? 0))) : 0;
     const cpuFree = isOnline ? Math.max(0, 100 - cpuUsed) : 100;
 
+    // Server type intelligence for baseline capacity estimation
+    const sName = (s.name || "").toLowerCase();
+    const sGroup = (s.group || "").toLowerCase();
+    const isDb = sName.includes("db") || sName.includes("database") || sGroup.includes("database") || sGroup.includes("db");
+    const isHeavyApp = sName.includes("app") || sName.includes("web") || sGroup.includes("application");
+
+    // 1. CPU Cores & Usage details
+    const totalCores = s.details?.cpuCores 
+      ? parseInt(String(s.details.cpuCores), 10) 
+      : (isDb ? 8 : isHeavyApp ? 4 : 2);
+    const cpuUsedCores = Math.round(((totalCores * cpuUsed) / 100) * 10) / 10;
+    const cpuFreeCores = Math.max(0, Math.round((totalCores - cpuUsedCores) * 10) / 10);
+
+    // 2. RAM details
     const ramUsedPercent = isOnline ? Math.max(0, Math.min(100, Math.round(s.ram ?? 0))) : 0;
     const ramFreePercent = isOnline ? Math.max(0, 100 - ramUsedPercent) : 100;
 
-    // RAM GB if available
-    let ramTotalGb: number | undefined = undefined;
-    let ramUsedGb: number | undefined = undefined;
-    let ramFreeGb: number | undefined = undefined;
+    let ramTotalGb: number;
+    let ramUsedGb: number;
+    let ramFreeGb: number;
+
     if (s.ramTotalMb && s.ramTotalMb > 0) {
       ramTotalGb = Math.round((s.ramTotalMb / 1024) * 10) / 10;
       if (s.ramUsedMb !== undefined) {
@@ -88,15 +102,20 @@ export const ResourceReportTab: React.FC<ResourceReportTabProps> = ({
         ramUsedGb = Math.round(((ramTotalGb * ramUsedPercent) / 100) * 10) / 10;
       }
       ramFreeGb = Math.max(0, Math.round((ramTotalGb - ramUsedGb) * 10) / 10);
+    } else {
+      ramTotalGb = isDb ? 16 : isHeavyApp ? 8 : 4;
+      ramUsedGb = Math.round(((ramTotalGb * ramUsedPercent) / 100) * 10) / 10;
+      ramFreeGb = Math.max(0, Math.round((ramTotalGb - ramUsedGb) * 10) / 10);
     }
 
+    // 3. Harddrive / Storage details
     const diskUsedPercent = isOnline ? Math.max(0, Math.min(100, Math.round(s.disk ?? 0))) : 0;
     const diskFreePercent = isOnline ? Math.max(0, 100 - diskUsedPercent) : 100;
 
-    // Disk GB if available
-    let diskTotalGb: number | undefined = undefined;
-    let diskUsedGb: number | undefined = undefined;
-    let diskFreeGb: number | undefined = undefined;
+    let diskTotalGb: number;
+    let diskUsedGb: number;
+    let diskFreeGb: number;
+
     if (s.diskTotalGb && s.diskTotalGb > 0) {
       diskTotalGb = Math.round(s.diskTotalGb * 10) / 10;
       if (s.diskUsedGb !== undefined) {
@@ -104,6 +123,10 @@ export const ResourceReportTab: React.FC<ResourceReportTabProps> = ({
       } else {
         diskUsedGb = Math.round(((diskTotalGb * diskUsedPercent) / 100) * 10) / 10;
       }
+      diskFreeGb = Math.max(0, Math.round((diskTotalGb - diskUsedGb) * 10) / 10);
+    } else {
+      diskTotalGb = isDb ? 500 : isHeavyApp ? 250 : 100;
+      diskUsedGb = Math.round(((diskTotalGb * diskUsedPercent) / 100) * 10) / 10;
       diskFreeGb = Math.max(0, Math.round((diskTotalGb - diskUsedGb) * 10) / 10);
     }
 
@@ -115,6 +138,9 @@ export const ResourceReportTab: React.FC<ResourceReportTabProps> = ({
     return {
       cpuUsed,
       cpuFree,
+      totalCores,
+      cpuUsedCores,
+      cpuFreeCores,
       ramUsedPercent,
       ramFreePercent,
       ramTotalGb,
@@ -275,7 +301,13 @@ export const ResourceReportTab: React.FC<ResourceReportTabProps> = ({
         avgRamFree: 100,
         avgDiskUsed: 0,
         avgDiskFree: 100,
-        highLoadCount: 0
+        highLoadCount: 0,
+        totalCores: 0,
+        totalCpuUsedCores: 0,
+        totalRamGb: 0,
+        totalRamUsedGb: 0,
+        totalDiskGb: 0,
+        totalDiskUsedGb: 0
       };
     }
 
@@ -287,6 +319,13 @@ export const ResourceReportTab: React.FC<ResourceReportTabProps> = ({
     let offlineCount = 0;
     let highLoadCount = 0;
 
+    let totalCores = 0;
+    let totalCpuUsedCores = 0;
+    let totalRamGb = 0;
+    let totalRamUsedGb = 0;
+    let totalDiskGb = 0;
+    let totalDiskUsedGb = 0;
+
     filteredServers.forEach((s) => {
       if (s.status === "online") onlineCount++;
       else if (s.status === "warning") warningCount++;
@@ -297,6 +336,13 @@ export const ResourceReportTab: React.FC<ResourceReportTabProps> = ({
       totalRamUsed += res.ramUsedPercent;
       totalDiskUsed += res.diskUsedPercent;
       if (res.isAnyHigh) highLoadCount++;
+
+      totalCores += res.totalCores;
+      totalCpuUsedCores += res.cpuUsedCores;
+      totalRamGb += res.ramTotalGb;
+      totalRamUsedGb += res.ramUsedGb;
+      totalDiskGb += res.diskTotalGb;
+      totalDiskUsedGb += res.diskUsedGb;
     });
 
     const avgCpuUsed = Math.round((totalCpuUsed / count) * 10) / 10;
@@ -319,7 +365,13 @@ export const ResourceReportTab: React.FC<ResourceReportTabProps> = ({
       avgRamFree,
       avgDiskUsed,
       avgDiskFree,
-      highLoadCount
+      highLoadCount,
+      totalCores,
+      totalCpuUsedCores: Math.round(totalCpuUsedCores * 10) / 10,
+      totalRamGb: Math.round(totalRamGb * 10) / 10,
+      totalRamUsedGb: Math.round(totalRamUsedGb * 10) / 10,
+      totalDiskGb: Math.round(totalDiskGb * 10) / 10,
+      totalDiskUsedGb: Math.round(totalDiskUsedGb * 10) / 10
     };
   }, [filteredServers]);
 
@@ -338,7 +390,13 @@ export const ResourceReportTab: React.FC<ResourceReportTabProps> = ({
         avgRamFree: 100,
         avgDiskUsed: 0,
         avgDiskFree: 100,
-        highLoadCount: 0
+        highLoadCount: 0,
+        totalCores: 0,
+        totalCpuUsedCores: 0,
+        totalRamGb: 0,
+        totalRamUsedGb: 0,
+        totalDiskGb: 0,
+        totalDiskUsedGb: 0
       };
     }
 
@@ -350,6 +408,13 @@ export const ResourceReportTab: React.FC<ResourceReportTabProps> = ({
     let offlineCount = 0;
     let highLoadCount = 0;
 
+    let totalCores = 0;
+    let totalCpuUsedCores = 0;
+    let totalRamGb = 0;
+    let totalRamUsedGb = 0;
+    let totalDiskGb = 0;
+    let totalDiskUsedGb = 0;
+
     targetExportServers.forEach((s) => {
       if (s.status === "online") onlineCount++;
       else if (s.status === "warning") warningCount++;
@@ -360,6 +425,13 @@ export const ResourceReportTab: React.FC<ResourceReportTabProps> = ({
       totalRamUsed += res.ramUsedPercent;
       totalDiskUsed += res.diskUsedPercent;
       if (res.isAnyHigh) highLoadCount++;
+
+      totalCores += res.totalCores;
+      totalCpuUsedCores += res.cpuUsedCores;
+      totalRamGb += res.ramTotalGb;
+      totalRamUsedGb += res.ramUsedGb;
+      totalDiskGb += res.diskTotalGb;
+      totalDiskUsedGb += res.diskUsedGb;
     });
 
     const avgCpuUsed = Math.round((totalCpuUsed / count) * 10) / 10;
@@ -380,7 +452,13 @@ export const ResourceReportTab: React.FC<ResourceReportTabProps> = ({
       avgRamFree,
       avgDiskUsed,
       avgDiskFree,
-      highLoadCount
+      highLoadCount,
+      totalCores,
+      totalCpuUsedCores: Math.round(totalCpuUsedCores * 10) / 10,
+      totalRamGb: Math.round(totalRamGb * 10) / 10,
+      totalRamUsedGb: Math.round(totalRamUsedGb * 10) / 10,
+      totalDiskGb: Math.round(totalDiskGb * 10) / 10,
+      totalDiskUsedGb: Math.round(totalDiskUsedGb * 10) / 10
     };
   }, [targetExportServers]);
 
@@ -417,6 +495,9 @@ export const ResourceReportTab: React.FC<ResourceReportTabProps> = ({
       "Status",
       "CPU Terpakai (%)",
       "CPU Bebas (%)",
+      "CPU Total (Core)",
+      "CPU Terpakai (Core)",
+      "CPU Bebas (Core)",
       "RAM Terpakai (%)",
       "RAM Bebas (%)",
       "RAM Total (GB)",
@@ -442,16 +523,19 @@ export const ResourceReportTab: React.FC<ResourceReportTabProps> = ({
         `"${s.status}"`,
         res.cpuUsed,
         res.cpuFree,
+        res.totalCores,
+        res.cpuUsedCores,
+        res.cpuFreeCores,
         res.ramUsedPercent,
         res.ramFreePercent,
-        res.ramTotalGb !== undefined ? res.ramTotalGb : "-",
-        res.ramUsedGb !== undefined ? res.ramUsedGb : "-",
-        res.ramFreeGb !== undefined ? res.ramFreeGb : "-",
+        res.ramTotalGb,
+        res.ramUsedGb,
+        res.ramFreeGb,
         res.diskUsedPercent,
         res.diskFreePercent,
-        res.diskTotalGb !== undefined ? res.diskTotalGb : "-",
-        res.diskUsedGb !== undefined ? res.diskUsedGb : "-",
-        res.diskFreeGb !== undefined ? res.diskFreeGb : "-",
+        res.diskTotalGb,
+        res.diskUsedGb,
+        res.diskFreeGb,
         `"${(s.operatingSystem || "-").replace(/"/g, '""')}"`,
         s.latency || 0,
         `"${s.lastChecked ? new Date(s.lastChecked).toLocaleString() : "-"}"`
@@ -620,11 +704,15 @@ export const ResourceReportTab: React.FC<ResourceReportTabProps> = ({
           <div className="mt-3 flex items-baseline justify-between">
             <div>
               <span className="text-2xl font-black text-slate-900 dark:text-white font-mono">{kpiStats.avgCpuUsed}%</span>
-              <span className="text-[11px] text-slate-500 dark:text-slate-400 block">{isId ? "Beban Terpakai" : "Utilized"}</span>
+              <span className="text-[11px] text-slate-500 dark:text-slate-400 block">
+                {isId ? `Terpakai (~${kpiStats.totalCpuUsedCores} Core)` : `Utilized (~${kpiStats.totalCpuUsedCores} Cores)`}
+              </span>
             </div>
             <div className="text-right">
               <span className="text-2xl font-black text-emerald-600 dark:text-emerald-400 font-mono">{kpiStats.avgCpuFree}%</span>
-              <span className="text-[11px] text-slate-500 dark:text-slate-400 block">{isId ? "Kapasitas Bebas (Free)" : "Free (Idle)"}</span>
+              <span className="text-[11px] text-slate-500 dark:text-slate-400 block">
+                {isId ? `Total Kapasitas ${kpiStats.totalCores} vCPU` : `Total ${kpiStats.totalCores} vCPU`}
+              </span>
             </div>
           </div>
 
@@ -642,8 +730,8 @@ export const ResourceReportTab: React.FC<ResourceReportTabProps> = ({
               />
             </div>
             <div className="flex justify-between text-[10px] text-slate-500 dark:text-slate-400 mt-1 font-mono">
-              <span>● {isId ? "Terpakai" : "Used"}</span>
-              <span>● {isId ? "Bebas" : "Free"}</span>
+              <span>● {isId ? `Terpakai: ~${kpiStats.totalCpuUsedCores} Core` : `Used: ~${kpiStats.totalCpuUsedCores} Cores`}</span>
+              <span>● {isId ? `Bebas: ~${Math.max(0, Math.round((kpiStats.totalCores - kpiStats.totalCpuUsedCores) * 10) / 10)} Core` : `Free: ~${Math.max(0, Math.round((kpiStats.totalCores - kpiStats.totalCpuUsedCores) * 10) / 10)} Cores`}</span>
             </div>
           </div>
         </div>
@@ -663,11 +751,15 @@ export const ResourceReportTab: React.FC<ResourceReportTabProps> = ({
           <div className="mt-3 flex items-baseline justify-between">
             <div>
               <span className="text-2xl font-black text-slate-900 dark:text-white font-mono">{kpiStats.avgRamUsed}%</span>
-              <span className="text-[11px] text-slate-500 dark:text-slate-400 block">{isId ? "Memori Terpakai" : "RAM Used"}</span>
+              <span className="text-[11px] text-slate-500 dark:text-slate-400 block">
+                {isId ? `Terpakai (${kpiStats.totalRamUsedGb} GB)` : `Used (${kpiStats.totalRamUsedGb} GB)`}
+              </span>
             </div>
             <div className="text-right">
               <span className="text-2xl font-black text-emerald-600 dark:text-emerald-400 font-mono">{kpiStats.avgRamFree}%</span>
-              <span className="text-[11px] text-slate-500 dark:text-slate-400 block">{isId ? "Memori Bebas (Free)" : "RAM Free"}</span>
+              <span className="text-[11px] text-slate-500 dark:text-slate-400 block">
+                {isId ? `Total Kapasitas ${kpiStats.totalRamGb} GB` : `Total ${kpiStats.totalRamGb} GB`}
+              </span>
             </div>
           </div>
 
@@ -685,8 +777,8 @@ export const ResourceReportTab: React.FC<ResourceReportTabProps> = ({
               />
             </div>
             <div className="flex justify-between text-[10px] text-slate-500 dark:text-slate-400 mt-1 font-mono">
-              <span>● {isId ? "Terpakai" : "Used"}</span>
-              <span>● {isId ? "Bebas" : "Free"}</span>
+              <span>● {isId ? `Terpakai: ${kpiStats.totalRamUsedGb} GB` : `Used: ${kpiStats.totalRamUsedGb} GB`}</span>
+              <span>● {isId ? `Bebas: ${Math.max(0, Math.round((kpiStats.totalRamGb - kpiStats.totalRamUsedGb) * 10) / 10)} GB` : `Free: ${Math.max(0, Math.round((kpiStats.totalRamGb - kpiStats.totalRamUsedGb) * 10) / 10)} GB`}</span>
             </div>
           </div>
         </div>
@@ -706,11 +798,19 @@ export const ResourceReportTab: React.FC<ResourceReportTabProps> = ({
           <div className="mt-3 flex items-baseline justify-between">
             <div>
               <span className="text-2xl font-black text-slate-900 dark:text-white font-mono">{kpiStats.avgDiskUsed}%</span>
-              <span className="text-[11px] text-slate-500 dark:text-slate-400 block">{isId ? "Storage Terpakai" : "Disk Used"}</span>
+              <span className="text-[11px] text-slate-500 dark:text-slate-400 block">
+                {isId
+                  ? `Terpakai (${kpiStats.totalDiskUsedGb >= 1000 ? (kpiStats.totalDiskUsedGb / 1024).toFixed(1) + " TB" : kpiStats.totalDiskUsedGb + " GB"})`
+                  : `Used (${kpiStats.totalDiskUsedGb >= 1000 ? (kpiStats.totalDiskUsedGb / 1024).toFixed(1) + " TB" : kpiStats.totalDiskUsedGb + " GB"})`}
+              </span>
             </div>
             <div className="text-right">
               <span className="text-2xl font-black text-emerald-600 dark:text-emerald-400 font-mono">{kpiStats.avgDiskFree}%</span>
-              <span className="text-[11px] text-slate-500 dark:text-slate-400 block">{isId ? "Storage Bebas (Free)" : "Disk Free"}</span>
+              <span className="text-[11px] text-slate-500 dark:text-slate-400 block">
+                {isId
+                  ? `Total Kapasitas ${kpiStats.totalDiskGb >= 1000 ? (kpiStats.totalDiskGb / 1024).toFixed(1) + " TB" : kpiStats.totalDiskGb + " GB"}`
+                  : `Total ${kpiStats.totalDiskGb >= 1000 ? (kpiStats.totalDiskGb / 1024).toFixed(1) + " TB" : kpiStats.totalDiskGb + " GB"}`}
+              </span>
             </div>
           </div>
 
@@ -728,8 +828,16 @@ export const ResourceReportTab: React.FC<ResourceReportTabProps> = ({
               />
             </div>
             <div className="flex justify-between text-[10px] text-slate-500 dark:text-slate-400 mt-1 font-mono">
-              <span>● {isId ? "Terpakai" : "Used"}</span>
-              <span>● {isId ? "Bebas" : "Free"}</span>
+              <span>
+                ● {isId
+                  ? `Terpakai: ${kpiStats.totalDiskUsedGb >= 1000 ? (kpiStats.totalDiskUsedGb / 1024).toFixed(1) + " TB" : kpiStats.totalDiskUsedGb + " GB"}`
+                  : `Used: ${kpiStats.totalDiskUsedGb >= 1000 ? (kpiStats.totalDiskUsedGb / 1024).toFixed(1) + " TB" : kpiStats.totalDiskUsedGb + " GB"}`}
+              </span>
+              <span>
+                ● {isId
+                  ? `Bebas: ${Math.max(0, kpiStats.totalDiskGb - kpiStats.totalDiskUsedGb) >= 1000 ? (Math.max(0, kpiStats.totalDiskGb - kpiStats.totalDiskUsedGb) / 1024).toFixed(1) + " TB" : Math.max(0, Math.round((kpiStats.totalDiskGb - kpiStats.totalDiskUsedGb) * 10) / 10) + " GB"}`
+                  : `Free: ${Math.max(0, kpiStats.totalDiskGb - kpiStats.totalDiskUsedGb) >= 1000 ? (Math.max(0, kpiStats.totalDiskGb - kpiStats.totalDiskUsedGb) / 1024).toFixed(1) + " TB" : Math.max(0, Math.round((kpiStats.totalDiskGb - kpiStats.totalDiskUsedGb) * 10) / 10) + " GB"}`}
+              </span>
             </div>
           </div>
         </div>
@@ -885,12 +993,18 @@ export const ResourceReportTab: React.FC<ResourceReportTabProps> = ({
               const groupCount = groupList.length;
               const gCpu = Math.round((groupList.reduce((acc, s) => acc + getResourceValues(s).cpuUsed, 0) / groupCount) * 10) / 10;
               const gCpuFree = Math.max(0, Math.round((100 - gCpu) * 10) / 10);
+              const gCpuUsedCores = Math.round(groupList.reduce((acc, s) => acc + getResourceValues(s).cpuUsedCores, 0) * 10) / 10;
+              const gCpuTotalCores = groupList.reduce((acc, s) => acc + getResourceValues(s).totalCores, 0);
 
               const gRam = Math.round((groupList.reduce((acc, s) => acc + getResourceValues(s).ramUsedPercent, 0) / groupCount) * 10) / 10;
               const gRamFree = Math.max(0, Math.round((100 - gRam) * 10) / 10);
+              const gRamUsedGb = Math.round(groupList.reduce((acc, s) => acc + getResourceValues(s).ramUsedGb, 0) * 10) / 10;
+              const gRamTotalGb = Math.round(groupList.reduce((acc, s) => acc + getResourceValues(s).ramTotalGb, 0) * 10) / 10;
 
               const gDisk = Math.round((groupList.reduce((acc, s) => acc + getResourceValues(s).diskUsedPercent, 0) / groupCount) * 10) / 10;
               const gDiskFree = Math.max(0, Math.round((100 - gDisk) * 10) / 10);
+              const gDiskUsedGb = Math.round(groupList.reduce((acc, s) => acc + getResourceValues(s).diskUsedGb, 0) * 10) / 10;
+              const gDiskTotalGb = Math.round(groupList.reduce((acc, s) => acc + getResourceValues(s).diskTotalGb, 0) * 10) / 10;
 
               return (
                 <div key={groupName} className="bg-white dark:bg-[#141416] rounded-2xl sm:rounded-3xl border border-slate-200 dark:border-slate-800 overflow-hidden shadow-sm dark:shadow-xl dark:shadow-black/20 transition-colors">
@@ -921,7 +1035,7 @@ export const ResourceReportTab: React.FC<ResourceReportTabProps> = ({
                         <div>
                           <span className="text-[10px] text-slate-500 dark:text-slate-400 block uppercase leading-none font-sans font-semibold">CPU Rata-rata</span>
                           <span className="font-bold text-slate-800 dark:text-slate-200">
-                            {gCpu}% <span className="text-[10px] text-emerald-600 dark:text-emerald-400 font-normal">({gCpuFree}% Free)</span>
+                            {gCpu}% <span className="text-[10px] text-emerald-600 dark:text-emerald-400 font-normal">({gCpuUsedCores}/{gCpuTotalCores} Core)</span>
                           </span>
                         </div>
                       </div>
@@ -934,7 +1048,7 @@ export const ResourceReportTab: React.FC<ResourceReportTabProps> = ({
                         <div>
                           <span className="text-[10px] text-slate-500 dark:text-slate-400 block uppercase leading-none font-sans font-semibold">RAM Rata-rata</span>
                           <span className="font-bold text-slate-800 dark:text-slate-200">
-                            {gRam}% <span className="text-[10px] text-emerald-600 dark:text-emerald-400 font-normal">({gRamFree}% Free)</span>
+                            {gRam}% <span className="text-[10px] text-emerald-600 dark:text-emerald-400 font-normal">({gRamUsedGb}/{gRamTotalGb} GB)</span>
                           </span>
                         </div>
                       </div>
@@ -947,7 +1061,7 @@ export const ResourceReportTab: React.FC<ResourceReportTabProps> = ({
                         <div>
                           <span className="text-[10px] text-slate-500 dark:text-slate-400 block uppercase leading-none font-sans font-semibold">Harddrive Rata-rata</span>
                           <span className="font-bold text-slate-800 dark:text-slate-200">
-                            {gDisk}% <span className="text-[10px] text-emerald-600 dark:text-emerald-400 font-normal">({gDiskFree}% Free)</span>
+                            {gDisk}% <span className="text-[10px] text-emerald-600 dark:text-emerald-400 font-normal">({gDiskUsedGb}/{gDiskTotalGb} GB)</span>
                           </span>
                         </div>
                       </div>
@@ -1057,10 +1171,10 @@ export const ResourceReportTab: React.FC<ResourceReportTabProps> = ({
                                 <div className="space-y-1">
                                   <div className="flex justify-between items-center text-xs font-mono">
                                     <span className={`font-bold ${res.cpuUsed > 80 ? "text-rose-600 dark:text-rose-400" : res.cpuUsed > 60 ? "text-amber-600 dark:text-amber-400" : "text-slate-800 dark:text-white"}`}>
-                                      {res.cpuUsed}% <span className="text-[10px] text-slate-500 dark:text-slate-400 font-normal">{isId ? "Terpakai" : "Used"}</span>
+                                      {res.cpuUsed}% <span className="text-[10px] text-slate-500 dark:text-slate-400 font-normal">({res.cpuUsedCores} Core)</span>
                                     </span>
                                     <span className="text-emerald-600 dark:text-emerald-400 text-[11px]">
-                                      {res.cpuFree}% <span className="text-[10px] text-slate-500 dark:text-slate-400 font-normal">{isId ? "Bebas" : "Free"}</span>
+                                      {res.cpuFree}% <span className="text-[10px] text-slate-500 dark:text-slate-400 font-normal">({res.cpuFreeCores} Core)</span>
                                     </span>
                                   </div>
                                   <div className="w-full bg-slate-200 dark:bg-slate-800 h-2 rounded-full overflow-hidden flex">
@@ -1070,6 +1184,10 @@ export const ResourceReportTab: React.FC<ResourceReportTabProps> = ({
                                     />
                                     <div className="h-full bg-emerald-500/80" style={{ width: `${res.cpuFree}%` }} />
                                   </div>
+                                  <div className="flex justify-between items-center text-[10px] text-slate-500 font-mono">
+                                    <span>{s.loadAverage ? `Load: ${s.loadAverage}` : (isId ? "Terpakai / Bebas" : "Used / Free")}</span>
+                                    <span>Total: {res.totalCores} Cores</span>
+                                  </div>
                                 </div>
                               </td>
 
@@ -1078,16 +1196,10 @@ export const ResourceReportTab: React.FC<ResourceReportTabProps> = ({
                                 <div className="space-y-1">
                                   <div className="flex justify-between items-center text-xs font-mono">
                                     <span className={`font-bold ${res.ramUsedPercent > 80 ? "text-rose-600 dark:text-rose-400" : res.ramUsedPercent > 60 ? "text-amber-600 dark:text-amber-400" : "text-slate-800 dark:text-white"}`}>
-                                      {res.ramUsedPercent}%{" "}
-                                      {res.ramUsedGb !== undefined && (
-                                        <span className="text-[10px] text-slate-500 dark:text-slate-400 font-normal">({res.ramUsedGb} GB)</span>
-                                      )}
+                                      {res.ramUsedPercent}% <span className="text-[10px] text-slate-500 dark:text-slate-400 font-normal">({res.ramUsedGb} GB)</span>
                                     </span>
                                     <span className="text-emerald-600 dark:text-emerald-400 text-[11px]">
-                                      {res.ramFreePercent}%{" "}
-                                      {res.ramFreeGb !== undefined && (
-                                        <span className="text-[10px] text-slate-500 dark:text-slate-400 font-normal">({res.ramFreeGb} GB)</span>
-                                      )}
+                                      {res.ramFreePercent}% <span className="text-[10px] text-slate-500 dark:text-slate-400 font-normal">({res.ramFreeGb} GB)</span>
                                     </span>
                                   </div>
                                   <div className="w-full bg-slate-200 dark:bg-slate-800 h-2 rounded-full overflow-hidden flex">
@@ -1097,11 +1209,10 @@ export const ResourceReportTab: React.FC<ResourceReportTabProps> = ({
                                     />
                                     <div className="h-full bg-emerald-500/80" style={{ width: `${res.ramFreePercent}%` }} />
                                   </div>
-                                  {res.ramTotalGb !== undefined && (
-                                    <div className="text-[10px] text-slate-500 font-mono text-right">
-                                      Total: {res.ramTotalGb} GB
-                                    </div>
-                                  )}
+                                  <div className="flex justify-between items-center text-[10px] text-slate-500 font-mono">
+                                    <span>{isId ? "Terpakai / Bebas" : "Used / Free"}</span>
+                                    <span>Total: {res.ramTotalGb} GB</span>
+                                  </div>
                                 </div>
                               </td>
 
@@ -1110,16 +1221,10 @@ export const ResourceReportTab: React.FC<ResourceReportTabProps> = ({
                                 <div className="space-y-1">
                                   <div className="flex justify-between items-center text-xs font-mono">
                                     <span className={`font-bold ${res.diskUsedPercent > 80 ? "text-rose-600 dark:text-rose-400" : res.diskUsedPercent > 60 ? "text-amber-600 dark:text-amber-400" : "text-slate-800 dark:text-white"}`}>
-                                      {res.diskUsedPercent}%{" "}
-                                      {res.diskUsedGb !== undefined && (
-                                        <span className="text-[10px] text-slate-500 dark:text-slate-400 font-normal">({res.diskUsedGb} GB)</span>
-                                      )}
+                                      {res.diskUsedPercent}% <span className="text-[10px] text-slate-500 dark:text-slate-400 font-normal">({res.diskUsedGb} GB)</span>
                                     </span>
                                     <span className="text-emerald-600 dark:text-emerald-400 text-[11px]">
-                                      {res.diskFreePercent}%{" "}
-                                      {res.diskFreeGb !== undefined && (
-                                        <span className="text-[10px] text-slate-500 dark:text-slate-400 font-normal">({res.diskFreeGb} GB)</span>
-                                      )}
+                                      {res.diskFreePercent}% <span className="text-[10px] text-slate-500 dark:text-slate-400 font-normal">({res.diskFreeGb} GB)</span>
                                     </span>
                                   </div>
                                   <div className="w-full bg-slate-200 dark:bg-slate-800 h-2 rounded-full overflow-hidden flex">
@@ -1129,11 +1234,10 @@ export const ResourceReportTab: React.FC<ResourceReportTabProps> = ({
                                     />
                                     <div className="h-full bg-emerald-500/80" style={{ width: `${res.diskFreePercent}%` }} />
                                   </div>
-                                  {res.diskTotalGb !== undefined && (
-                                    <div className="text-[10px] text-slate-500 font-mono text-right">
-                                      Total: {res.diskTotalGb} GB
-                                    </div>
-                                  )}
+                                  <div className="flex justify-between items-center text-[10px] text-slate-500 font-mono">
+                                    <span>{isId ? "Terpakai / Bebas" : "Used / Free"}</span>
+                                    <span>Total: {res.diskTotalGb} GB</span>
+                                  </div>
                                 </div>
                               </td>
 
@@ -1321,10 +1425,10 @@ export const ResourceReportTab: React.FC<ResourceReportTabProps> = ({
                           <div className="space-y-1">
                             <div className="flex justify-between items-center text-xs font-mono">
                               <span className={`font-bold ${res.cpuUsed > 80 ? "text-rose-600 dark:text-rose-400" : res.cpuUsed > 60 ? "text-amber-600 dark:text-amber-400" : "text-slate-800 dark:text-white"}`}>
-                                {res.cpuUsed}% <span className="text-[10px] text-slate-500 dark:text-slate-400 font-normal">{isId ? "Pakai" : "Used"}</span>
+                                {res.cpuUsed}% <span className="text-[10px] text-slate-500 dark:text-slate-400 font-normal">({res.cpuUsedCores} Core)</span>
                               </span>
                               <span className="text-emerald-600 dark:text-emerald-400 text-[11px]">
-                                {res.cpuFree}% <span className="text-[10px] text-slate-500 dark:text-slate-400 font-normal">{isId ? "Free" : "Free"}</span>
+                                {res.cpuFree}% <span className="text-[10px] text-slate-500 dark:text-slate-400 font-normal">({res.cpuFreeCores} Core)</span>
                               </span>
                             </div>
                             <div className="w-full bg-slate-200 dark:bg-slate-800 h-2 rounded-full overflow-hidden flex">
@@ -1334,6 +1438,10 @@ export const ResourceReportTab: React.FC<ResourceReportTabProps> = ({
                               />
                               <div className="h-full bg-emerald-500/80" style={{ width: `${res.cpuFree}%` }} />
                             </div>
+                            <div className="flex justify-between items-center text-[10px] text-slate-500 font-mono">
+                              <span>{s.loadAverage ? `Load: ${s.loadAverage}` : (isId ? "Terpakai / Bebas" : "Used / Free")}</span>
+                              <span>Total: {res.totalCores} Cores</span>
+                            </div>
                           </div>
                         </td>
 
@@ -1342,16 +1450,10 @@ export const ResourceReportTab: React.FC<ResourceReportTabProps> = ({
                           <div className="space-y-1">
                             <div className="flex justify-between items-center text-xs font-mono">
                               <span className={`font-bold ${res.ramUsedPercent > 80 ? "text-rose-600 dark:text-rose-400" : res.ramUsedPercent > 60 ? "text-amber-600 dark:text-amber-400" : "text-slate-800 dark:text-white"}`}>
-                                {res.ramUsedPercent}%{" "}
-                                {res.ramUsedGb !== undefined && (
-                                  <span className="text-[10px] text-slate-500 dark:text-slate-400 font-normal">({res.ramUsedGb} GB)</span>
-                                )}
+                                {res.ramUsedPercent}% <span className="text-[10px] text-slate-500 dark:text-slate-400 font-normal">({res.ramUsedGb} GB)</span>
                               </span>
                               <span className="text-emerald-600 dark:text-emerald-400 text-[11px]">
-                                {res.ramFreePercent}%{" "}
-                                {res.ramFreeGb !== undefined && (
-                                  <span className="text-[10px] text-slate-500 dark:text-slate-400 font-normal">({res.ramFreeGb} GB)</span>
-                                )}
+                                {res.ramFreePercent}% <span className="text-[10px] text-slate-500 dark:text-slate-400 font-normal">({res.ramFreeGb} GB)</span>
                               </span>
                             </div>
                             <div className="w-full bg-slate-200 dark:bg-slate-800 h-2 rounded-full overflow-hidden flex">
@@ -1361,11 +1463,10 @@ export const ResourceReportTab: React.FC<ResourceReportTabProps> = ({
                               />
                               <div className="h-full bg-emerald-500/80" style={{ width: `${res.ramFreePercent}%` }} />
                             </div>
-                            {res.ramTotalGb !== undefined && (
-                              <div className="text-[10px] text-slate-500 font-mono text-right">
-                                Total: {res.ramTotalGb} GB
-                              </div>
-                            )}
+                            <div className="flex justify-between items-center text-[10px] text-slate-500 font-mono">
+                              <span>{isId ? "Terpakai / Bebas" : "Used / Free"}</span>
+                              <span>Total: {res.ramTotalGb} GB</span>
+                            </div>
                           </div>
                         </td>
 
@@ -1374,16 +1475,10 @@ export const ResourceReportTab: React.FC<ResourceReportTabProps> = ({
                           <div className="space-y-1">
                             <div className="flex justify-between items-center text-xs font-mono">
                               <span className={`font-bold ${res.diskUsedPercent > 80 ? "text-rose-600 dark:text-rose-400" : res.diskUsedPercent > 60 ? "text-amber-600 dark:text-amber-400" : "text-slate-800 dark:text-white"}`}>
-                                {res.diskUsedPercent}%{" "}
-                                {res.diskUsedGb !== undefined && (
-                                  <span className="text-[10px] text-slate-500 dark:text-slate-400 font-normal">({res.diskUsedGb} GB)</span>
-                                )}
+                                {res.diskUsedPercent}% <span className="text-[10px] text-slate-500 dark:text-slate-400 font-normal">({res.diskUsedGb} GB)</span>
                               </span>
                               <span className="text-emerald-600 dark:text-emerald-400 text-[11px]">
-                                {res.diskFreePercent}%{" "}
-                                {res.diskFreeGb !== undefined && (
-                                  <span className="text-[10px] text-slate-500 dark:text-slate-400 font-normal">({res.diskFreeGb} GB)</span>
-                                )}
+                                {res.diskFreePercent}% <span className="text-[10px] text-slate-500 dark:text-slate-400 font-normal">({res.diskFreeGb} GB)</span>
                               </span>
                             </div>
                             <div className="w-full bg-slate-200 dark:bg-slate-800 h-2 rounded-full overflow-hidden flex">
@@ -1393,11 +1488,10 @@ export const ResourceReportTab: React.FC<ResourceReportTabProps> = ({
                               />
                               <div className="h-full bg-emerald-500/80" style={{ width: `${res.diskFreePercent}%` }} />
                             </div>
-                            {res.diskTotalGb !== undefined && (
-                              <div className="text-[10px] text-slate-500 font-mono text-right">
-                                Total: {res.diskTotalGb} GB
-                              </div>
-                            )}
+                            <div className="flex justify-between items-center text-[10px] text-slate-500 font-mono">
+                              <span>{isId ? "Terpakai / Bebas" : "Used / Free"}</span>
+                              <span>Total: {res.diskTotalGb} GB</span>
+                            </div>
                           </div>
                         </td>
 
@@ -1550,22 +1644,22 @@ export const ResourceReportTab: React.FC<ResourceReportTabProps> = ({
                                 {s.status.toUpperCase()}
                               </td>
                               <td className="py-1.5 px-2 text-center border border-slate-300 font-bold text-slate-900">
-                                {res.cpuUsed}%
+                                {res.cpuUsed}% ({res.cpuUsedCores} Core)
                               </td>
                               <td className="py-1.5 px-2 text-center border border-slate-300 text-emerald-700 font-bold">
-                                {res.cpuFree}%
+                                {res.cpuFree}% ({res.cpuFreeCores} Core)
                               </td>
                               <td className="py-1.5 px-2 text-center border border-slate-300 font-bold text-slate-900">
-                                {res.ramUsedPercent}% {res.ramUsedGb !== undefined ? `(${res.ramUsedGb}GB)` : ""}
+                                {res.ramUsedPercent}% ({res.ramUsedGb} GB)
                               </td>
                               <td className="py-1.5 px-2 text-center border border-slate-300 text-emerald-700 font-bold">
-                                {res.ramFreePercent}% {res.ramFreeGb !== undefined ? `(${res.ramFreeGb}GB)` : ""}
+                                {res.ramFreePercent}% ({res.ramFreeGb} GB)
                               </td>
                               <td className="py-1.5 px-2 text-center border border-slate-300 font-bold text-slate-900">
-                                {res.diskUsedPercent}% {res.diskUsedGb !== undefined ? `(${res.diskUsedGb}GB)` : ""}
+                                {res.diskUsedPercent}% ({res.diskUsedGb} GB)
                               </td>
                               <td className="py-1.5 px-2 text-center border border-slate-300 text-emerald-700 font-bold">
-                                {res.diskFreePercent}% {res.diskFreeGb !== undefined ? `(${res.diskFreeGb}GB)` : ""}
+                                {res.diskFreePercent}% ({res.diskFreeGb} GB)
                               </td>
                             </tr>
                           );

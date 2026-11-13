@@ -1463,6 +1463,8 @@ async function updateSystemMetrics() {
                   if (zMetricsData.disk !== undefined) srv.disk = zMetricsData.disk;
                   if (zMetricsData.ramTotalMb !== undefined) srv.ramTotalMb = zMetricsData.ramTotalMb;
                   if (zMetricsData.ramUsedMb !== undefined) srv.ramUsedMb = zMetricsData.ramUsedMb;
+                  if (zMetricsData.diskTotalGb !== undefined) srv.diskTotalGb = zMetricsData.diskTotalGb;
+                  if (zMetricsData.diskUsedGb !== undefined) srv.diskUsedGb = zMetricsData.diskUsedGb;
                   if (zMetricsData.uptime) srv.uptime = zMetricsData.uptime;
                   if (zMetricsData.version) {
                     if (!srv.details) srv.details = {};
@@ -2619,6 +2621,8 @@ app.post("/api/zabbix/poll-telemetry", async (req, res) => {
           if (metrics.disk !== undefined) srv.disk = metrics.disk;
           if (metrics.ramTotalMb !== undefined) srv.ramTotalMb = metrics.ramTotalMb;
           if (metrics.ramUsedMb !== undefined) srv.ramUsedMb = metrics.ramUsedMb;
+          if (metrics.diskTotalGb !== undefined) srv.diskTotalGb = metrics.diskTotalGb;
+          if (metrics.diskUsedGb !== undefined) srv.diskUsedGb = metrics.diskUsedGb;
           if (metrics.uptime) srv.uptime = metrics.uptime;
           if (metrics.version) {
             if (!srv.details) srv.details = {};

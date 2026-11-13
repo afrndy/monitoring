@@ -186,11 +186,13 @@ export class ZabbixService {
     };
 
     // 2. Fetch live metrics from passive agent item keys in parallel
-    const [verRes, cpuRes, memTotalRes, memAvailRes, diskRes, uptimeRes] = await Promise.all([
+    const [verRes, cpuRes, memTotalRes, memAvailRes, diskTotalRes, diskUsedRes, diskRes, uptimeRes] = await Promise.all([
       this.queryItem(cleanHost, port, "agent.version", 1200),
       this.queryItem(cleanHost, port, "system.cpu.util", 1200),
       this.queryItem(cleanHost, port, "vm.memory.size[total]", 1200),
       this.queryItem(cleanHost, port, "vm.memory.size[available]", 1200),
+      this.queryItem(cleanHost, port, "vfs.fs.size[/,total]", 1200),
+      this.queryItem(cleanHost, port, "vfs.fs.size[/,used]", 1200),
       this.queryItem(cleanHost, port, "vfs.fs.size[/,pused]", 1200),
       this.queryItem(cleanHost, port, "system.uptime", 1200)
     ]);
@@ -214,6 +216,19 @@ export class ZabbixService {
         result.ramTotalMb = Math.round(totalBytes / (1024 * 1024));
         result.ramUsedMb = Math.round(usedBytes / (1024 * 1024));
         result.ram = Math.round((usedBytes / totalBytes) * 100);
+      }
+    }
+
+    if (diskTotalRes.success && diskTotalRes.value) {
+      const totalBytes = parseFloat(diskTotalRes.value);
+      if (!isNaN(totalBytes) && totalBytes > 0) {
+        result.diskTotalGb = Math.round((totalBytes / (1024 * 1024 * 1024)) * 10) / 10;
+      }
+    }
+    if (diskUsedRes.success && diskUsedRes.value) {
+      const usedBytes = parseFloat(diskUsedRes.value);
+      if (!isNaN(usedBytes) && usedBytes >= 0) {
+        result.diskUsedGb = Math.round((usedBytes / (1024 * 1024 * 1024)) * 10) / 10;
       }
     }
 
