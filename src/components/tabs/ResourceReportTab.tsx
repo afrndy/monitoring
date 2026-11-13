@@ -69,9 +69,9 @@ export const ResourceReportTab: React.FC<ResourceReportTabProps> = ({
 
   // Compute resource values helper
   const getResourceValues = (s: Server) => {
-    const isOnline = s.status === "online" || s.status === "warning";
-    const cpuUsed = isOnline ? Math.max(0, Math.min(100, Math.round(s.cpu ?? 0))) : 0;
-    const cpuFree = isOnline ? Math.max(0, 100 - cpuUsed) : 100;
+    // Preserve telemetry metrics even during transient ping timeouts
+    const cpuUsed = Math.max(0, Math.min(100, Math.round(s.cpu ?? 0)));
+    const cpuFree = Math.max(0, 100 - cpuUsed);
 
     // Server type intelligence for baseline capacity estimation
     const sName = (s.name || "").toLowerCase();
@@ -87,8 +87,8 @@ export const ResourceReportTab: React.FC<ResourceReportTabProps> = ({
     const cpuFreeCores = Math.max(0, Math.round((totalCores - cpuUsedCores) * 10) / 10);
 
     // 2. RAM details
-    const ramUsedPercent = isOnline ? Math.max(0, Math.min(100, Math.round(s.ram ?? 0))) : 0;
-    const ramFreePercent = isOnline ? Math.max(0, 100 - ramUsedPercent) : 100;
+    const ramUsedPercent = Math.max(0, Math.min(100, Math.round(s.ram ?? 0)));
+    const ramFreePercent = Math.max(0, 100 - ramUsedPercent);
 
     let ramTotalGb: number;
     let ramUsedGb: number;
@@ -96,11 +96,7 @@ export const ResourceReportTab: React.FC<ResourceReportTabProps> = ({
 
     if (s.ramTotalMb && s.ramTotalMb > 0) {
       ramTotalGb = Math.round((s.ramTotalMb / 1024) * 10) / 10;
-      if (s.ramUsedMb !== undefined) {
-        ramUsedGb = Math.round((s.ramUsedMb / 1024) * 10) / 10;
-      } else {
-        ramUsedGb = Math.round(((ramTotalGb * ramUsedPercent) / 100) * 10) / 10;
-      }
+      ramUsedGb = Math.round(((ramTotalGb * ramUsedPercent) / 100) * 10) / 10;
       ramFreeGb = Math.max(0, Math.round((ramTotalGb - ramUsedGb) * 10) / 10);
     } else {
       ramTotalGb = isDb ? 16 : isHeavyApp ? 8 : 4;
@@ -109,8 +105,8 @@ export const ResourceReportTab: React.FC<ResourceReportTabProps> = ({
     }
 
     // 3. Harddrive / Storage details
-    const diskUsedPercent = isOnline ? Math.max(0, Math.min(100, Math.round(s.disk ?? 0))) : 0;
-    const diskFreePercent = isOnline ? Math.max(0, 100 - diskUsedPercent) : 100;
+    const diskUsedPercent = Math.max(0, Math.min(100, Math.round(s.disk ?? 0)));
+    const diskFreePercent = Math.max(0, 100 - diskUsedPercent);
 
     let diskTotalGb: number;
     let diskUsedGb: number;
@@ -118,11 +114,7 @@ export const ResourceReportTab: React.FC<ResourceReportTabProps> = ({
 
     if (s.diskTotalGb && s.diskTotalGb > 0) {
       diskTotalGb = Math.round(s.diskTotalGb * 10) / 10;
-      if (s.diskUsedGb !== undefined) {
-        diskUsedGb = Math.round(s.diskUsedGb * 10) / 10;
-      } else {
-        diskUsedGb = Math.round(((diskTotalGb * diskUsedPercent) / 100) * 10) / 10;
-      }
+      diskUsedGb = Math.round(((diskTotalGb * diskUsedPercent) / 100) * 10) / 10;
       diskFreeGb = Math.max(0, Math.round((diskTotalGb - diskUsedGb) * 10) / 10);
     } else {
       diskTotalGb = isDb ? 500 : isHeavyApp ? 250 : 100;
